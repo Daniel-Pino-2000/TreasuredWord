@@ -263,6 +263,8 @@
     <string name="search_close_matches">No verses with \"%1$s\". Showing close matches.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">Loading more results…</string>
+    <!-- TalkBack reads this when a search takes a moment (#438). -->
+    <string name="search_searching">Searching…</string>
     <string name="search_more_failed">Couldn\'t load more results.</string>
     <string name="search_meaning_start">Find verses related by meaning</string>
     <!-- Search (#435): the segmented button under the field. "Exact words" is the word search, "By meaning" search by meaning. -->
@@ -274,6 +276,7 @@
     <string name="search_meaning_example_1">I feel alone</string>
     <string name="search_meaning_example_2">Verses about forgiveness</string>
     <string name="search_meaning_example_3">What does the Bible say about worry?</string>
+    <!-- TalkBack reads this when a search by meaning takes a moment (#438); the screen shows placeholder results. -->
     <string name="search_meaning_loading">Looking for verses related by meaning…</string>
     <string name="search_meaning_none">No more verses found by meaning.</string>
     <!-- Search (#402): "These results didn't help" under "Related by meaning", and its sheet, which shows everything sent before Send. -->

@@ -64,8 +64,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
+import com.application.bibleapp.components.SearchResultPlaceholder
+import com.application.bibleapp.components.rememberPlaceholderShimmer
 import com.application.bibleapp.components.ServerWakeHint
 import com.application.bibleapp.components.rememberDelayedProgress
 import com.application.bibleapp.components.rememberWaitingLong
@@ -189,11 +196,32 @@ fun SearchView(
             modeSwitch(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm))
         }
 
+        val query = searchText.trim()
+        // Results for another query (typing moved on) give way to the offer to search this one.
+        val meaningShown = meaningState.takeIf { it.query == query } ?: MeaningSearchState()
+        val loading = when (searchMode) {
+            SearchMode.WORDS -> searchState.isSearching
+            SearchMode.MEANING -> query.isNotEmpty() && meaningShown.isLoading
+        }
         // Always reserves its height so results don't jump when a search starts or ends. Delayed
-        // and held so a quick search (most of them) shows nothing instead of a flash (#337). By
-        // meaning has its own loading row.
-        val showProgress = rememberDelayedProgress(loading = searchMode == SearchMode.WORDS && searchState.isSearching)
-        Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
+        // and held so a quick search (most of them) shows nothing instead of a flash (#337).
+        val showProgress = rememberDelayedProgress(loading = loading)
+        // Placeholder results under it while nothing else is there yet (#438). Not held like the
+        // bar: the results take their place the moment they arrive.
+        val showPlaceholders = loading && showProgress
+        // Read out once when the bar appears: the placeholders say nothing to TalkBack (#438).
+        val searchingLabel = stringResource(
+            if (searchMode == SearchMode.MEANING) R.string.search_meaning_loading else R.string.search_searching
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clearAndSetSemantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (showProgress) contentDescription = searchingLabel
+                }
+        ) {
             // The plain overload: inside this Column, the ColumnScope one (an expanding slide) would win.
             androidx.compose.animation.AnimatedVisibility(visible = showProgress, enter = fadeIn(), exit = fadeOut()) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -203,7 +231,6 @@ fun SearchView(
         val onFindHelpline: () -> Unit = { links.openPage(helplineUrl) }
         when (searchMode) {
             SearchMode.MEANING -> {
-                val query = searchText.trim()
                 if (query.isEmpty()) {
                     val examples = listOf(
                         stringResource(R.string.search_meaning_example_1),
@@ -224,8 +251,8 @@ fun SearchView(
                     bookNames = bookNames,
                     onVerseClicked = onVerseClicked,
                     meaning = MeaningSection(
-                        // Results for another query (typing moved on) give way to the offer to search this one.
-                        state = meaningState.takeIf { it.query == query } ?: MeaningSearchState(),
+                        state = meaningShown,
+                        placeholders = showPlaceholders,
                         selectedVersionId = selectedVersion.id,
                         versionLabel = bibleViewModel::versionLabel,
                         publisherUrl = { LicensedBibles.publisherUrl(it) },
@@ -257,9 +284,10 @@ fun SearchView(
                         onVerseClicked = onVerseClicked,
                         words = words,
                         onFindHelpline = onFindHelpline.takeIf { crisis },
-                        onRetry = { bibleViewModel.onSearchSubmit() }
+                        onRetry = { bibleViewModel.onSearchSubmit() },
+                        placeholders = showPlaceholders
                     )
-                    searchState.isSearching -> Unit
+                    searchState.isSearching -> if (showPlaceholders) SearchPlaceholders()
                     searchState.hasError -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
                     searchState.query.isEmpty() -> {
                         // A reference first, in the version's own book names, then words that find something (#88).
@@ -444,6 +472,8 @@ private fun SearchErrorState(onRetry: () -> Unit) {
  *  search and Retry do the same. */
 private class MeaningSection(
     val state: MeaningSearchState,
+    /** Placeholder results while the search runs (#438): false for a quick one (#337). */
+    val placeholders: Boolean,
     val selectedVersionId: String,
     val versionLabel: (String) -> String,
     /** A licensed version's publisher site, which its tag links to (#383); null for every other. */
@@ -483,7 +513,8 @@ private fun WordResultsList(
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
     words: WordsStatus,
     onFindHelpline: (() -> Unit)?,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    placeholders: Boolean
 ) {
     // A fresh scroll position per query: new results start at the top, while Back from a verse
     // still restores where the user was in these results.
@@ -499,7 +530,7 @@ private fun WordResultsList(
                     )
                 }
                 if (searchedVerses.isEmpty()) when {
-                    words.state.isSearching -> Unit
+                    words.state.isSearching -> if (placeholders) placeholderItems()
                     words.state.hasError -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = onRetry) }
                     else -> item(key = "words_none") { SectionNote(stringResource(R.string.search_no_results, query)) }
                 }
@@ -686,20 +717,10 @@ private fun LazyListScope.meaningSection(
                 Text(stringResource(R.string.search_meaning_start), modifier = Modifier.padding(start = Spacing.sm))
             }
         }
-        MeaningSearchStatus.WAKING, MeaningSearchStatus.SEARCHING -> item(key = "meaning_loading") {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = stringResource(R.string.search_meaning_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = Spacing.md)
-                    )
-                }
-                // The first search after Render's server slept waits up to a minute (#280).
-                if (slow) ServerWakeHint(modifier = Modifier.padding(top = Spacing.sm))
-            }
+        MeaningSearchStatus.WAKING, MeaningSearchStatus.SEARCHING -> {
+            // The first search after Render's server slept waits up to a minute (#280): say why,
+            // above the placeholders (#438).
+            if (meaning.placeholders) placeholderItems(wakeHint = slow)
         }
         MeaningSearchStatus.OFFLINE -> item(key = "meaning_offline") {
             SectionNote(stringResource(R.string.search_meaning_offline), onRetry = meaning.onSearch)
@@ -787,6 +808,27 @@ private fun MeaningSection.taggedReference(reference: String, versionId: String)
             appendVersionTag(versionLabel(versionId), publisher, linkColor, onOpenLink)
         }
     }
+}
+
+/**
+ * Result-shaped placeholders while a search with nothing to show yet runs (#438), with the server
+ * wake hint above them when [wakeHint].
+ */
+@Composable
+private fun SearchPlaceholders(wakeHint: Boolean = false) {
+    val shimmer = rememberPlaceholderShimmer()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (wakeHint) ServerWakeHint(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+        SEARCH_PLACEHOLDER_LINES.forEach { SearchResultPlaceholder(shimmer, lines = it) }
+    }
+}
+
+/**
+ * [SearchPlaceholders] as one list item, under a help card. The hint is inside it: as an item of
+ * its own above, the list would keep the placeholders at the top and leave the hint out of view.
+ */
+private fun LazyListScope.placeholderItems(wakeHint: Boolean = false) {
+    item(key = "placeholders") { SearchPlaceholders(wakeHint) }
 }
 
 @Composable

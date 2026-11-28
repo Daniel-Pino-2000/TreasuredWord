@@ -233,6 +233,7 @@
     <string name="search_close_matches">\"%1$s\"이(가) 있는 구절이 없습니다. 비슷한 결과를 표시합니다.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">결과를 더 불러오는 중…</string>
+    <string name="search_searching">검색 중…</string>
     <string name="search_more_failed">결과를 더 불러오지 못했습니다.</string>
     <string name="search_meaning_start">의미가 비슷한 구절 찾기</string>
     <string name="search_mode_words">정확한 단어</string>
