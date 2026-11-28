@@ -239,6 +239,7 @@
     <string name="search_close_matches">Aucun verset avec « %1$s ». Résultats proches affichés.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">Chargement d\'autres résultats…</string>
+    <string name="search_searching">Recherche en cours…</string>
     <string name="search_more_failed">Impossible de charger d\'autres résultats.</string>
     <string name="search_meaning_start">Trouver des versets liés par le sens</string>
     <string name="search_mode_words">Mots exacts</string>
