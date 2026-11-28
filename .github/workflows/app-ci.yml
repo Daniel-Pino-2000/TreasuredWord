@@ -13,6 +13,9 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/app-ci.yml"
+      # CrisisPhrasesTest checks the phone's crisis phrases against these (#444).
+      - "server/src/main/resources/ai/topics.md"
+      - "docs/topic_routing_probes.txt"
   pull_request:
     paths:
       - "app/**"
@@ -22,6 +25,9 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/app-ci.yml"
+      # CrisisPhrasesTest checks the phone's crisis phrases against these (#444).
+      - "server/src/main/resources/ai/topics.md"
+      - "docs/topic_routing_probes.txt"
 
 jobs:
   build:
