@@ -149,7 +149,9 @@ fun SearchView(
             onTextChange = { bibleViewModel.onSearchQueryChange(it) },
             onSearch = { bibleViewModel.onSearchSubmit() },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = stringResource(R.string.search_verse_placeholder)
+            placeholder = stringResource(R.string.search_verse_placeholder),
+            // Search by meaning takes whole sentences: let them wrap (#443).
+            maxLines = 3
         )
 
         // Always reserves its height so results don't jump when a search starts or ends. Delayed
