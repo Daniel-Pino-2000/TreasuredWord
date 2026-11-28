@@ -43,7 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.ui.draw.scale
@@ -417,8 +421,9 @@ internal fun ShownInKjvLabel(modifier: Modifier = Modifier) {
 /**
  * Swipe-left (end-to-start) to delete (#243). It takes a real swipe: the card must be dragged past
  * [DELETE_SWIPE_FRACTION] of its width, and a short flick springs back instead of counting on its
- * speed alone. The background turns red with a haptic tick once letting go would delete, and back
- * when dragged back. [onDelete] (which shows Undo) runs the moment a swipe past the threshold is
+ * speed alone. The background is red with a trash icon as soon as the card moves (#437); once
+ * letting go would delete, the icon grows, "Delete" appears and the phone ticks, and back when
+ * dragged back. [onDelete] (which shows Undo) runs the moment a swipe past the threshold is
  * let go (#334), not once the slide has settled at the edge: the card keeps sliding off while the
  * list's `animateItem` (passed in [modifier]) fades it out and closes the gap.
  * [enableDismissFromStartToEnd] is off so the back gesture at the screen edge never deletes, and
@@ -498,31 +503,41 @@ internal fun SwipeToDeleteRow(
                 customActions = listOf(CustomAccessibilityAction(deleteLabel) { latestOnDelete(); true })
             },
         backgroundContent = {
-            // Quiet until letting go would delete, then red with a bigger icon. Both pairs are in
-            // ThemePaletteContrastTest (secondary text on a tinted panel; icon on the red swipe).
-            val background by animateColorAsState(
-                if (armed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.surfaceVariant,
-                label = "swipeBackground"
-            )
-            val iconTint by animateColorAsState(
-                if (armed) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant,
-                label = "swipeIcon"
-            )
-            val iconScale by animateFloatAsState(if (armed) 1.25f else 0.85f, label = "swipeIconScale")
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(background, MaterialTheme.shapes.medium)
-                    .padding(horizontal = Spacing.lg),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.scale(iconScale)
-                )
+            // Red with a trash icon from the first pixel the card moves (#437), the Gmail/Material
+            // pattern, so the start of a swipe already says it deletes. Once letting go would
+            // delete, the icon grows and "Delete" appears next to it (with the haptic tick above).
+            // Nothing is drawn while the card is at rest, so no red peeks out around its corners.
+            // Both pairs are in ThemePaletteContrastTest (icon and label on error).
+            if (dismissState.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                val iconScale by animateFloatAsState(if (armed) 1.25f else 1f, label = "swipeIconScale")
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.error, MaterialTheme.shapes.medium)
+                        .padding(horizontal = Spacing.lg),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AnimatedVisibility(
+                        visible = armed,
+                        enter = fadeIn() + expandHorizontally(expandFrom = Alignment.End),
+                        exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End)
+                    ) {
+                        Text(
+                            text = deleteLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onError,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = Spacing.sm)
+                        )
+                    }
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onError,
+                        modifier = Modifier.scale(iconScale)
+                    )
+                }
             }
         }
     ) {
