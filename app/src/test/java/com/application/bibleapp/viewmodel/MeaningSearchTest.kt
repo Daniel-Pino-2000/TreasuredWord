@@ -305,14 +305,20 @@ class MeaningSearchTest {
     }
 
     @Test
-    fun `when the server answers, its crisis flag decides, not the phone's phrases`() = runTest {
-        // #330: the crisis guide knows far more ways to say it, and when to leave the card out.
+    fun `when the server answers, the phone's phrases are a floor under its crisis flag`() = runTest {
+        // #444: the server's guide once missed a crisis the phone's phrases caught; the phrases
+        // have no false alarm on the routing probes, so either one brings the card.
         answer = SemanticSearchResult.Found(listOf(VerseRef(19, 42, 5)), crisis = false)
         val search = meaningSearch()
 
         search.submit("I want to die")
         advanceUntilIdle()
         assertEquals(MeaningSearchStatus.DONE, search.state.value.status)
+        assertTrue(search.state.value.crisis)
+
+        search.onQueryChange("")
+        search.submit("worry about tomorrow")
+        advanceUntilIdle()
         assertFalse(search.state.value.crisis)
 
         // The verses failing to load is still the server's answer.
@@ -322,7 +328,7 @@ class MeaningSearchTest {
         search.submit("I want to die")
         advanceUntilIdle()
         assertEquals(MeaningSearchStatus.UNAVAILABLE, search.state.value.status)
-        assertFalse(search.state.value.crisis)
+        assertTrue(search.state.value.crisis)
     }
 
     @Test

@@ -335,6 +335,15 @@ private fun AskChat(
     LaunchedEffect(phoneCrisis) {
         if (phoneCrisis) listState.layoutInfo.totalItemsCount.takeIf { it > 0 }?.let { listState.animateScrollToItem(it - 1) }
     }
+    // Answered too, the phone's phrases show the card when the server's guide missed (#444): a
+    // floor under its flag, since the phrases have no false alarm on the routing probes.
+    val phoneCrisisAnswers = remember(state.messages) {
+        state.messages.zipWithNext()
+            .filter { (question, answer) -> question.role == AiRole.USER && answer.role == AiRole.ASSISTANT && !answer.crisis && CrisisPhrases.matches(question.content) }
+            .mapTo(HashSet()) { (_, answer) -> answer.id }
+    }
+    val lastQuestion = state.messages.lastOrNull()?.takeIf { it.role == AiRole.USER }?.content
+    val writingToCrisis = remember(lastQuestion) { lastQuestion != null && CrisisPhrases.matches(lastQuestion) }
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         AnimatedVisibility(visible = !online) { OfflineBanner() }
         AnimatedVisibility(visible = online && limitBanner) { limit?.let { LimitBanner(it) } }
@@ -353,14 +362,18 @@ private fun AskChat(
                 }
             }
             items(state.messages, key = { it.id }) { message ->
-                if (message.role == AiRole.USER) QuestionBubble(message, onOpenLink) else answer(message, false)
+                when {
+                    message.role == AiRole.USER -> QuestionBubble(message, onOpenLink)
+                    message.id in phoneCrisisAnswers -> answer(message.copy(crisis = true), false)
+                    else -> answer(message, false)
+                }
             }
             if (state.isSending) {
                 item(key = "thinking") {
                     // The answer as it's written (#285), in place of the writing state once it starts.
                     val partial = state.partial
                     if (partial != null) {
-                        answer(AiMessage(STREAMING_ID, state.conversationId ?: STREAMING_ID, AiRole.ASSISTANT, partial.text, partial.crisis, createdAt = ""), true)
+                        answer(AiMessage(STREAMING_ID, state.conversationId ?: STREAMING_ID, AiRole.ASSISTANT, partial.text, partial.crisis || writingToCrisis, createdAt = ""), true)
                     } else {
                         Writing(waking = state.isWaking, stillWriting = stillWriting)
                     }
