@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.application.bibleapp.utils.GoogleSignIn
 import com.application.bibleapp.utils.ProfilePicture
 import com.application.bibleapp.utils.profilePictureRequestUrl
 import androidx.compose.ui.Alignment
@@ -94,6 +95,20 @@ fun YouView(
     LaunchedEffect(Unit) {
         bibleViewModel.loadLibrary()
         bibleViewModel.refreshSyncStatus()
+    }
+
+    // A Google session from before 1.9 has no picture (#447): ask Google once, silently, as soon
+    // as /users/me says the account uses Google. The ViewModel decides whether it's needed.
+    val signInMethods by authViewModel.signInMethods.collectAsState()
+    val activityContext = LocalContext.current
+    LaunchedEffect(isLoggedIn, signInMethods.hasGoogle, pictureUrl) {
+        if (isLoggedIn && signInMethods.hasGoogle == true && pictureUrl == null &&
+            GoogleSignIn.isConfigured(activityContext)
+        ) {
+            authViewModel.fetchMissingGooglePicture { email ->
+                GoogleSignIn.fetchProfilePicture(activityContext, email)
+            }
+        }
     }
 
     Column(
