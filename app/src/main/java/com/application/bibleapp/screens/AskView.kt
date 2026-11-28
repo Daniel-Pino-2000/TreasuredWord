@@ -89,7 +89,6 @@ import com.application.bibleapp.R
 import com.application.bibleapp.components.AiCrisisCard
 import com.application.bibleapp.components.AiNoticeSheet
 import com.application.bibleapp.components.AiReportSheet
-import com.application.bibleapp.components.FIND_A_HELPLINE_URL
 import com.application.bibleapp.components.AiVerseCard
 import com.application.bibleapp.components.AiVerseCardList
 import com.application.bibleapp.components.AiAnswerPlaceholder
@@ -112,6 +111,7 @@ import com.application.bibleapp.ui.theme.ThemePalette
 import com.application.bibleapp.ui.theme.ThemePalettePreviewProvider
 import com.application.bibleapp.utils.AiAnswerPart
 import com.application.bibleapp.utils.AppLanguage
+import com.application.bibleapp.utils.CrisisPhrases
 import com.application.bibleapp.utils.VerseReference
 import com.application.bibleapp.utils.bookNameInVersion
 import com.application.bibleapp.utils.citedReferences
@@ -122,6 +122,7 @@ import com.application.bibleapp.utils.parseAiAnswer
 import com.application.bibleapp.utils.withoutUnfinishedMarker
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.rememberExternalLinks
+import com.application.bibleapp.utils.rememberHelplineUrl
 import com.application.bibleapp.utils.rememberIsOnline
 import com.application.bibleapp.viewmodel.AskChatScroll
 import com.application.bibleapp.viewmodel.AskUiState
@@ -225,6 +226,7 @@ fun AskView(
     val chapterStructure by bibleViewModel.chapterStructure.collectAsState()
     val bookName = { id: Int -> bookNameInVersion(selectedVersion.id, id, mapOf(selectedVersion.id to bookNames)) }
     val links = rememberExternalLinks { bibleViewModel.showMessage(it) }
+    val helplineUrl = rememberHelplineUrl()
 
     var reportingId by rememberSaveable { mutableStateOf<Long?>(null) }
     reportingId?.let { answerId ->
@@ -255,6 +257,7 @@ fun AskView(
         onSignInClick = onSignInClick,
         onRemovePassage = askViewModel::removePassage,
         onOpenLink = links::openPage,
+        onFindHelpline = { links.openPage(helplineUrl) },
         scroll = askViewModel.chatScroll,
         answer = { message, streaming ->
             // While it's written, a reference still being typed ("[[JHN 3:") waits until it's whole (#285).
@@ -265,7 +268,7 @@ fun AskView(
                 bookName = bookName,
                 onReference = { onReadChapter(it.bookId, it.chapter, it.startVerse ?: 1) },
                 onReport = { reportingId = message.id },
-                onFindHelpline = { links.openPage(FIND_A_HELPLINE_URL) },
+                onFindHelpline = { links.openPage(helplineUrl) },
                 verseCard = { reference -> AiVerseCard(reference, bibleViewModel, onReadChapter) },
                 streaming = streaming
             )
@@ -288,6 +291,7 @@ private fun AskChat(
     onSignInClick: () -> Unit,
     onRemovePassage: () -> Unit,
     onOpenLink: (String) -> Unit = {},
+    onFindHelpline: () -> Unit = {},
     scroll: AskChatScroll = remember { AskChatScroll() },
     answer: @Composable (message: AiMessage, streaming: Boolean) -> Unit
 ) {
@@ -322,6 +326,24 @@ private fun AskChat(
     val typingInCompactHeight = isCompactHeight() && isKeyboardOpenOrOpening()
     val limitBanner = limit != null && !typingInCompactHeight &&
         state.failure !is AiAskResult.DailyLimit && state.failure !is AiAskResult.Resting
+    // The server's crisis flag can't come when no answer can (#444): a question that failed, or one
+    // typed while offline or out of questions for the day, which Send can't send. The phone's own
+    // phrases (#330) show the help card then, as Search's do.
+    val unanswered = state.failure?.let { state.messages.lastOrNull()?.takeIf { it.role == AiRole.USER }?.content }
+    val unsendable = draft.takeIf { !online || limit != null }
+    val phoneCrisis = remember(unanswered, unsendable) { listOfNotNull(unanswered, unsendable).any(CrisisPhrases::matches) }
+    LaunchedEffect(phoneCrisis) {
+        if (phoneCrisis) listState.layoutInfo.totalItemsCount.takeIf { it > 0 }?.let { listState.animateScrollToItem(it - 1) }
+    }
+    // Answered too, the phone's phrases show the card when the server's guide missed (#444): a
+    // floor under its flag, since the phrases have no false alarm on the routing probes.
+    val phoneCrisisAnswers = remember(state.messages) {
+        state.messages.zipWithNext()
+            .filter { (question, answer) -> question.role == AiRole.USER && answer.role == AiRole.ASSISTANT && !answer.crisis && CrisisPhrases.matches(question.content) }
+            .mapTo(HashSet()) { (_, answer) -> answer.id }
+    }
+    val lastQuestion = state.messages.lastOrNull()?.takeIf { it.role == AiRole.USER }?.content
+    val writingToCrisis = remember(lastQuestion) { lastQuestion != null && CrisisPhrases.matches(lastQuestion) }
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         AnimatedVisibility(visible = !online) { OfflineBanner() }
         AnimatedVisibility(visible = online && limitBanner) { limit?.let { LimitBanner(it) } }
@@ -340,18 +362,25 @@ private fun AskChat(
                 }
             }
             items(state.messages, key = { it.id }) { message ->
-                if (message.role == AiRole.USER) QuestionBubble(message, onOpenLink) else answer(message, false)
+                when {
+                    message.role == AiRole.USER -> QuestionBubble(message, onOpenLink)
+                    message.id in phoneCrisisAnswers -> answer(message.copy(crisis = true), false)
+                    else -> answer(message, false)
+                }
             }
             if (state.isSending) {
                 item(key = "thinking") {
                     // The answer as it's written (#285), in place of the writing state once it starts.
                     val partial = state.partial
                     if (partial != null) {
-                        answer(AiMessage(STREAMING_ID, state.conversationId ?: STREAMING_ID, AiRole.ASSISTANT, partial.text, partial.crisis, createdAt = ""), true)
+                        answer(AiMessage(STREAMING_ID, state.conversationId ?: STREAMING_ID, AiRole.ASSISTANT, partial.text, partial.crisis || writingToCrisis, createdAt = ""), true)
                     } else {
                         Writing(waking = state.isWaking, stillWriting = stillWriting)
                     }
                 }
+            }
+            if (phoneCrisis) {
+                item(key = "phone-crisis") { AiCrisisCard(onFindHelpline = onFindHelpline) }
             }
             state.failure?.let { failure ->
                 item(key = "failure") {
@@ -985,6 +1014,32 @@ private fun AskLimitPreview(@PreviewParameter(ThemePalettePreviewProvider::class
                 state = AskUiState(limit = AiAskResult.DailyLimit(System.currentTimeMillis() + 3_600_000L)),
                 draft = "What does grace mean?",
                 online = true,
+                modifier = Modifier,
+                onDraftChange = {},
+                onSend = {},
+                onStarter = { _, _ -> },
+                onRetry = {},
+                onSignInClick = {},
+                onRemovePassage = {},
+                answer = { _, _ -> }
+            )
+        }
+    }
+}
+
+/** Offline, with a crisis question typed that Send can't send (#444): the phone's own phrases show
+ *  the help card, as Search does. */
+@Preview(name = "Light", widthDp = 360, heightDp = 720)
+@Preview(name = "Dark", widthDp = 360, heightDp = 720, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Landscape", widthDp = 780, heightDp = 360)
+@Composable
+private fun AskOfflineCrisisPreview(@PreviewParameter(ThemePalettePreviewProvider::class) palette: ThemePalette) {
+    BibleAppTheme(palette = palette) {
+        Surface {
+            AskChat(
+                state = AskUiState(),
+                draft = "Everyone would be better off without me",
+                online = false,
                 modifier = Modifier,
                 onDraftChange = {},
                 onSend = {},

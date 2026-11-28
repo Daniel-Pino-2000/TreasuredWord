@@ -49,8 +49,9 @@ data class KeyPassage(val reference: VerseReference, val verses: List<PassageVer
  * The "Related by meaning" section, and the "Key passages" above it when the query matched a topic
  * guide (#320). [query] is the submitted query [results] and [keyPassages] belong to; [results]
  * leaves out the verses [keyPassages] show. [crisis] (#324): the query matched the crisis guide, so
- * the Bible Helper's help card comes first; kept even when the verses couldn't be read. When the
- * server can't answer (offline, unavailable), the phone's own crisis phrases decide instead (#330).
+ * the Bible Helper's help card comes first; kept even when the verses couldn't be read. The phone's
+ * own crisis phrases (#330) bring it too: alone when the server can't answer (offline,
+ * unavailable), and as a floor under the server's flag when it does (#444).
  * [suggestAsk] (#401): the server says the query reads like a request for help, so Search offers to
  * ask the Bible Helper; only from the server, so never offline (the Bible Helper needs it anyway).
  */
@@ -71,9 +72,9 @@ data class MeaningSearchState(
  * Cloudflare's free neurons) per real search. Typing something else clears it, and a new
  * submission cancels the one before. The verses come back as references only; [resolve] and
  * [resolvePassages] (the key passages, #320) read them from the Bibles on the phone, again after a
- * version change. [isCrisis] is the phone's fallback for the help card when the server can't
- * answer (#330): offline or unavailable only, as the server's crisis guide knows far more ways to
- * say it.
+ * version change. [isCrisis] is the phone's own check for the help card (#330): all there is when
+ * the server can't answer, and online a floor under the server's crisis guide, which once missed
+ * "Sana hindi na ako magising" (#444) while the phrases have no false alarm on the routing probes.
  */
 class MeaningSearch(
     private val scope: CoroutineScope,
@@ -145,7 +146,7 @@ class MeaningSearch(
                     found = result
                     // The help card never depends on reading the verses (#324).
                     doneOrNull(query, result)
-                        ?: MeaningSearchState(query, MeaningSearchStatus.UNAVAILABLE, crisis = result.crisis, suggestAsk = result.suggestAsk)
+                        ?: MeaningSearchState(query, MeaningSearchStatus.UNAVAILABLE, crisis = result.crisis || isCrisis(query), suggestAsk = result.suggestAsk)
                 }
                 SemanticSearchResult.Offline -> unanswered(query, MeaningSearchStatus.OFFLINE)
                 SemanticSearchResult.Unavailable -> unanswered(query, MeaningSearchStatus.UNAVAILABLE)
@@ -153,8 +154,7 @@ class MeaningSearch(
         }
     }
 
-    /** The server couldn't answer: the help card comes from the phone's own phrases (#330). Not
-     *  when it did answer and the verses failed to load, where its own `crisis` stands. */
+    /** The server couldn't answer: the help card comes from the phone's own phrases (#330). */
     private fun unanswered(query: String, status: MeaningSearchStatus) =
         MeaningSearchState(query, status, crisis = isCrisis(query))
 
@@ -162,7 +162,7 @@ class MeaningSearch(
     private suspend fun doneOrNull(query: String, found: SemanticSearchResult.Found): MeaningSearchState? = try {
         val passages = if (found.keyPassages.isEmpty()) emptyList() else resolvePassages(found.keyPassages)
         val verses = resolve(found.verses).withoutKeyPassages(passages)
-        MeaningSearchState(query, MeaningSearchStatus.DONE, verses, passages, found.crisis, found.suggestAsk)
+        MeaningSearchState(query, MeaningSearchStatus.DONE, verses, passages, found.crisis || isCrisis(query), found.suggestAsk)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
