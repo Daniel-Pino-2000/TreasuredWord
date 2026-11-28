@@ -105,6 +105,10 @@ class AuthRepository(context: Context) {
     val savedEmail: String? get() = tokenStore.email
     /** The Google account's picture address, on the phone only (#335); null for email accounts. */
     val savedPictureUrl: String? get() = tokenStore.pictureUrl
+    /** See [TokenStore.pictureFetchTriedVersion] (#447). */
+    val pictureFetchTriedVersion: Int get() = tokenStore.pictureFetchTriedVersion
+    fun markPictureFetchTried(version: Int) = tokenStore.markPictureFetchTried(version)
+    fun savePictureUrl(pictureUrl: String) = tokenStore.updatePictureUrl(pictureUrl)
 
     suspend fun register(email: String, password: String): Result<Unit> = runCatching {
         val response = client.post("$baseUrl/auth/register") {

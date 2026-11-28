@@ -11,6 +11,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.application.bibleapp.R
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -69,6 +70,41 @@ object GoogleSignIn {
     }
 
     /**
+     * The profile picture of the Google account [email] that already signed in to the app, for
+     * sessions saved before the picture was kept (#447): those only had it at sign-in (#335).
+     * [GetGoogleIdOption] limited to authorized accounts with auto-select, so Google usually
+     * hands it back with only a short "Signing in as…" notice and no tap. Only the picture is
+     * kept: the token is dropped, never sent anywhere. Null on anything else (cancelled, offline,
+     * no picture, another account), with no message: the letter simply stays.
+     */
+    suspend fun fetchProfilePicture(activityContext: Context, email: String): String? {
+        val option = GetGoogleIdOption.Builder()
+            .setServerClientId(activityContext.getString(R.string.google_web_client_id))
+            .setFilterByAuthorizedAccounts(true)
+            .setAutoSelectEnabled(true)
+            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        return try {
+            val credential = CredentialManager.create(activityContext)
+                .getCredential(activityContext, request).credential
+            if (credential is CustomCredential &&
+                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                val google = GoogleIdTokenCredential.createFrom(credential.data)
+                pictureForAccount(google.id, email, google.profilePictureUri?.toString())
+            } else {
+                null
+            }
+        } catch (e: GetCredentialException) {
+            Log.i(TAG, "No Google picture for the signed-in account: ${e.type}")
+            null
+        } catch (e: GoogleIdTokenParsingException) {
+            Log.w(TAG, "Google returned an unreadable credential for the picture", e)
+            null
+        }
+    }
+
+    /**
      * After signing out or deleting the account (#141), Google recommends telling Credential
      * Manager, so the next sign-in starts fresh rather than from the account that just left.
      * Best effort: the person is already signed out of TreasuredWord either way.
@@ -83,3 +119,26 @@ object GoogleSignIn {
 
     private const val TAG = "GoogleSignIn"
 }
+
+/**
+ * [pictureUrl] only if Google answered for the account that's signed in ([signedInEmail]): a
+ * phone with several Google accounts must never show another one's picture (#447).
+ */
+internal fun pictureForAccount(googleEmail: String, signedInEmail: String, pictureUrl: String?): String? =
+    pictureUrl?.takeIf { googleEmail.trim().equals(signedInEmail.trim(), ignoreCase = true) }
+
+/**
+ * Whether the You tab should try [GoogleSignIn.fetchProfilePicture] (#447): a Google account
+ * signed in without a saved picture, and not tried yet in this app version. One try per version,
+ * whatever came of it, so a cancelled or failed one never asks again until the next update.
+ */
+internal fun shouldFetchMissingPicture(
+    isLoggedIn: Boolean,
+    hasGoogle: Boolean?,
+    pictureUrl: String?,
+    email: String?,
+    triedInVersion: Int,
+    appVersion: Int
+): Boolean =
+    isLoggedIn && hasGoogle == true && pictureUrl == null && !email.isNullOrBlank() &&
+        triedInVersion != appVersion

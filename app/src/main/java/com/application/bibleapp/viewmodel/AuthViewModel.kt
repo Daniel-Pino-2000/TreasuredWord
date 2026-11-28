@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import com.application.bibleapp.R
+import com.application.bibleapp.BuildConfig
 import com.application.bibleapp.utils.GoogleSignInResult
+import com.application.bibleapp.utils.shouldFetchMissingPicture
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.worker.AccountContentSync
 
@@ -375,6 +377,34 @@ class AuthViewModel(
                     _pictureUrl.value = authRepository.savedPictureUrl
                 }
             )
+        }
+    }
+
+    /**
+     * A Google account signed in before 1.9 has no saved picture, and nothing else fills it in
+     * (#447). The You tab calls this when it opens; [fetch] asks Google for the signed-in
+     * account's picture without a sheet ([com.application.bibleapp.utils.GoogleSignIn.fetchProfilePicture]).
+     * Tried at most once per app version: marked before asking, so a cancel, a failure or the app
+     * closing mid-way never leads to asking again until the next update.
+     */
+    fun fetchMissingGooglePicture(fetch: suspend (email: String) -> String?) {
+        val email = authRepository.savedEmail
+        if (!shouldFetchMissingPicture(
+                isLoggedIn = _isLoggedIn.value,
+                hasGoogle = _signInMethods.value.hasGoogle,
+                pictureUrl = authRepository.savedPictureUrl,
+                email = email,
+                triedInVersion = authRepository.pictureFetchTriedVersion,
+                appVersion = BuildConfig.VERSION_CODE
+            ) || email == null
+        ) return
+        authRepository.markPictureFetchTried(BuildConfig.VERSION_CODE)
+        viewModelScope.launch {
+            val url = fetch(email) ?: return@launch
+            // Still the same account: a sign-out or another sign-in may have happened meanwhile.
+            if (authRepository.savedEmail != email || authRepository.savedPictureUrl != null) return@launch
+            authRepository.savePictureUrl(url)
+            _pictureUrl.value = authRepository.savedPictureUrl
         }
     }
 

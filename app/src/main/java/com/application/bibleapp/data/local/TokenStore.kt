@@ -40,7 +40,8 @@ class TokenStore(context: Context) {
     val email: String? get() = prefs.getString(KEY_EMAIL, null)
 
     /** The Google account's profile picture address, from Google sign-in (#335). Kept only on
-     *  the phone, never sent to our server. Null for email accounts and older sessions. */
+     *  the phone, never sent to our server. Null for email accounts, and for sessions from
+     *  before 1.9 until the You tab fetches it once (#447). */
     val pictureUrl: String? get() = prefs.getString(KEY_PICTURE_URL, null)
 
     /** True once a session has been saved and hasn't been cleared - doesn't verify the
@@ -64,6 +65,20 @@ class TokenStore(context: Context) {
                 if (pictureUrl != null) putString(KEY_PICTURE_URL, pictureUrl) else remove(KEY_PICTURE_URL)
             }
             .apply()
+    }
+
+    /** The app version (versionCode) that last tried to fetch a missing Google picture (#447),
+     *  0 if none did. Cleared with the session, so a new sign-in starts over. */
+    val pictureFetchTriedVersion: Int get() = prefs.getInt(KEY_PICTURE_FETCH_TRIED_VERSION, 0)
+
+    fun markPictureFetchTried(version: Int) {
+        prefs.edit().putInt(KEY_PICTURE_FETCH_TRIED_VERSION, version).apply()
+    }
+
+    /** A picture found after sign-in, for a session saved before 1.9 (#447). Ignored when signed
+     *  out meanwhile, so it can't outlive the session it belongs to. */
+    fun updatePictureUrl(pictureUrl: String) {
+        if (isLoggedIn) prefs.edit().putString(KEY_PICTURE_URL, pictureUrl).apply()
     }
 
     /** Replaces the saved email with the one /users/me returned, the account's source of truth. */
@@ -93,6 +108,7 @@ class TokenStore(context: Context) {
         const val KEY_USER_ID = "user_id"
         const val KEY_EMAIL = "email"
         const val KEY_PICTURE_URL = "picture_url"
+        const val KEY_PICTURE_FETCH_TRIED_VERSION = "picture_fetch_tried_version"
 
         fun open(context: Context): SharedPreferences {
             val masterKey = MasterKey.Builder(context)
