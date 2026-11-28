@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,6 +83,17 @@ import com.application.bibleapp.viewmodel.KeyPassage
 import com.application.bibleapp.viewmodel.MeaningSearchState
 import com.application.bibleapp.viewmodel.MeaningSearchStatus
 import com.application.bibleapp.viewmodel.SearchUiState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.utils.CrisisPhrases
+import com.application.bibleapp.viewmodel.SearchMode
 
 @Composable
 fun SearchView(
@@ -96,6 +106,7 @@ fun SearchView(
 
     val searchText by bibleViewModel.searchQuery.collectAsState()
     val searchState by bibleViewModel.searchState.collectAsState()
+    val searchMode by bibleViewModel.searchMode.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val suggestions by bibleViewModel.searchSuggestions.collectAsState()
     val meaningState by bibleViewModel.meaningSearchState.collectAsState()
@@ -133,9 +144,30 @@ fun SearchView(
         )
     }
 
-    // Not for a verse reference or a quoted phrase (#287): those keep the plain list of results.
-    val offersMeaning = remember(searchState.query, bookNames) {
-        searchState.query.isNotEmpty() && bibleViewModel.offersMeaningSearch(searchState.query)
+    // A verse reference or a quoted phrase is always Exact words (#435), so "By meaning" is off for it.
+    val wordsOnly = remember(searchText, bookNames) { bibleViewModel.isWordsOnlySearch(searchText) }
+    val modeSwitch: @Composable (Modifier) -> Unit = { switchModifier ->
+        SearchModeSwitch(
+            mode = searchMode,
+            meaningEnabled = !wordsOnly,
+            onSelect = { mode ->
+                // Search by meaning runs now, so its results get the room the keyboard took.
+                if (mode == SearchMode.MEANING && searchText.isNotBlank()) keyboardController?.hide()
+                bibleViewModel.onSearchModeChange(mode)
+            },
+            modifier = switchModifier
+        )
+    }
+    val searchBar: @Composable (Modifier) -> Unit = { barModifier ->
+        SearchBar(
+            searchText = searchText,
+            onTextChange = { bibleViewModel.onSearchQueryChange(it) },
+            onSearch = { bibleViewModel.onSearchSubmit() },
+            modifier = barModifier,
+            placeholder = stringResource(R.string.search_verse_placeholder),
+            // Search by meaning takes whole sentences: let them wrap (#443).
+            maxLines = 3
+        )
     }
 
     // The window resizes for the keyboard (manifest): only the results get shorter (#228).
@@ -144,19 +176,23 @@ fun SearchView(
             .fillMaxSize()
             .imePadding()
     ) {
-        SearchBar(
-            searchText = searchText,
-            onTextChange = { bibleViewModel.onSearchQueryChange(it) },
-            onSearch = { bibleViewModel.onSearchSubmit() },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = stringResource(R.string.search_verse_placeholder),
-            // Search by meaning takes whole sentences: let them wrap (#443).
-            maxLines = 3
-        )
+        // In landscape the switch sits beside the field: under it, the keyboard would leave no
+        // room for results (#435).
+        if (isCompactHeight()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                searchBar(Modifier.weight(1f))
+                // A set width: on its own the row takes its narrowest and cuts the labels.
+                modeSwitch(Modifier.padding(end = Spacing.lg).width(LANDSCAPE_SWITCH_WIDTH))
+            }
+        } else {
+            searchBar(Modifier.fillMaxWidth())
+            modeSwitch(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm))
+        }
 
         // Always reserves its height so results don't jump when a search starts or ends. Delayed
-        // and held so a quick search (most of them) shows nothing instead of a flash (#337).
-        val showProgress = rememberDelayedProgress(loading = searchState.isSearching)
+        // and held so a quick search (most of them) shows nothing instead of a flash (#337). By
+        // meaning has its own loading row.
+        val showProgress = rememberDelayedProgress(loading = searchMode == SearchMode.WORDS && searchState.isSearching)
         Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
             // The plain overload: inside this Column, the ColumnScope one (an expanding slide) would win.
             androidx.compose.animation.AnimatedVisibility(visible = showProgress, enter = fadeIn(), exit = fadeOut()) {
@@ -164,57 +200,132 @@ fun SearchView(
             }
         }
 
-        // Driven only by searchState (what was actually searched), never by the live text.
-        when {
-            offersMeaning -> SearchResultsList(
-                query = searchState.query,
-                searchedVerses = searchState.results,
-                bookNames = bookNames,
-                onVerseClicked = onVerseClicked,
-                words = words,
-                meaning = MeaningSection(
-                    // A section for another query (typing moved on) offers to search this one.
-                    state = meaningState.takeIf { it.query == searchState.query } ?: MeaningSearchState(),
-                    wordsSearching = searchState.isSearching,
-                    wordsFailed = searchState.hasError,
-                    selectedVersionId = selectedVersion.id,
-                    versionLabel = bibleViewModel::versionLabel,
-                    publisherUrl = { LicensedBibles.publisherUrl(it) },
-                    kjvInsteadOf = selectedVersion.id.takeUnless { LicensedBibles.allowsAi(it) }?.let { bibleViewModel.versionLabel(it) },
-                    onOpenLink = links::openPage,
-                    onSearch = {
-                        keyboardController?.hide()
-                        bibleViewModel.onSearchSubmit()
-                    },
-                    onFindHelpline = { links.openPage(helplineUrl) },
-                    onAsk = onAskHelper?.let { ask -> { ask(searchState.query) } },
-                    onReport = {
-                        keyboardController?.hide()
-                        reporting = true
-                    }
+        val onFindHelpline: () -> Unit = { links.openPage(helplineUrl) }
+        when (searchMode) {
+            SearchMode.MEANING -> {
+                val query = searchText.trim()
+                if (query.isEmpty()) {
+                    val examples = listOf(
+                        stringResource(R.string.search_meaning_example_1),
+                        stringResource(R.string.search_meaning_example_2),
+                        stringResource(R.string.search_meaning_example_3)
+                    )
+                    SearchEmptyState(
+                        prompt = stringResource(R.string.search_meaning_empty_prompt),
+                        suggestions = examples,
+                        onSuggestionClick = { example ->
+                            keyboardController?.hide()
+                            bibleViewModel.onSearchQueryChange(example)
+                            bibleViewModel.onSearchSubmit()
+                        }
+                    )
+                } else MeaningResultsList(
+                    query = query,
+                    bookNames = bookNames,
+                    onVerseClicked = onVerseClicked,
+                    meaning = MeaningSection(
+                        // Results for another query (typing moved on) give way to the offer to search this one.
+                        state = meaningState.takeIf { it.query == query } ?: MeaningSearchState(),
+                        selectedVersionId = selectedVersion.id,
+                        versionLabel = bibleViewModel::versionLabel,
+                        publisherUrl = { LicensedBibles.publisherUrl(it) },
+                        kjvInsteadOf = selectedVersion.id.takeUnless { LicensedBibles.allowsAi(it) }?.let { bibleViewModel.versionLabel(it) },
+                        onOpenLink = links::openPage,
+                        onSearch = {
+                            keyboardController?.hide()
+                            bibleViewModel.onSearchSubmit()
+                        },
+                        onFindHelpline = onFindHelpline,
+                        onAsk = onAskHelper?.let { ask -> { ask(query) } },
+                        onReport = {
+                            keyboardController?.hide()
+                            reporting = true
+                        }
+                    )
                 )
-            )
-            searchState.results.isNotEmpty() ->
-                SearchResultsList(searchState.query, searchState.results, bookNames, onVerseClicked, words)
-            searchState.isSearching -> Unit
-            searchState.hasError -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
-            searchState.query.isEmpty() -> SearchEmptyState(
-                suggestions = suggestions,
-                onSuggestionClick = { keyword ->
-                    bibleViewModel.onSearchQueryChange(keyword)
-                    bibleViewModel.onSearchSubmit()
+            }
+            SearchMode.WORDS -> {
+                // The help card comes first in Exact words too, from the phone's own phrases (#435, #444).
+                val crisis = remember(searchState.query) {
+                    searchState.query.isNotEmpty() && CrisisPhrases.matches(searchState.query)
                 }
-            )
-            else -> SearchNoResultsState(
-                query = searchState.query,
-                note = if (searchState.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, bibleViewModel.versionLabel(selectedVersion.id)) else null
-            )
+                when {
+                    crisis || searchState.results.isNotEmpty() -> WordResultsList(
+                        query = searchState.query,
+                        searchedVerses = searchState.results,
+                        bookNames = bookNames,
+                        onVerseClicked = onVerseClicked,
+                        words = words,
+                        onFindHelpline = onFindHelpline.takeIf { crisis },
+                        onRetry = { bibleViewModel.onSearchSubmit() }
+                    )
+                    searchState.isSearching -> Unit
+                    searchState.hasError -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
+                    searchState.query.isEmpty() -> {
+                        // A reference first, in the version's own book names, then words that find something (#88).
+                        val reference = "${bookNames[JOHN_BOOK_ID] ?: BibleBooks.getBookById(JOHN_BOOK_ID)?.name ?: "John"} 3:16"
+                        SearchEmptyState(
+                            prompt = stringResource(R.string.search_empty_prompt),
+                            suggestions = listOf(reference) + suggestions,
+                            onSuggestionClick = { keyword ->
+                                bibleViewModel.onSearchQueryChange(keyword)
+                                bibleViewModel.onSearchSubmit()
+                            }
+                        )
+                    }
+                    else -> SearchNoResultsState(
+                        query = searchState.query,
+                        note = if (searchState.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, bibleViewModel.versionLabel(selectedVersion.id)) else null
+                    )
+                }
+            }
         }
     }
 }
 
+private const val JOHN_BOOK_ID = 43
+
+/** Room for both labels with the check mark, in every app language (#435). */
+private val LANDSCAPE_SWITCH_WIDTH = 360.dp
+
+/** Material's alpha for disabled content. */
+private const val DISABLED_ALPHA = 0.38f
+
+/** "Exact words | By meaning" (#435): which search ran, and one tap to run the other. TalkBack
+ *  reads each as a radio button with its state, in a group. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchEmptyState(suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
+private fun SearchModeSwitch(
+    mode: SearchMode,
+    meaningEnabled: Boolean,
+    onSelect: (SearchMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options = listOf(
+        SearchMode.WORDS to stringResource(R.string.search_mode_words),
+        SearchMode.MEANING to stringResource(R.string.search_mode_meaning)
+    )
+    // Dimmed the usual Material way when off (a verse reference): the defaults left it looking tappable.
+    val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+    val colors = SegmentedButtonDefaults.colors(disabledInactiveContentColor = disabled)
+    SingleChoiceSegmentedButtonRow(modifier = modifier) {
+        options.forEachIndexed { index, (option, label) ->
+            SegmentedButton(
+                selected = option == mode,
+                onClick = { onSelect(option) },
+                enabled = option == SearchMode.WORDS || meaningEnabled,
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                colors = colors
+            ) {
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchEmptyState(prompt: String, suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
     // Centered when it fits, scrollable when it doesn't: in landscape the suggestions were
     // pushed below the screen with no way to reach them (#88).
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -234,9 +345,10 @@ private fun SearchEmptyState(suggestions: List<String>, onSuggestionClick: (Stri
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = stringResource(R.string.search_empty_prompt),
+                text = prompt,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xl)
             )
             // None when the version's language has no list, or none of its words find anything (#60, #88).
@@ -247,9 +359,9 @@ private fun SearchEmptyState(suggestions: List<String>, onSuggestionClick: (Stri
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = Spacing.sm)
             )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            // Wrapped and centered: the examples by meaning are whole sentences (#435).
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally)
             ) {
                 suggestions.forEach { keyword ->
                     SuggestionChip(
@@ -328,12 +440,10 @@ private fun SearchErrorState(onRetry: () -> Unit) {
     }
 }
 
-/** What the "Related by meaning" part of the results needs (#287). [onSearch] submits the search:
- *  the section's own button, Retry, and Retry for the word search all do the same. */
+/** What By meaning's results need (#287, #435). [onSearch] submits the search: the offer to
+ *  search and Retry do the same. */
 private class MeaningSection(
     val state: MeaningSearchState,
-    val wordsSearching: Boolean,
-    val wordsFailed: Boolean,
     val selectedVersionId: String,
     val versionLabel: (String) -> String,
     /** A licensed version's publisher site, which its tag links to (#383); null for every other. */
@@ -361,36 +471,77 @@ private class WordsStatus(
 )
 
 /**
- * The results. With [meaning], two sections (#287): "Verses with these words" (the word search,
- * instant and offline) first, then "Related by meaning" from the server, whose loading row sits
- * below the word results so they never wait for it or move. When the query matched a topic guide,
- * its "Key passages" come between them, with the server's answer (#320). When that guide is the
- * crisis guide, the Bible Helper's help card and then the key passages come first of all (#324);
- * offline or unavailable, the card alone when the phone's own crisis phrases match (#330).
- * Without [meaning] (a verse reference), the word results alone.
+ * Exact words' results (#435). [onFindHelpline] is there when the phone's own crisis phrases
+ * match the query (#444): the Bible Helper's help card comes first, before any verse, and stays
+ * even when no verse has these words.
  */
 @Composable
-private fun SearchResultsList(
+private fun WordResultsList(
     query: String,
     searchedVerses: List<VerseUI>,
     bookNames: Map<Int, String>,
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
     words: WordsStatus,
-    meaning: MeaningSection? = null
+    onFindHelpline: (() -> Unit)?,
+    onRetry: () -> Unit
 ) {
     // A fresh scroll position per query: new results start at the top, while Back from a verse
     // still restores where the user was in these results.
     key(query) {
         val listState = rememberLazyListState()
-        val keyboardController = LocalSoftwareKeyboardController.current
-        LaunchedEffect(listState.isScrollInProgress) {
-            if (listState.isScrollInProgress) keyboardController?.hide()
+        HideKeyboardOnScroll(listState)
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            if (onFindHelpline != null) {
+                item(key = "crisis_card") {
+                    AiCrisisCard(
+                        onFindHelpline = onFindHelpline,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                    )
+                }
+                if (searchedVerses.isEmpty()) when {
+                    words.state.isSearching -> Unit
+                    words.state.hasError -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = onRetry) }
+                    else -> item(key = "words_none") { SectionNote(stringResource(R.string.search_no_results, query)) }
+                }
+            }
+            wordsNotes(words)
+            // GROUP BY book/chapter/verse makes this unique, unlike VerseUI.id's string hash.
+            items(searchedVerses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
+                val bookName = bookNames[verse.bookId ?: 0] ?: BibleBooks.getBookById(verse.bookId ?: 0)?.name ?: "Unknown"
+                SearchResultRow(
+                    reference = "$bookName ${verse.chapter}:${verse.verse}",
+                    text = verse.text,
+                    onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
+                )
+            }
+            moreWords(words)
+            if (searchedVerses.isNotEmpty()) wordsCredit(words)
         }
-        val meaningSlow = rememberWaitingLong(meaning?.state?.isLoading == true)
-        val crisis = meaning?.state?.crisis == true
-        // The help card arrives with the server's answer, after the word results. The list keeps
-        // the item it shows at the top, so without this the card would land above the screen.
-        // Once per query, so Back from a verse still returns to where the user was (#324).
+    }
+}
+
+/**
+ * By meaning's results (#287, #435), from the server once the search is submitted. When the
+ * query matched a topic guide, its "Key passages" come first (#320), then "Related by meaning".
+ * When that guide is the crisis guide, the Bible Helper's help card and then the key passages come
+ * first of all (#324); offline or unavailable, the card alone when the phone's own crisis phrases
+ * match (#330).
+ */
+@Composable
+private fun MeaningResultsList(
+    query: String,
+    bookNames: Map<Int, String>,
+    onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
+    meaning: MeaningSection
+) {
+    key(query) {
+        val listState = rememberLazyListState()
+        HideKeyboardOnScroll(listState)
+        val meaningSlow = rememberWaitingLong(meaning.state.isLoading)
+        val crisis = meaning.state.crisis
+        // The help card must be the first thing seen: the list keeps the item it shows at the
+        // top, so bring it into view when it arrives. Once per query, so Back from a verse still
+        // returns to where the user was (#324).
         var crisisShown by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(crisis) {
             if (crisis && !crisisShown) {
@@ -399,9 +550,9 @@ private fun SearchResultsList(
             }
         }
         // The Bible Helper card (#401) arrives the same way, but it's an offer, not a warning:
-        // brought into view only if the person hasn't started scrolling the word results. By the
-        // time this runs the card is item 0, so an unscrolled list shows item 1 at its very top.
-        val offerAsk = meaning?.onAsk != null && meaning.state.suggestAsk && !crisis
+        // brought into view only if the person hasn't started scrolling. By the time this runs
+        // the card is item 0, so an unscrolled list shows item 1 at its very top.
+        val offerAsk = meaning.onAsk != null && meaning.state.suggestAsk && !crisis
         var askShown by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(offerAsk) {
             if (offerAsk && !askShown) {
@@ -410,12 +561,8 @@ private fun SearchResultsList(
             }
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            if (meaning != null && crisis) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            if (crisis) {
                 // Someone may be in danger: a kind word and a way to real help before any verse,
                 // then the crisis guide's verses of comfort (#324).
                 item(key = "crisis_card") {
@@ -431,39 +578,22 @@ private fun SearchResultsList(
                 // verses that sound like it. The results stay below (#401).
                 item(key = "ask_card") {
                     AskHelperCard(
-                        onAsk = meaning!!.onAsk!!,
+                        onAsk = meaning.onAsk!!,
                         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
                     )
                 }
             }
-            if (meaning != null) {
-                item(key = "words_header") { SectionHeader(stringResource(R.string.search_section_words)) }
-            }
-            wordsNotes(words)
-            if (meaning != null) {
-                if (searchedVerses.isEmpty()) {
-                    when {
-                        meaning.wordsSearching -> Unit
-                        meaning.wordsFailed -> item(key = "words_error") {
-                            SectionNote(stringResource(R.string.search_error), onRetry = meaning.onSearch)
-                        }
-                        else -> item(key = "words_none") { SectionNote(stringResource(R.string.search_words_none)) }
-                    }
-                }
-            }
-            // GROUP BY book/chapter/verse makes this unique, unlike VerseUI.id's string hash.
-            items(searchedVerses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
-                val bookName = bookNames[verse.bookId ?: 0] ?: BibleBooks.getBookById(verse.bookId ?: 0)?.name ?: "Unknown"
-                SearchResultRow(
-                    reference = "$bookName ${verse.chapter}:${verse.verse}",
-                    text = verse.text,
-                    onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
-                )
-            }
-            moreWords(words)
-            if (searchedVerses.isNotEmpty()) wordsCredit(words)
-            if (meaning != null) meaningSection(meaning, meaningSlow, bookNames, onVerseClicked)
+            meaningSection(meaning, meaningSlow, bookNames, onVerseClicked)
         }
+    }
+}
+
+/** Scrolling the results puts the keyboard away, so they get the whole screen. */
+@Composable
+private fun HideKeyboardOnScroll(listState: LazyListState) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) keyboardController?.hide()
     }
 }
 
@@ -545,7 +675,10 @@ private fun LazyListScope.meaningSection(
     // that are only close to it. They arrive with the results, so they never move the loading row.
     // A crisis guide's are already at the top, under the help card (#324).
     if (!state.crisis) keyPassagesSection(meaning, bookNames, onVerseClicked)
-    item(key = "meaning_header") { SectionHeader(stringResource(R.string.search_section_meaning)) }
+    // A header only under key passages, to tell the two apart: the switch already says "By meaning" (#435).
+    if (state.status == MeaningSearchStatus.DONE && state.keyPassages.isNotEmpty()) item(key = "meaning_header") {
+        SectionHeader(stringResource(R.string.search_section_meaning))
+    }
     when (state.status) {
         MeaningSearchStatus.IDLE -> item(key = "meaning_start") {
             TextButton(onClick = meaning.onSearch, modifier = Modifier.padding(horizontal = Spacing.sm)) {

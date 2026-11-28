@@ -220,14 +220,12 @@
     <string name="search_suggestions_title">试试这些</string>
     <string name="search_no_results">没有找到“%1$s”的结果</string>
     <string name="search_error">暂时无法搜索，请重试。</string>
-    <string name="search_section_words">含有这些词的经文</string>
     <string name="search_section_key_passages">重点经文</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->
     <string name="search_ask_title">问问圣经助手</string>
     <string name="search_ask_message">这听起来像是你想倾诉的事。圣经助手可以用圣经来回答你。</string>
     <string name="search_ask_button">就此提问</string>
     <string name="search_section_meaning">意思相关</string>
-    <string name="search_words_none">没有经文包含这些词。</string>
     <!-- Search in a licensed version (#378, #382) when YouVersion's search couldn't be used (offline, too many requests). %1$s: the version's abbreviation, such as LBLA. -->
     <string name="search_saved_chapters_only">仅搜索了你已打开的 %1$s 章节：目前无法进行完整搜索。</string>
     <!-- Search (#382): YouVersion searched a corrected spelling. %1$s: the words as the user typed them. -->
@@ -236,6 +234,12 @@
     <string name="search_loading_more">正在加载更多结果…</string>
     <string name="search_more_failed">无法加载更多结果。</string>
     <string name="search_meaning_start">查找意思相关的经文</string>
+    <string name="search_mode_words">精确字词</string>
+    <string name="search_mode_meaning">按意思</string>
+    <string name="search_meaning_empty_prompt">说说你的感受，或者问一个问题</string>
+    <string name="search_meaning_example_1">我觉得很孤单</string>
+    <string name="search_meaning_example_2">关于饶恕的经文</string>
+    <string name="search_meaning_example_3">圣经怎么说忧虑？</string>
     <string name="search_meaning_loading">正在查找意思相关的经文…</string>
     <string name="search_meaning_none">没有找到其他意思相关的经文。</string>
     <string name="search_report_link">这些结果没有帮助</string>

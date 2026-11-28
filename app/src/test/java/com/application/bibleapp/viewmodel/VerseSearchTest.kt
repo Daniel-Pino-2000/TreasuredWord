@@ -235,4 +235,23 @@ class VerseSearchTest {
         advanceUntilIdle()
         assertEquals(2, search.state.value.results.size)
     }
+
+    @Test
+    fun `in By meaning only the text changes, no word search runs (#435)`() = runTest {
+        val fake = FakeSearch()
+        val search = verseSearch(fake)
+        search.onQueryChange("love")
+        advanceUntilIdle()
+
+        search.onQueryChange("I feel alone", search = false)
+        advanceUntilIdle()
+
+        assertEquals("I feel alone", search.query.value)
+        assertEquals(SearchUiState(), search.state.value)
+        assertEquals(listOf("love" to "kjv"), fake.calls)
+
+        search.submit() // back to Exact words
+        advanceUntilIdle()
+        assertEquals("I feel alone" to "kjv", fake.calls.last())
+    }
 }

@@ -179,8 +179,14 @@ class MeaningSearch(
 fun isMeaningSearchEligible(query: String, isReference: (String) -> Boolean): Boolean {
     val text = query.trim()
     if (text.length < VerseSearch.MIN_QUERY_LENGTH && !text.isIdeograph()) return false
-    if (text.first() in OPENING_QUOTES) return false
-    return !isReference(text)
+    return !isWordsOnly(text, isReference)
+}
+
+/** A verse reference or a quoted phrase: Exact words finds what's wanted, so it never runs by meaning (#287, #435). */
+fun isWordsOnly(query: String, isReference: (String) -> Boolean): Boolean {
+    val text = query.trim()
+    if (text.isEmpty()) return false
+    return text.first() in OPENING_QUOTES || isReference(text)
 }
 
 /** Quotation marks a phrase search may start with, in the app's languages. */
@@ -192,13 +198,6 @@ fun List<MeaningVerse>.withoutKeyPassages(passages: List<KeyPassage>): List<Mean
     return filterNot { verse ->
         passages.any { it.reference.bookId == verse.bookId && it.reference.chapter == verse.chapter && it.reference.includes(verse.verse) }
     }
-}
-
-/** [verses] without the ones [wordResults] already show: each verse appears once on the screen. */
-fun List<MeaningVerse>.withoutWordResults(wordResults: List<VerseUI>): List<MeaningVerse> {
-    if (wordResults.isEmpty()) return this
-    val shown = wordResults.mapTo(HashSet()) { Triple(it.bookId, it.chapter, it.verse) }
-    return filterNot { Triple(it.bookId, it.chapter, it.verse) in shown }
 }
 
 /**

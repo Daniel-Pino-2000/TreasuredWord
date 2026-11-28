@@ -346,15 +346,6 @@ class MeaningSearchTest {
     }
 
     @Test
-    fun `a verse the word results already show isn't repeated`() {
-        val meaning = listOf(MeaningVerse(40, 6, 34, "Take therefore no thought…", "kjv"), MeaningVerse(20, 27, 1, "Boast not…", "kjv"))
-        val words = listOf(VerseUI(id = 1, text = "Take therefore no thought for the morrow", bookId = 40, chapter = 6, verse = 34))
-
-        assertEquals(listOf(meaning[1]), meaning.withoutWordResults(words))
-        assertFalse(meaning.withoutWordResults(emptyList()).isEmpty())
-    }
-
-    @Test
     fun `a licensed version's list is all its own or all the KJV's, never a mix (#383)`() = runTest {
         val id = YouVersionBibles.all.first().id
         fun chapter(bookId: Int, chapter: Int, vararg verses: Pair<Int, String>) =
