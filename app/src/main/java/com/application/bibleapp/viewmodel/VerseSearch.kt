@@ -129,11 +129,12 @@ class VerseSearch(
     private var requestedQuery = ""
     private var more: (suspend () -> WordSearchPage)? = null
 
-    /** The text changed: search it once typing pauses, or go back to idle if it's too short to search. */
-    fun onQueryChange(text: String) {
+    /** The text changed: search it once typing pauses, or go back to idle if it's too short to search.
+     *  Without [search] (Search is in "By meaning", #435), only the text changes: nothing runs. */
+    fun onQueryChange(text: String, search: Boolean = true) {
         _query.value = text
         val query = text.trim()
-        if (query.length < MIN_QUERY_LENGTH && !query.isIdeograph()) {
+        if (!search || (query.length < MIN_QUERY_LENGTH && !query.isIdeograph())) {
             reset()
             return
         }

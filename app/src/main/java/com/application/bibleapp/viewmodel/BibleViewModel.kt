@@ -420,7 +420,7 @@ class BibleViewModel(
     val searchQuery: StateFlow<String> = verseSearch.query
     val searchState: StateFlow<SearchUiState> = verseSearch.state
 
-    // Search by meaning (#287): only on submit, from our server, below the word results, with a
+    // Search by meaning (#287): only on submit, from our server, in its own mode (#435), with a
     // matching topic guide's key passages first (#320), and the help card first of all for a crisis
     // (#324), from the phone's own phrases when the server can't answer (#330).
     private val meaningSearch = MeaningSearch(
@@ -445,12 +445,14 @@ class BibleViewModel(
     // Reporting a search whose results didn't help (#402): only from its sheet, on Send.
     private val reportSearch = semanticSearchApi::report
 
-    /** The "Related by meaning" section, without the verses the word results already show. */
-    val meaningSearchState: StateFlow<MeaningSearchState> =
-        combine(meaningSearch.state, verseSearch.state) { meaning, words ->
-            if (meaning.query != words.query) meaning
-            else meaning.copy(results = meaning.results.withoutWordResults(words.results))
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, MeaningSearchState())
+    /** Search by meaning's results (#287), shown in "By meaning" (#435). */
+    val meaningSearchState: StateFlow<MeaningSearchState> = meaningSearch.state
+
+    // "Exact words | By meaning" under the field (#435): the person's tap, kept until the field is
+    // cleared, or else the app's guess from the words (searchModeFor). Only the shown one runs.
+    private var searchModeChoice: SearchMode? = null
+    private val _searchMode = MutableStateFlow(SearchMode.WORDS)
+    val searchMode: StateFlow<SearchMode> = _searchMode.asStateFlow()
 
     // Derived from availableVersions + the search query — recomputed locally, no re-fetch.
     // Includes the bundled KJV, which the catalog doesn't list (#56).
@@ -1496,22 +1498,53 @@ class BibleViewModel(
     }
 
     fun onSearchQueryChange(newQuery: String) {
-        verseSearch.onQueryChange(newQuery)
+        // Clearing the field (the X, or deleting it all) starts over with the app's guess (#435).
+        if (newQuery.isBlank() && verseSearch.query.value.isNotBlank()) searchModeChoice = null
+        val mode = searchModeFor(newQuery)
+        _searchMode.value = mode
+        verseSearch.onQueryChange(newQuery, search = mode == SearchMode.WORDS)
         meaningSearch.onQueryChange(newQuery)
     }
+
+    /** A tap on "Exact words" or "By meaning" (#435): the search runs again in that mode, right away.
+     *  A tap on the mode already shown keeps it while typing goes on, whatever the words suggest. */
+    fun onSearchModeChange(mode: SearchMode) {
+        searchModeChoice = mode
+        val query = verseSearch.query.value
+        val shown = searchModeFor(query)
+        if (shown == _searchMode.value) return
+        _searchMode.value = shown
+        when (shown) {
+            SearchMode.WORDS -> {
+                meaningSearch.onQueryChange("")
+                verseSearch.submit()
+            }
+            SearchMode.MEANING -> {
+                verseSearch.onQueryChange(query, search = false)
+                meaningSearch.submit(query)
+            }
+        }
+    }
+
+    private fun searchModeFor(query: String): SearchMode = searchModeFor(query, searchModeChoice, ::isWordsOnlySearch)
+
+    /** A verse reference or a quoted phrase (#435): Search runs it in Exact words only. */
+    fun isWordsOnlySearch(query: String): Boolean =
+        isWordsOnly(query) { parseVerseReference(it, _bookNames.value) != null }
 
     /** The results list scrolled near its end, or Retry: find more (a licensed version, #382). */
     fun onSearchLoadMore() = verseSearch.loadMore()
 
-    /** Search now, without waiting for typing to pause (keyboard Search key, a suggestion, Retry),
-     *  and by meaning too (#287): the only time that one runs. */
+    /** Search now in the shown mode (#435), without waiting for typing to pause (keyboard Search
+     *  key, a suggestion, Retry). By meaning runs only then (#287). */
     fun onSearchSubmit() {
-        verseSearch.submit()
-        meaningSearch.submit(verseSearch.query.value)
+        when (_searchMode.value) {
+            SearchMode.WORDS -> verseSearch.submit()
+            SearchMode.MEANING -> meaningSearch.submit(verseSearch.query.value)
+        }
     }
 
-    /** What reporting the current search would send (#402), or null until search by meaning has
-     *  answered. From the section before the word results are taken out: the server's whole answer. */
+    /** What reporting the current search would send (#402), or null until search by meaning has answered. */
     fun searchReportDraft(): SearchReportDraft? =
         meaningSearch.state.value.reportDraft(_selectedVersion.value.id)
 
@@ -1519,9 +1552,8 @@ class BibleViewModel(
     suspend fun sendSearchReport(draft: SearchReportDraft, language: String): SearchReportResult =
         reportSearch(draft.toRequest(language, BuildConfig.VERSION_NAME))
 
-    /** Whether [query] gets a "Related by meaning" section: not a verse reference or a quoted
-     *  phrase (#287). The screen offers the search only for these. */
-    fun offersMeaningSearch(query: String): Boolean =
+    /** Whether search by meaning takes [query]: not a verse reference or a quoted phrase (#287). */
+    private fun offersMeaningSearch(query: String): Boolean =
         isMeaningSearchEligible(query) { parseVerseReference(it, _bookNames.value) != null }
 
     fun onVersionSearchQueryChange(query: String) {

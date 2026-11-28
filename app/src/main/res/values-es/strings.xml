@@ -243,14 +243,12 @@
     <string name="search_suggestions_title">Prueba con una de estas</string>
     <string name="search_no_results">Sin resultados para «%1$s»</string>
     <string name="search_error">No se pudo buscar en este momento. Inténtalo de nuevo.</string>
-    <string name="search_section_words">Versículos con estas palabras</string>
     <string name="search_section_key_passages">Pasajes clave</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->
     <string name="search_ask_title">Pregúntale al Ayudante bíblico</string>
     <string name="search_ask_message">Parece algo de lo que quieres hablar. El Ayudante bíblico puede responderte con la Escritura.</string>
     <string name="search_ask_button">Preguntar sobre esto</string>
     <string name="search_section_meaning">Relacionados por significado</string>
-    <string name="search_words_none">Ningún versículo contiene estas palabras.</string>
     <!-- Search in a licensed version (#378, #382) when YouVersion's search couldn't be used (offline, too many requests). %1$s: the version's abbreviation, such as LBLA. -->
     <string name="search_saved_chapters_only">Solo se buscó en los capítulos de la %1$s que ya abriste: la búsqueda completa no está disponible ahora.</string>
     <!-- Search (#382): YouVersion searched a corrected spelling. %1$s: the words as the user typed them. -->
@@ -259,6 +257,12 @@
     <string name="search_loading_more">Cargando más resultados…</string>
     <string name="search_more_failed">No se pudieron cargar más resultados.</string>
     <string name="search_meaning_start">Buscar versículos relacionados por significado</string>
+    <string name="search_mode_words">Palabras exactas</string>
+    <string name="search_mode_meaning">Por significado</string>
+    <string name="search_meaning_empty_prompt">Cuenta cómo te sientes o haz una pregunta</string>
+    <string name="search_meaning_example_1">Me siento solo</string>
+    <string name="search_meaning_example_2">Versículos sobre el perdón</string>
+    <string name="search_meaning_example_3">¿Qué dice la Biblia sobre la preocupación?</string>
     <string name="search_meaning_loading">Buscando versículos relacionados por significado…</string>
     <string name="search_meaning_none">No se encontraron más versículos por significado.</string>
     <string name="search_report_link">Estos resultados no me ayudaron</string>

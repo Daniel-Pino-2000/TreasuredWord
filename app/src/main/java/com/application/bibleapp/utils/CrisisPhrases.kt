@@ -202,7 +202,7 @@ object CrisisPhrases {
      * an apostrophe after a one- or two-letter word, or one ending in "qu", is a space. Not before
      * an English contraction's ending, so "I'm" is "im" and "it's" is "its" (#444).
      */
-    private fun String.withoutApostrophes(): String =
+    internal fun String.withoutApostrophes(): String =
         replace(ELISION, "$1 ").replace(APOSTROPHES, "")
 
     private const val APOSTROPHE_CHARS = "'’ʼ`´"
