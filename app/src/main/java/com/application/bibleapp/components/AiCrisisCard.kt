@@ -31,14 +31,12 @@ import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.ThemePalette
 import com.application.bibleapp.ui.theme.ThemePalettePreviewProvider
 
-/** Find A Helpline's directory of free crisis lines by country (ThroughLine). Link only, its name
- *  shown beside it. Checked by hand 2026-11-02: curl 200, the page lists helplines by country. */
-const val FIND_A_HELPLINE_URL = "https://findahelpline.com/"
-
 /**
  * Shown above an answer the server flagged `crisis` (#130): someone may be in danger, so before
- * anything else, a kind word and a way to real help now. [onFindHelpline] opens [FIND_A_HELPLINE_URL]
- * through [com.application.bibleapp.utils.ExternalLinks]. [verse], after the help and never
+ * anything else, a kind word and a way to real help now. [onFindHelpline] opens Find A Helpline at
+ * the phone's country ([com.application.bibleapp.utils.rememberHelplineUrl], #444) through
+ * [com.application.bibleapp.utils.ExternalLinks]; the emergency line under it needs no link, so the
+ * card still helps offline. [verse], after the help and never
  * instead of it, is a verse of comfort that fits what they're going through (#282), normally an
  * [AiVerseCard] in the reader's translation.
  */

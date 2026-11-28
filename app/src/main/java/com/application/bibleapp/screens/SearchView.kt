@@ -49,9 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.components.AiCrisisCard
 import com.application.bibleapp.components.AskHelperCard
-import com.application.bibleapp.components.FIND_A_HELPLINE_URL
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.utils.rememberExternalLinks
+import com.application.bibleapp.utils.rememberHelplineUrl
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -102,6 +102,7 @@ fun SearchView(
     val selectedVersion by bibleViewModel.selectedVersion.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
     val links = rememberExternalLinks { bibleViewModel.showMessage(it) }
+    val helplineUrl = rememberHelplineUrl()
     val words = WordsStatus(
         state = searchState,
         versionName = bibleViewModel.versionLabel(selectedVersion.id),
@@ -183,7 +184,7 @@ fun SearchView(
                         keyboardController?.hide()
                         bibleViewModel.onSearchSubmit()
                     },
-                    onFindHelpline = { links.openPage(FIND_A_HELPLINE_URL) },
+                    onFindHelpline = { links.openPage(helplineUrl) },
                     onAsk = onAskHelper?.let { ask -> { ask(searchState.query) } },
                     onReport = {
                         keyboardController?.hide()
