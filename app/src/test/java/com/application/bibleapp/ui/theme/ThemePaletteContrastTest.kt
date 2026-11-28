@@ -110,7 +110,10 @@ class ThemePaletteContrastTest {
         // only reaches ~2.5:1 on that tint.
         pairs += Pair("snackbar text", c.inverseOnSurface, c.inverseSurface, TEXT)
         pairs += Pair("snackbar Undo", c.inversePrimary, c.inverseSurface, TEXT)
+        // Library's swipe-to-delete is red from the first pixel, its "Delete" label shown once
+        // letting go would delete (#437).
         pairs += Pair("icon on the red swipe-to-delete", c.onError, c.error, NON_TEXT)
+        pairs += Pair("Delete label on the red swipe-to-delete", c.onError, c.error, TEXT)
         pairs += Pair("progress bar against its track", c.primary, c.outlineVariant, NON_TEXT)
         // Saved highlights are stored at 35% alpha (toHighlightArgb) and drawn over the page in
         // the reader and over cards in Home and Library, weaker in dark mode (highlightFill,
