@@ -116,7 +116,6 @@ import com.application.bibleapp.data.model.MAX_MEMORY_LEVEL
 import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.chapterCount
-import com.application.bibleapp.ui.theme.MaxContentWidth
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.VideoThumbnailColors
 import com.application.bibleapp.ui.theme.centeredContentWidth
@@ -357,59 +356,27 @@ fun HomeView(
         )
     }
 
-    if (compactHeight) {
-        // Landscape: the verse image on the left, sized from the height Home really has so it and
-        // its buttons fit on the first screen; everything else in a column on the right.
-        BoxWithConstraints(modifier = modifier) {
-            val noticeHeight = if (licensedNotice != null) LandscapeVerseNoticeHeight else 0.dp
-            val imageSide = (maxHeight - Spacing.lg * 2 - LandscapeVerseActionsHeight - noticeHeight)
-                .coerceIn(MinLandscapeImage, MaxLandscapeImage)
-            Row(
-                modifier = Modifier
-                    .centeredContentWidth(maxWidth = MaxContentWidth * 1.4f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
-            ) {
-                // At least wide enough for the buttons under the image on one line; the image is centered.
-                Column(modifier = Modifier.width(maxOf(imageSide, LandscapeVerseColumnMinWidth))) {
-                    verseCard(imageSide)
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md)
-                ) {
-                    greeting()
-                    tiles()
-                    goDeeper()
-                    highlightsSection()
-                }
-            }
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .centeredContentWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
-        ) {
-            greeting()
-            verseCard(null)
-            tiles()
-            goDeeper()
-            highlightsSection()
-        }
+    // One centered column in both orientations, in the same order, so nothing moves when the
+    // phone turns (#433); it stops at the reader's 600 dp. Landscape gives the verse image a fixed
+    // size beside its buttons instead of a screen-high square.
+    Column(
+        modifier = modifier
+            .centeredContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
+    ) {
+        greeting()
+        verseCard(if (compactHeight) LandscapeVerseImageSide else null)
+        tiles()
+        goDeeper()
+        highlightsSection()
     }
 }
 
-/** Landscape's verse image: Home's height less its padding and the image's row of buttons. */
-private val LandscapeVerseActionsHeight = 48.dp
-/** The one-line notice under a licensed Bible's image (#434), at its smallest touch height. */
-private val LandscapeVerseNoticeHeight = 48.dp
-private val MinLandscapeImage = 160.dp
-private val MaxLandscapeImage = 340.dp
-private val LandscapeVerseColumnMinWidth = 280.dp
+/** Landscape's verse image (#433): small enough that the greeting and the image fit on the first
+ *  screen of a phone on its side (~300 dp tall), big enough to read. */
+private val LandscapeVerseImageSide = 200.dp
 
 /** Home's greeting for an hour of the day (0–23): morning 5–11, afternoon 12–17, else evening. */
 internal fun homeGreetingRes(hour: Int): Int = when (hour) {
@@ -480,8 +447,8 @@ private fun HomeGreeting() {
  * in the image style saved in the editor, so Home shows what will be sent. "Match app theme",
  * the default, follows the color theme and light/dark as they change (#434); a fixed style keeps
  * its own colors in either mode, like a photo, and a light one on a dark Home gets a hairline so
- * its edge shows. [notice], when given, sits between the image and its buttons. TalkBack reads
- * [description].
+ * its edge shows. [notice], when given, sits between the image and its buttons (under both when
+ * [imageSide] puts them side by side, in landscape). TalkBack reads [description].
  */
 @Composable
 private fun VerseOfTheDayImageCard(
@@ -502,7 +469,7 @@ private fun VerseOfTheDayImageCard(
     } else {
         Modifier
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val image: @Composable () -> Unit = {
         BoxWithConstraints(
             modifier = (if (imageSide != null) Modifier.size(imageSide) else Modifier.fillMaxWidth().aspectRatio(1f))
                 .clip(MaterialTheme.shapes.large)
@@ -521,35 +488,61 @@ private fun VerseOfTheDayImageCard(
             }
             bitmap?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
         }
-        if (notice != null) {
-            Box(modifier = if (imageSide != null) Modifier.width(imageSide) else Modifier.fillMaxWidth()) { notice() }
+    }
+    val iconButtons: @Composable () -> Unit = {
+        IconButton(onClick = onCopy) {
+            Icon(
+                Icons.Filled.ContentCopy,
+                contentDescription = stringResource(R.string.action_copy),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onCopy) {
-                Icon(
-                    Icons.Filled.ContentCopy,
-                    contentDescription = stringResource(R.string.action_copy),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            IconButton(onClick = onShareText) {
-                Icon(
-                    Icons.Filled.Share,
-                    contentDescription = stringResource(R.string.share_as_text),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // Right-aligned in the rest of the row, on one line, shrinking in a long translation
-            // rather than becoming a two-line pill (#365).
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                Button(onClick = onShareImage, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-                    Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    FitOnOneLineText(
-                        text = stringResource(R.string.daily_verse_share_image),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+        IconButton(onClick = onShareText) {
+            Icon(
+                Icons.Filled.Share,
+                contentDescription = stringResource(R.string.share_as_text),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    // On one line, shrinking in a long translation rather than becoming a two-line pill (#365).
+    val shareImageButton: @Composable () -> Unit = {
+        Button(onClick = onShareImage, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+            FitOnOneLineText(
+                text = stringResource(R.string.daily_verse_share_image),
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+    if (imageSide != null) {
+        // Landscape (#433): the image at its fixed size, its buttons beside it, the notice under both.
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                image()
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(imageSide),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)
+                ) {
+                    shareImageButton()
+                    Row(verticalAlignment = Alignment.CenterVertically) { iconButtons() }
                 }
+            }
+            notice?.invoke()
+        }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            image()
+            if (notice != null) {
+                Box(modifier = Modifier.fillMaxWidth()) { notice() }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                iconButtons()
+                // Right-aligned in the rest of the row.
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { shareImageButton() }
             }
         }
     }
