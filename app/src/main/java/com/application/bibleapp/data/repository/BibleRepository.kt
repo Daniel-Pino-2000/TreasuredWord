@@ -870,6 +870,13 @@ class BibleRepository(
             .apply()
     }
 
+    /** The versions Compare shows (#436), as last chosen; null until the reader first chooses. */
+    fun loadCompareVersions(): Set<String>? = prefs.getStringSet(KEY_COMPARE_VERSIONS, null)?.toSet()
+
+    fun saveCompareVersions(versionIds: Set<String>) {
+        prefs.edit().putStringSet(KEY_COMPARE_VERSIONS, versionIds.toSet()).apply()
+    }
+
     fun saveVerseTextScale(scale: VerseTextScale) {
         prefs.edit().putFloat(KEY_VERSE_TEXT_SCALE, scale.multiplier).apply()
     }
@@ -1070,6 +1077,7 @@ class BibleRepository(
         const val KEY_VERSE_IMAGE_NUMBERS = "verse_image_numbers"
         const val KEY_VERSE_IMAGE_CENTERED = "verse_image_centered"
         const val KEY_VERSE_IMAGE_MARK = "verse_image_mark"
+        const val KEY_COMPARE_VERSIONS = "compare_version_ids"
         const val KEY_VERSE_IMAGE_LABEL = "verse_image_label"
         const val KEY_READING_BOOK = "reading_book_id"
         const val KEY_READING_CHAPTER = "reading_chapter"

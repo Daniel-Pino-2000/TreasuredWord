@@ -738,4 +738,21 @@
     <string name="practice_done">Terminé</string>
     <string name="practice_again">Recommencer</string>
     <string name="practice_nothing">Il n\'y a rien à travailler ici. Choisissez Tous, ou ajoutez des versets depuis le lecteur.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Comparer</string>
+    <string name="compare_title">Comparer les versions</string>
+    <string name="compare_add_version">Ajouter une version</string>
+    <string name="compare_choose_title">Versions à comparer</string>
+    <string name="compare_done">OK</string>
+    <string name="compare_reader_version">Dans le lecteur</string>
+    <string name="compare_tap_to_load">Touchez pour charger</string>
+    <string name="compare_needs_connection">Cette version a besoin d\'une connexion Internet pour ces versets.</string>
+    <string name="compare_missing">Cette version n\'a pas ces versets.</string>
+    <string name="compare_only_one">Téléchargez une autre version pour la comparer à celle-ci.</string>
+    <string name="compare_get_more">Télécharger d\'autres versions</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="one">Vous pouvez comparer jusqu\'à %1$d verset à la fois.</item>
+        <item quantity="other">Vous pouvez comparer jusqu\'à %1$d versets à la fois.</item>
+    </plurals>
 </resources>

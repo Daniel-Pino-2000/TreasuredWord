@@ -36,6 +36,7 @@ class VerseSelectionToolbarTest {
                     onShareImage = {},
                     onAddNote = {},
                     onMemorize = {},
+                    onCompare = {},
                     onCancel = {},
                     onAsk = {}
                 )

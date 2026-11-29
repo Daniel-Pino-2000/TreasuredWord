@@ -8,17 +8,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,13 +45,13 @@ import androidx.compose.ui.res.pluralStringResource
 
 /** Keeps the card from stretching edge to edge in landscape. Wide enough that landscape's one row
  *  leaves the five color swatches their 48dp touch areas (#248): 480dp left them about 190dp.
- *  Memorize (#362) added a 64dp action, so it grew by as much. */
-private val MAX_TOOLBAR_WIDTH = 610.dp
+ *  Memorize (#362) added a 64dp action, so it grew by as much, and Compare's icon (#436) 48dp. */
+private val MAX_TOOLBAR_WIDTH = 658.dp
 
 /** Landscape's one row with Ask too (#132): four actions at 480dp left the five 36dp color swatches
  *  about 140dp, and the last one was cut off; 620dp left them about 280dp (#248), and Memorize
- *  (#362) added 70dp more. */
-private val MAX_TOOLBAR_WIDTH_WITH_ASK = 690.dp
+ *  (#362) added 70dp more, Compare (#436) 48dp. */
+private val MAX_TOOLBAR_WIDTH_WITH_ASK = 738.dp
 
 /**
  * A genuinely floating card — margin on every side, all four corners rounded, a real cast
@@ -66,6 +70,9 @@ private val MAX_TOOLBAR_WIDTH_WITH_ASK = 690.dp
  * whether to send text or an image (#254), rather than adding a sixth button that landscape's
  * one row has no room for. [onAsk] null
  * hides Ask ("Ask about this verse", #132), as in release builds until the Bible Helper ships.
+ *
+ * Compare (#436) sits in the header, beside Close, rather than as a sixth labeled action: five
+ * already share portrait's row. Landscape's one row shows only its icon there.
  */
 @Composable
 fun VerseSelectionToolbar(
@@ -76,6 +83,7 @@ fun VerseSelectionToolbar(
     onShareImage: () -> Unit,
     onAddNote: () -> Unit,
     onMemorize: () -> Unit,
+    onCompare: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     onAsk: (() -> Unit)? = null
@@ -110,6 +118,9 @@ fun VerseSelectionToolbar(
                 onAsk?.let { SelectionAction(stringResource(R.string.title_ask), rememberVectorPainter(Icons.Outlined.QuestionAnswer), it, actionModifier) }
                 SelectionAction(stringResource(R.string.action_memorize), rememberVectorPainter(Icons.Outlined.School), onMemorize, actionModifier)
                 SelectionAction(stringResource(R.string.title_note), painterResource(R.drawable.ic_stylus_note), onAddNote, actionModifier, emphasized = true)
+                IconButton(onClick = onCompare) {
+                    Icon(Icons.AutoMirrored.Outlined.CompareArrows, contentDescription = stringResource(R.string.compare_title))
+                }
                 IconButton(onClick = onCancel) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_cancel))
                 }
@@ -127,8 +138,24 @@ fun VerseSelectionToolbar(
                     Text(
                         text = pluralStringResource(R.plurals.selection_verses_selected, selectionCount, selectionCount),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
+                    // The label in onSurface like the other actions: primary text on this tinted card
+                    // is just under AA in Parchment light (ThemePaletteContrastTest); the icon keeps the accent.
+                    TextButton(
+                        onClick = onCompare,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.CompareArrows,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.size(Spacing.xs))
+                        Text(stringResource(R.string.action_compare))
+                    }
                     IconButton(onClick = onCancel) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_cancel))
                     }

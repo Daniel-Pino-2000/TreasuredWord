@@ -699,4 +699,20 @@
     <string name="practice_done">完成</string>
     <string name="practice_again">再练一次</string>
     <string name="practice_nothing">这里没有可练习的经文。请选择“全部”，或在阅读页面添加经文。</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">对照</string>
+    <string name="compare_title">对照译本</string>
+    <string name="compare_add_version">添加译本</string>
+    <string name="compare_choose_title">要对照的译本</string>
+    <string name="compare_done">完成</string>
+    <string name="compare_reader_version">阅读中</string>
+    <string name="compare_tap_to_load">点按加载</string>
+    <string name="compare_needs_connection">此译本需要联网才能显示这些经文。</string>
+    <string name="compare_missing">此译本没有这些经文。</string>
+    <string name="compare_only_one">再下载一个译本，即可与此译本对照。</string>
+    <string name="compare_get_more">下载更多译本</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="other">一次最多可以对照 %1$d 节经文。</item>
+    </plurals>
 </resources>

@@ -78,6 +78,12 @@ class ThemePaletteContrastTest {
         pairs += Pair("Match app theme image: verse numbers", c.primary, c.primaryContainer, TEXT)
         pairs += Pair("Match app theme swatch icon", c.onPrimaryContainer, c.primaryContainer, NON_TEXT)
         // Home's notice line under a licensed Bible's card (#434): linked tag and notice on the page.
+        // The verse selection toolbar is surface tinted by its 6dp tonal elevation; Compare (#436)
+        // is a text button in its header, beside the "N verses selected" count, its icon in primary.
+        val selectionToolbar = c.surfaceColorAtElevation(6.dp)
+        pairs += Pair("selection toolbar Compare label", c.onSurface, selectionToolbar, TEXT)
+        pairs += Pair("selection toolbar Compare icon", c.primary, selectionToolbar, NON_TEXT)
+        pairs += Pair("selection toolbar count", c.onSurfaceVariant, selectionToolbar, TEXT)
         pairs += Pair("Home verse card notice", c.onSurfaceVariant, c.background, TEXT)
         pairs += Pair("Home verse card notice tag link", c.primary, c.background, TEXT)
         pairs += Pair("selected tab icon and chips", c.onSecondaryContainer, c.secondaryContainer, TEXT)

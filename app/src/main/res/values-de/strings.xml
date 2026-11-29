@@ -718,4 +718,21 @@
     <string name="practice_done">Fertig</string>
     <string name="practice_again">Nochmal üben</string>
     <string name="practice_nothing">Hier gibt es nichts zu üben. Wähle „Alle“ oder füge im Leser Verse hinzu.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Vergleichen</string>
+    <string name="compare_title">Übersetzungen vergleichen</string>
+    <string name="compare_add_version">Übersetzung hinzufügen</string>
+    <string name="compare_choose_title">Zu vergleichende Übersetzungen</string>
+    <string name="compare_done">Fertig</string>
+    <string name="compare_reader_version">Im Leser</string>
+    <string name="compare_tap_to_load">Zum Laden tippen</string>
+    <string name="compare_needs_connection">Diese Übersetzung braucht für diese Verse eine Internetverbindung.</string>
+    <string name="compare_missing">Diese Übersetzung enthält diese Verse nicht.</string>
+    <string name="compare_only_one">Lade eine weitere Übersetzung herunter, um sie mit dieser zu vergleichen.</string>
+    <string name="compare_get_more">Weitere Übersetzungen herunterladen</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="one">Du kannst bis zu %1$d Vers auf einmal vergleichen.</item>
+        <item quantity="other">Du kannst bis zu %1$d Verse auf einmal vergleichen.</item>
+    </plurals>
 </resources>
