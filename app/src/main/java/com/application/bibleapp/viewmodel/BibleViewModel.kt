@@ -993,7 +993,8 @@ class BibleViewModel(
     }
 
     fun updateVerseImageOptions(options: VerseImageOptions) {
-        _verseImageOptions.value = options
+        // The theme's look belongs to the screen drawing it, not to the saved choices (#434).
+        _verseImageOptions.value = options.copy(themeLook = null)
         repository.saveVerseImageOptions(options)
     }
 

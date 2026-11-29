@@ -26,6 +26,13 @@
     <string name="share_as_text">Compartir como texto</string>
     <string name="share_as_image">Compartir como imagen</string>
     <string name="verse_image_style">Estilo</string>
+    <!-- The verse image style that follows the app's color theme and light/dark (#434) -->
+    <string name="verse_image_style_match_theme">Igual que la app</string>
+    <!-- %1$s is the picked style's name, e.g. "Parchment" or "Match app theme" -->
+    <string name="verse_image_style_named">Estilo: %1$s</string>
+    <!-- TalkBack actions on the one-line copyright notice under Home's verse card (#434) -->
+    <string name="verse_card_notice_expand">Ver el aviso de derechos completo</string>
+    <string name="verse_card_notice_collapse">Ver menos del aviso de derechos</string>
     <string name="verse_image_size">Tamaño</string>
     <string name="verse_image_size_square">Cuadrado</string>
     <string name="verse_image_size_portrait">Vertical</string>

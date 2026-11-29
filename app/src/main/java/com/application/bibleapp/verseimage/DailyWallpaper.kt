@@ -103,7 +103,8 @@ object DailyWallpaper {
             val (width, height) = VerseImageSaving.screenSize(context)
             val key = appliedKey(content, settings, width, height)
             if (prefs(context).getString(KEY_APPLIED, null) == key) return
-            val options = VerseImageOptions(style = settings.style)
+            // Its own fixed style: drawn in the background, with no theme on screen to match (#434).
+            val options = VerseImageOptions(style = settings.style, matchTheme = false)
             val bitmap = VerseImageRenderer.render(content, options, width, height, forWallpaper = true)
             VerseImageSaving.setWallpaper(context, bitmap, settings.target)
             prefs(context).edit().putString(KEY_APPLIED, key).apply()

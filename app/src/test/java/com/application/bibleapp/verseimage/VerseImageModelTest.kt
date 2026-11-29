@@ -1,5 +1,10 @@
 package com.application.bibleapp.verseimage
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.application.bibleapp.ui.theme.ThemePalette
+import com.application.bibleapp.ui.theme.VerseImageLook
+import com.application.bibleapp.ui.theme.VerseImageStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,5 +67,34 @@ class VerseImageModelTest {
         assertEquals(VerseImageFormat.STORY, VerseImageFormat.fromStored("STORY"))
         assertEquals(VerseImageFormat.SQUARE, VerseImageFormat.fromStored(null))
         assertEquals(VerseImageFormat.SQUARE, VerseImageFormat.fromStored("POSTER"))
+    }
+
+    @Test
+    fun matchAppThemeDrawsTheThemesLookAndAFixedStyleItsOwn() {
+        val themeLook = VerseImageLook.matching(ThemePalette.SAGE, isDark = true)
+        // The default, once the screen has filled in the theme's look (#434).
+        assertEquals(themeLook, VerseImageOptions(themeLook = themeLook).look)
+        // Before it has, the fixed style rather than nothing.
+        assertEquals(VerseImageStyle.ROSE.look, VerseImageOptions(style = VerseImageStyle.ROSE).look)
+        // A picked style wins over a look left in the options.
+        assertEquals(
+            VerseImageStyle.INK.look,
+            VerseImageOptions(style = VerseImageStyle.INK, matchTheme = false, themeLook = themeLook).look
+        )
+    }
+
+    @Test
+    fun matchAppThemeIsTheDefault() {
+        assertTrue(VerseImageOptions().matchTheme)
+    }
+
+    @Test
+    fun matchAppThemeFollowsLightAndDark() {
+        ThemePalette.entries.forEach { palette ->
+            val light = VerseImageLook.matching(palette, isDark = false)
+            val dark = VerseImageLook.matching(palette, isDark = true)
+            assertTrue(palette.name, Color(light.background).luminance() > Color(dark.background).luminance())
+            assertEquals(VerseImageStyle.forPalette(palette).decoration, dark.decoration)
+        }
     }
 }

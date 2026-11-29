@@ -72,6 +72,14 @@ class ThemePaletteContrastTest {
         pairs += Pair("widget title", c.primary, c.primaryContainer, TEXT)
         pairs += Pair("widget share icon", c.primary, c.primaryContainer, NON_TEXT)
         pairs += Pair("widget verse and reference", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        // A verse image in "Match app theme" (#434, VerseImageLook.matching): the widget's colors,
+        // verse numbers and ornament in primary; the reference, notice and mark in onPrimaryContainer.
+        pairs += Pair("Match app theme image: verse, reference, mark", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        pairs += Pair("Match app theme image: verse numbers", c.primary, c.primaryContainer, TEXT)
+        pairs += Pair("Match app theme swatch icon", c.onPrimaryContainer, c.primaryContainer, NON_TEXT)
+        // Home's notice line under a licensed Bible's card (#434): linked tag and notice on the page.
+        pairs += Pair("Home verse card notice", c.onSurfaceVariant, c.background, TEXT)
+        pairs += Pair("Home verse card notice tag link", c.primary, c.background, TEXT)
         pairs += Pair("selected tab icon and chips", c.onSecondaryContainer, c.secondaryContainer, TEXT)
         // Library's Memorize cards (#362): New, Learning and Memorized progress chips.
         pairs += Pair("Memorize chip: new", c.onSurfaceVariant, c.surfaceVariant, TEXT)

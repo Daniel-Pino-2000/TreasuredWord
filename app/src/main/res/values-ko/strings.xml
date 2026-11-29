@@ -26,6 +26,13 @@
     <string name="share_as_text">텍스트로 공유</string>
     <string name="share_as_image">이미지로 공유</string>
     <string name="verse_image_style">스타일</string>
+    <!-- The verse image style that follows the app's color theme and light/dark (#434) -->
+    <string name="verse_image_style_match_theme">앱 테마와 같게</string>
+    <!-- %1$s is the picked style's name, e.g. "Parchment" or "Match app theme" -->
+    <string name="verse_image_style_named">스타일: %1$s</string>
+    <!-- TalkBack actions on the one-line copyright notice under Home's verse card (#434) -->
+    <string name="verse_card_notice_expand">저작권 고지 전체 보기</string>
+    <string name="verse_card_notice_collapse">저작권 고지 줄여 보기</string>
     <string name="verse_image_size">크기</string>
     <string name="verse_image_size_square">정사각형</string>
     <string name="verse_image_size_portrait">세로</string>

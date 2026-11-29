@@ -1,6 +1,7 @@
 package com.application.bibleapp.ui.theme
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.toArgb
 import com.application.bibleapp.R
 
 /** The ornament a [VerseImageStyle] draws around the verse, all drawn in code (#254). */
@@ -22,7 +23,48 @@ enum class VerseImageDecoration {
 }
 
 /**
- * The looks a shared verse image can have (#254), one per color theme and named after it. These
+ * The colors and ornament a verse image is drawn with: a fixed [VerseImageStyle]'s, or the app
+ * theme's ([matching], #434). A [backgroundEnd] different from [background] draws a top-to-bottom
+ * gradient. [text] is the verse, [accent] the verse numbers and the decoration, [secondary] the
+ * reference, license notice and the TreasuredWord mark.
+ */
+data class VerseImageLook(
+    val background: Int,
+    val backgroundEnd: Int,
+    val text: Int,
+    val accent: Int,
+    val secondary: Int,
+    val decoration: VerseImageDecoration,
+) {
+    val hasGradient: Boolean get() = background != backgroundEnd
+
+    companion object {
+        /**
+         * "Match app theme" (#434): the color theme's own roles in light or dark, so the image
+         * follows the theme the moment it changes. The home-screen widget's colors (on
+         * `primaryContainer`), which ThemePaletteContrastTest already holds to AA in every theme
+         * and mode; the ornament is the theme's own style's. A white glow lightens a dark ground
+         * enough to drop Graphite's dark `primary` below AA (VerseImageStyleContrastTest), so under
+         * a glow in dark mode the verse numbers take the verse's color.
+         */
+        fun matching(palette: ThemePalette, isDark: Boolean): VerseImageLook {
+            val scheme = palette.colorScheme(isDark)
+            val decoration = VerseImageStyle.forPalette(palette).decoration
+            val accent = if (isDark && decoration == VerseImageDecoration.GLOW) scheme.onPrimaryContainer else scheme.primary
+            return VerseImageLook(
+                background = scheme.primaryContainer.toArgb(),
+                backgroundEnd = scheme.primaryContainer.toArgb(),
+                text = scheme.onPrimaryContainer.toArgb(),
+                accent = accent.toArgb(),
+                secondary = scheme.onPrimaryContainer.toArgb(),
+                decoration = decoration
+            )
+        }
+    }
+}
+
+/**
+ * The fixed looks a shared verse image can have (#254), one per color theme and named after it. These
  * are fixed colors, not [ThemePalette] roles: the image is a picture that leaves the app, so it
  * has to look the same whatever theme or mode the phone is in. A [backgroundEnd] different from
  * [background] draws a top-to-bottom gradient.
@@ -78,6 +120,8 @@ enum class VerseImageStyle(
     );
 
     val hasGradient: Boolean get() = background != backgroundEnd
+
+    val look: VerseImageLook get() = VerseImageLook(background, backgroundEnd, text, accent, secondary, decoration)
 
     companion object {
         /** The stored style, or the one named after the app's color theme when there's none yet,
