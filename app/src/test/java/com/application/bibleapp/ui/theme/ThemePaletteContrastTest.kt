@@ -114,6 +114,8 @@ class ThemePaletteContrastTest {
         // letting go would delete (#437).
         pairs += Pair("icon on the red swipe-to-delete", c.onError, c.error, NON_TEXT)
         pairs += Pair("Delete label on the red swipe-to-delete", c.onError, c.error, TEXT)
+        // Every LinearProgressIndicator sets this track by hand: the default, secondaryContainer, is
+        // the bar's own color in Ink (#451).
         pairs += Pair("progress bar against its track", c.primary, c.outlineVariant, NON_TEXT)
         // Saved highlights are stored at 35% alpha (toHighlightArgb) and drawn over the page in
         // the reader and over cards in Home and Library, weaker in dark mode (highlightFill,

@@ -125,7 +125,12 @@ fun AiVerseCardContent(
                 }
             }
             when (text) {
-                AiVerseCardText.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm))
+                // Not the default track: secondaryContainer is the bar's own color in Ink (#451).
+                AiVerseCardText.Loading -> LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant
+                )
                 AiVerseCardText.Missing -> Text(
                     text = stringResource(R.string.ai_verse_not_found),
                     style = MaterialTheme.typography.bodyMedium,

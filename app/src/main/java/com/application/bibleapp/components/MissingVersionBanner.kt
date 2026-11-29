@@ -87,8 +87,11 @@ private fun MissingVersionBanner(
                 }
             }
             if (downloadProgress != null) {
+                // Not the default track: secondaryContainer is the bar's own color in Ink (#451).
                 LinearProgressIndicator(
                     progress = { downloadProgress },
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = Spacing.sm, end = Spacing.sm, bottom = Spacing.xs)
