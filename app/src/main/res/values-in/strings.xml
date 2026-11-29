@@ -26,6 +26,13 @@
     <string name="share_as_text">Bagikan sebagai teks</string>
     <string name="share_as_image">Bagikan sebagai gambar</string>
     <string name="verse_image_style">Gaya</string>
+    <!-- The verse image style that follows the app's color theme and light/dark (#434) -->
+    <string name="verse_image_style_match_theme">Sesuai tema aplikasi</string>
+    <!-- %1$s is the picked style's name, e.g. "Parchment" or "Match app theme" -->
+    <string name="verse_image_style_named">Gaya: %1$s</string>
+    <!-- TalkBack actions on the one-line copyright notice under Home's verse card (#434) -->
+    <string name="verse_card_notice_expand">Tampilkan seluruh pemberitahuan hak cipta</string>
+    <string name="verse_card_notice_collapse">Ringkas pemberitahuan hak cipta</string>
     <string name="verse_image_size">Ukuran</string>
     <string name="verse_image_size_square">Persegi</string>
     <string name="verse_image_size_portrait">Potret</string>

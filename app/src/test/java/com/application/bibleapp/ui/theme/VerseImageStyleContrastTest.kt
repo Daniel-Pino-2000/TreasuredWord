@@ -21,7 +21,7 @@ class VerseImageStyleContrastTest {
         return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 
-    private fun grounds(style: VerseImageStyle): List<Pair<String, Color>> {
+    private fun grounds(style: VerseImageLook): List<Pair<String, Color>> {
         val ends = listOf("top" to Color(style.background), "bottom" to Color(style.backgroundEnd))
         if (style.decoration != VerseImageDecoration.GLOW) return ends
         val glow = Color(red = 1f, green = 1f, blue = 1f, alpha = VERSE_IMAGE_GLOW_ALPHA / 255f)
@@ -30,7 +30,15 @@ class VerseImageStyleContrastTest {
 
     @Test
     fun everyStyleKeepsItsTextReadable() {
-        val failures = VerseImageStyle.entries.flatMap { style ->
+        // The fixed styles, then "Match app theme" in every color theme, light and dark (#434).
+        val looks = VerseImageStyle.entries.map { it.name to it.look } +
+            ThemePalette.entries.flatMap { palette ->
+                listOf(false, true).map { dark ->
+                    "Match app theme (${palette.name}, ${if (dark) "dark" else "light"})" to
+                        VerseImageLook.matching(palette, dark)
+                }
+            }
+        val failures = looks.flatMap { (name, style) ->
             grounds(style).flatMap { (ground, color) ->
                 listOf(
                     "verse" to Color(style.text),
@@ -38,7 +46,7 @@ class VerseImageStyleContrastTest {
                     "reference and mark" to Color(style.secondary)
                 ).mapNotNull { (what, fg) ->
                     val ratio = contrast(fg, color)
-                    if (ratio < TEXT) "${style.name}: $what on $ground is ${"%.2f".format(ratio)}:1" else null
+                    if (ratio < TEXT) "$name: $what on $ground is ${"%.2f".format(ratio)}:1" else null
                 }
             }
         }

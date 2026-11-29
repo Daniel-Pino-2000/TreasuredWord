@@ -144,6 +144,31 @@ It takes effect after YouVersion vets the app, and either Lockman or YouVersion 
 | Trademarks (LBLA, NBLA, NASB, AMP) only to name the version | Only as version labels |
 | **Every year, by the end of February, report how many copies were distributed the previous calendar year** | See "Yearly duties" |
 
+### Home's verse card and shared images (#434, checked 2026-11-28)
+
+The question: may Home's verse of the day card show only "Psalm 23:1 · NASB", leaving the full
+notice to the reader's chapter credit? Read the license text (the Google Doc above, titled "The
+Lockman Foundation Free Distribution Permission Agreement") and the
+[permission page](https://www.lockman.org/permission-to-quote-copyright-trademark-information/):
+
+- The license wants the link and notice "in a conspicuous place in THE LICENSED WORKS", and
+  allows the tag alone only "When it is not practical to display the whole copyright notice",
+  with the tag linked to lockman.org.
+- The permission page says "For web pages or apps the full copyright notice must be used",
+  with lockman.org as a link. For artwork, the notice may go "on a tag, on the back, on the
+  packaging, or wherever convenient", which still means the full notice.
+- Neither names a home-screen card or a shared image, and neither says when the full notice is
+  "not practical".
+
+**Decision: not clearly allowed, so the notice stays on Home.** It moved out of the card's image
+into one line under it (`VerseCardNotice` in `HomeView.kt`): the version's tag linked to the
+publisher, then the notice word for word, ellipsized until tapped. This applies to every licensed
+version (`LicensedBibles`), which also covers Crossway's "notice and a link on each page" for the
+ESV. The NET Bible's notice, which asks to travel with the text (#98), stays inside the image.
+**Shared, saved and wallpaper images are unchanged**: they still carry the full notice in the
+image, since a picture can't carry a link. Showing only the tag on Home would need Lockman's
+written OK (their Permission to Quote request form); that is the developer's call.
+
 ## MissionAssist Fast-track Bible License v1 (accepted and withdrawn 2026-11-21)
 
 It covered the EasyEnglish Bible 2024. Full text: [Google Doc](https://docs.google.com/document/d/1EQdlm24Y419Lb38Ih5_GxQRGKaZ-FIaVicTG5zLDDII/edit).

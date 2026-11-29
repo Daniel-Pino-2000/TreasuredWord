@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -37,6 +38,10 @@ enum class ThemeMode(@StringRes val labelRes: Int) {
     LIGHT(R.string.theme_light),
     DARK(R.string.theme_dark)
 }
+
+/** The color theme on screen (#434), for what draws with a theme's own colors outside Compose,
+ *  such as a verse image in "Match app theme". */
+val LocalThemePalette = staticCompositionLocalOf { ThemePalette.PARCHMENT }
 
 @Composable
 fun BibleAppTheme(
@@ -93,7 +98,7 @@ fun BibleAppTheme(
         }
     }
 
-    CompositionLocalProvider(LocalConfiguration provides themedConfiguration) {
+    CompositionLocalProvider(LocalConfiguration provides themedConfiguration, LocalThemePalette provides palette) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

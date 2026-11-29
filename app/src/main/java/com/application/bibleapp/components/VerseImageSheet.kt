@@ -44,9 +44,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -85,7 +87,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
+import com.application.bibleapp.ui.theme.LocalThemePalette
 import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.ui.theme.VerseImageLook
 import com.application.bibleapp.ui.theme.VerseImageStyle
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.verseimage.VerseImageFormat
@@ -100,6 +104,7 @@ import kotlinx.coroutines.withContext
 
 private val SWATCH_SIZE = 40.dp
 private val SWATCH_TOUCH = 48.dp
+private val SWATCH_ICON = 20.dp
 private val PREVIEW_MAX_HEIGHT = 340.dp
 
 /**
@@ -185,9 +190,11 @@ private fun EditorContent(
         }
     }
 
+    // "Match app theme" draws in the theme on screen, so a theme change redraws it (#434).
+    val drawnOptions = options.withThemeLook()
     // Keeps showing the last image while the next one is drawn, so a change never flashes empty.
-    val bitmap by produceState<Bitmap?>(null, request.content, options, photo) {
-        value = withContext(Dispatchers.Default) { VerseImageRenderer.render(request.content, options, photo = photo) }
+    val bitmap by produceState<Bitmap?>(null, request.content, drawnOptions, photo) {
+        value = withContext(Dispatchers.Default) { VerseImageRenderer.render(request.content, drawnOptions, photo = photo) }
     }
     val failedMessage = stringResource(R.string.verse_image_failed)
     val share: () -> Unit = {
@@ -252,7 +259,7 @@ private fun EditorContent(
                     try {
                         val (width, height) = VerseImageSaving.screenSize(context)
                         val wallpaper = withContext(Dispatchers.Default) {
-                            VerseImageRenderer.render(request.content, options, width, height, forWallpaper = true, photo = photo)
+                            VerseImageRenderer.render(request.content, drawnOptions, width, height, forWallpaper = true, photo = photo)
                         }
                         VerseImageSaving.setWallpaper(context, wallpaper, target)
                         snackbarHostState.showSnackbar(wallpaperSetMessage)
@@ -279,7 +286,8 @@ private fun EditorContent(
             request, options,
             onOptionsChange = { changed ->
                 // Picking a style puts its own background back.
-                if (changed.style != options.style || usePhoto && changed == options) usePhoto = false
+                val styleChanged = changed.style != options.style || changed.matchTheme != options.matchTheme
+                if (styleChanged || usePhoto && changed == options) usePhoto = false
                 onOptionsChange(changed)
             },
             photoSelected = photo != null,
@@ -379,11 +387,20 @@ private fun VerseImageControls(
     ready: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        SectionLabel(stringResource(R.string.verse_image_style))
+        // The picked style's name, since a swatch shows only its colors: "Match app theme" in
+        // particular looks like the theme's own style until the theme changes (#434).
+        val styleName = when {
+            photoSelected -> stringResource(R.string.verse_image_photo)
+            options.matchTheme -> stringResource(R.string.verse_image_style_match_theme)
+            else -> stringResource(options.style.labelRes)
+        }
+        SectionLabel(stringResource(R.string.verse_image_style_named, styleName))
         StyleSwatches(
-            selected = options.style.takeUnless { photoSelected },
+            matchThemeSelected = options.matchTheme && !photoSelected,
+            selected = options.style.takeUnless { photoSelected || options.matchTheme },
             // Re-picking the current style also leaves the photo (#257).
-            onSelect = { onOptionsChange(options.copy(style = it)) }
+            onSelectMatchTheme = { onOptionsChange(options.copy(matchTheme = true)) },
+            onSelect = { onOptionsChange(options.copy(style = it, matchTheme = false)) }
         )
         FilterChip(
             selected = photoSelected,
@@ -462,9 +479,29 @@ private fun SectionLabel(text: String) {
     )
 }
 
-/** One circle per style, painted with its background and its text color's "Aa". */
+/** The options with the app theme's look filled in (#434), for drawing "Match app theme" in the
+ *  color theme and mode on screen. Recomposes, so redraws, when either changes. */
 @Composable
-private fun StyleSwatches(selected: VerseImageStyle?, onSelect: (VerseImageStyle) -> Unit) {
+fun VerseImageOptions.withThemeLook(): VerseImageOptions {
+    if (!matchTheme) return this
+    val palette = LocalThemePalette.current
+    // Inside BibleAppTheme this is the app's own Light/Dark choice (#24).
+    val dark = isSystemInDarkTheme()
+    val look = remember(palette, dark) { VerseImageLook.matching(palette, dark) }
+    return copy(themeLook = look)
+}
+
+/**
+ * One circle per style, painted with its background and its text color's "Aa"; first, "Match app
+ * theme" (#434) in the theme's look, with a half-filled circle for "follows light and dark".
+ */
+@Composable
+private fun StyleSwatches(
+    matchThemeSelected: Boolean,
+    selected: VerseImageStyle?,
+    onSelectMatchTheme: () -> Unit,
+    onSelect: (VerseImageStyle) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -472,9 +509,42 @@ private fun StyleSwatches(selected: VerseImageStyle?, onSelect: (VerseImageStyle
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
+        Swatch(
+            name = stringResource(R.string.verse_image_style_match_theme),
+            look = VerseImageLook.matching(LocalThemePalette.current, isSystemInDarkTheme()),
+            isSelected = matchThemeSelected,
+            onClick = onSelectMatchTheme
+        ) { color ->
+            Icon(Icons.Outlined.Contrast, contentDescription = null, tint = color, modifier = Modifier.size(SWATCH_ICON))
+        }
         VerseImageStyle.entries.forEach { style ->
-            val name = stringResource(style.labelRes)
-            val isSelected = style == selected
+            Swatch(
+                name = stringResource(style.labelRes),
+                look = style.look,
+                isSelected = style == selected,
+                onClick = { onSelect(style) }
+            ) { color ->
+                // A sample of the style's text color; the swatch's name is what TalkBack reads.
+                Text(
+                    text = "Aa",
+                    color = color,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Serif),
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            }
+        }
+    }
+}
+
+/** A style's circle; [sample] draws in the look's text color. */
+@Composable
+private fun Swatch(
+    name: String,
+    look: VerseImageLook,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    sample: @Composable (Color) -> Unit
+) {
             Box(
                 modifier = Modifier
                     // 48dp each, so all six fit across a phone in portrait (#254).
@@ -484,7 +554,7 @@ private fun StyleSwatches(selected: VerseImageStyle?, onSelect: (VerseImageStyle
                         interactionSource = null,
                         indication = ripple(bounded = false, radius = SWATCH_TOUCH / 2),
                         role = Role.RadioButton,
-                        onClick = { onSelect(style) }
+                        onClick = onClick
                     )
                     .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center
@@ -497,10 +567,10 @@ private fun StyleSwatches(selected: VerseImageStyle?, onSelect: (VerseImageStyle
                     Modifier.padding(Spacing.xs)
                 }
                 Box(modifier = ring) {
-                    val fill = if (style.hasGradient) {
-                        Brush.verticalGradient(listOf(Color(style.background), Color(style.backgroundEnd)))
+                    val fill = if (look.hasGradient) {
+                        Brush.verticalGradient(listOf(Color(look.background), Color(look.backgroundEnd)))
                     } else {
-                        SolidColor(Color(style.background))
+                        SolidColor(Color(look.background))
                     }
                     Box(
                         modifier = Modifier
@@ -510,18 +580,10 @@ private fun StyleSwatches(selected: VerseImageStyle?, onSelect: (VerseImageStyle
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        // A sample of the style's text color; the swatch's name is what TalkBack reads.
-                        Text(
-                            text = "Aa",
-                            color = Color(style.text),
-                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Serif),
-                            modifier = Modifier.clearAndSetSemantics {}
-                        )
+                        sample(Color(look.text))
                     }
                 }
             }
-        }
-    }
 }
 
 @Composable

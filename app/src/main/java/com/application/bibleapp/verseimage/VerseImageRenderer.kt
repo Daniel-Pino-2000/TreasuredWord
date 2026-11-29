@@ -22,7 +22,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import com.application.bibleapp.ui.theme.VerseImageDecoration
 import com.application.bibleapp.ui.theme.VerseImagePhotoLook
-import com.application.bibleapp.ui.theme.VerseImageStyle
+import com.application.bibleapp.ui.theme.VerseImageLook
 
 /** The app's name in the corner of a verse image. A name, so never translated. */
 private const val MARK = "TreasuredWord"
@@ -76,7 +76,7 @@ object VerseImageRenderer {
         forWallpaper: Boolean,
         photo: Bitmap?
     ) {
-        val style = options.style
+        val style = options.look
         val look = if (photo != null) {
             Look(VerseImagePhotoLook.TEXT, VerseImagePhotoLook.TEXT, VerseImagePhotoLook.TEXT, decoration = null)
         } else {
@@ -240,7 +240,7 @@ object VerseImageRenderer {
         canvas.drawColor((VerseImagePhotoLook.SCRIM_ALPHA shl 24) or 0x000000)
     }
 
-    private fun drawBackground(canvas: Canvas, style: VerseImageStyle, w: Float, h: Float) {
+    private fun drawBackground(canvas: Canvas, style: VerseImageLook, w: Float, h: Float) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         if (style.hasGradient) {
             paint.shader = LinearGradient(0f, 0f, 0f, h, style.background, style.backgroundEnd, Shader.TileMode.CLAMP)
@@ -260,7 +260,7 @@ object VerseImageRenderer {
     }
 
     /** The decorations that hug the edges rather than the text. */
-    private fun drawFrameDecoration(canvas: Canvas, style: VerseImageStyle, w: Float, h: Float, scale: Float) {
+    private fun drawFrameDecoration(canvas: Canvas, style: VerseImageLook, w: Float, h: Float, scale: Float) {
         val inset = 48f * scale
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = style.accent

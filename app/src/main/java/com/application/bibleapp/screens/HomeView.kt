@@ -2,6 +2,7 @@ package com.application.bibleapp.screens
 
 import android.content.Intent
 import android.os.Build
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +90,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -101,9 +105,13 @@ import com.application.bibleapp.components.BibleProjectLogo
 import com.application.bibleapp.components.FitOnOneLineText
 import com.application.bibleapp.components.GotQuestionsLogo
 import com.application.bibleapp.components.MissingVersionBanners
+import com.application.bibleapp.components.appendVersionTag
+import com.application.bibleapp.components.versionTagLinkColor
+import com.application.bibleapp.components.withThemeLook
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookResources
 import com.application.bibleapp.data.model.Highlight
+import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.MAX_MEMORY_LEVEL
 import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
@@ -128,11 +136,11 @@ import com.application.bibleapp.verseimage.VerseImageOptions
 import com.application.bibleapp.verseimage.VerseImageRenderer
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.widget.firstLettersHint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** How many of the newest highlights the Home strip shows before "See all". */
 private const val RECENT_HIGHLIGHT_COUNT = 5
@@ -161,6 +169,7 @@ fun HomeView(
     val verseOfTheDay by bibleViewModel.verseOfTheDay.collectAsState()
     val versionLabel by bibleViewModel.currentVersionLabel.collectAsState()
     val imageOptions by bibleViewModel.verseImageOptions.collectAsState()
+    val selectedVersion by bibleViewModel.selectedVersion.collectAsState()
     val currentBook by bibleViewModel.currentBook.collectAsState()
     val currentBookName by bibleViewModel.currentBookName.collectAsState()
     val currentChapter by bibleViewModel.currentChapter.collectAsState()
@@ -193,6 +202,11 @@ fun HomeView(
     val imageContent = remember(verseOfTheDay, versionLabel, verseOfTheDayLabel) {
         bibleViewModel.verseOfTheDayImageContent(verseOfTheDayLabel)
     }
+    // A licensed Bible's notice goes under the card rather than in it (#434): it filled a third
+    // of the card. Lockman doesn't clearly allow just the tag here (docs/bible-licensing.md), so
+    // the notice stays on Home, word for word, one line until tapped. Shared images keep it.
+    val publisherUrl = LicensedBibles.publisherUrl(selectedVersion.id)
+    val licensedNotice = LicensedBibles.notice(selectedVersion.id)?.takeIf { publisherUrl != null }
 
     val greeting: @Composable () -> Unit = { HomeGreeting() }
     // [imageSide]: landscape's fixed size for the image; portrait fills the width.
@@ -200,9 +214,12 @@ fun HomeView(
         val verse = verseOfTheDay
         if (verse != null && imageContent != null) {
             VerseOfTheDayImageCard(
-                content = imageContent,
+                content = if (licensedNotice != null) imageContent.copy(notice = null) else imageContent,
                 options = imageOptions,
                 imageSide = imageSide,
+                notice = licensedNotice?.let { notice ->
+                    { VerseCardNotice(versionLabel, publisherUrl!!, notice, externalLinks::openPage) }
+                },
                 description = "$verseOfTheDayLabel. ${verse.text} ${verse.reference}",
                 onOpen = onVerseOfTheDayClick,
                 onCopy = {
@@ -344,7 +361,8 @@ fun HomeView(
         // Landscape: the verse image on the left, sized from the height Home really has so it and
         // its buttons fit on the first screen; everything else in a column on the right.
         BoxWithConstraints(modifier = modifier) {
-            val imageSide = (maxHeight - Spacing.lg * 2 - LandscapeVerseActionsHeight)
+            val noticeHeight = if (licensedNotice != null) LandscapeVerseNoticeHeight else 0.dp
+            val imageSide = (maxHeight - Spacing.lg * 2 - LandscapeVerseActionsHeight - noticeHeight)
                 .coerceIn(MinLandscapeImage, MaxLandscapeImage)
             Row(
                 modifier = Modifier
@@ -387,6 +405,8 @@ fun HomeView(
 
 /** Landscape's verse image: Home's height less its padding and the image's row of buttons. */
 private val LandscapeVerseActionsHeight = 48.dp
+/** The one-line notice under a licensed Bible's image (#434), at its smallest touch height. */
+private val LandscapeVerseNoticeHeight = 48.dp
 private val MinLandscapeImage = 160.dp
 private val MaxLandscapeImage = 340.dp
 private val LandscapeVerseColumnMinWidth = 280.dp
@@ -457,23 +477,26 @@ private fun HomeGreeting() {
 
 /**
  * Today's verse drawn as the very image Share image makes (#365): VerseImageRenderer, square,
- * in the image style saved in the editor (the theme's own until one is picked), so Home shows
- * what will be sent. Its colors are the image's, in light and dark mode alike, like a photo;
- * a light image on a dark Home gets a hairline so its edge shows. TalkBack reads [description].
+ * in the image style saved in the editor, so Home shows what will be sent. "Match app theme",
+ * the default, follows the color theme and light/dark as they change (#434); a fixed style keeps
+ * its own colors in either mode, like a photo, and a light one on a dark Home gets a hairline so
+ * its edge shows. [notice], when given, sits between the image and its buttons. TalkBack reads
+ * [description].
  */
 @Composable
 private fun VerseOfTheDayImageCard(
     content: VerseImageContent,
     options: VerseImageOptions,
     imageSide: Dp?,
+    notice: (@Composable () -> Unit)?,
     description: String,
     onOpen: () -> Unit,
     onCopy: () -> Unit,
     onShareText: () -> Unit,
     onShareImage: () -> Unit
 ) {
-    val style = options.style
-    val styleBackground = Color(style.background)
+    val drawnOptions = options.withThemeLook()
+    val styleBackground = Color(drawnOptions.look.background)
     val edge = if (isSystemInDarkTheme() && styleBackground.luminance() > 0.5f) {
         Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
     } else {
@@ -489,7 +512,7 @@ private fun VerseOfTheDayImageCard(
                 .clearAndSetSemantics { contentDescription = description }
         ) {
             val side = constraints.maxWidth
-            val renderOptions = options.copy(format = VerseImageFormat.SQUARE, showLabel = true)
+            val renderOptions = drawnOptions.copy(format = VerseImageFormat.SQUARE, showLabel = true)
             // Drawn off the main thread at the card's own pixel size; the style's background shows meanwhile.
             val bitmap by produceState<ImageBitmap?>(null, content, renderOptions, side) {
                 value = withContext(Dispatchers.Default) {
@@ -497,6 +520,9 @@ private fun VerseOfTheDayImageCard(
                 }
             }
             bitmap?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        }
+        if (notice != null) {
+            Box(modifier = if (imageSide != null) Modifier.width(imageSide) else Modifier.fillMaxWidth()) { notice() }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onCopy) {
@@ -527,6 +553,39 @@ private fun VerseOfTheDayImageCard(
             }
         }
     }
+}
+
+/**
+ * A licensed Bible's notice under Home's verse card (#434): its tag linked to the publisher, as
+ * after every quote, then the notice word for word. One line, so it doesn't crowd the card; a
+ * tap shows it all.
+ */
+@Composable
+private fun VerseCardNotice(tag: String, publisherUrl: String, notice: String, onOpenLink: (String) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val linkColor = versionTagLinkColor
+    Text(
+        text = buildAnnotatedString {
+            appendVersionTag(tag, publisherUrl, linkColor, onOpenLink)
+            append(" · ")
+            append(notice)
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = if (expanded) Int.MAX_VALUE else 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(
+                    if (expanded) R.string.verse_card_notice_collapse else R.string.verse_card_notice_expand
+                )
+            ) { expanded = !expanded }
+            .minimumInteractiveComponentSize()
+            .padding(horizontal = Spacing.sm)
+            .animateContentSize()
+    )
 }
 
 /** Where you left off, with how far into the book that chapter is. [wide] when it has the row to itself. */

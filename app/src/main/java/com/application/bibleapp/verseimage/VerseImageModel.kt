@@ -2,6 +2,7 @@ package com.application.bibleapp.verseimage
 
 import androidx.annotation.StringRes
 import com.application.bibleapp.R
+import com.application.bibleapp.ui.theme.VerseImageLook
 import com.application.bibleapp.ui.theme.VerseImageStyle
 
 /** One verse on a verse image: its number and text. */
@@ -52,16 +53,29 @@ enum class VerseImageFormat(val width: Int, val height: Int, @StringRes val labe
     }
 }
 
-/** The editor's choices. Remembered between images (BibleRepository). */
+/**
+ * The editor's choices. Remembered between images (BibleRepository), except [themeLook].
+ *
+ * [matchTheme] (#434), the default, draws the app theme's look rather than [style]; [style] is
+ * the fixed style last picked, and comes back when [matchTheme] is turned off. The theme's look
+ * depends on the theme on screen, so the screen that draws the image fills in [themeLook]
+ * (`withThemeLook()`), and redraws when it changes.
+ */
 data class VerseImageOptions(
     val style: VerseImageStyle = VerseImageStyle.PARCHMENT,
+    val matchTheme: Boolean = true,
+    val themeLook: VerseImageLook? = null,
     val format: VerseImageFormat = VerseImageFormat.SQUARE,
     val showVerseNumbers: Boolean = true,
     val centered: Boolean = true,
     val showMark: Boolean = true,
     /** The content's label, e.g. "Verse of the Day" (#256), when it has one. */
     val showLabel: Boolean = true
-)
+) {
+    /** What the image is drawn with: the theme's look while [matchTheme] (once a screen has filled
+     *  it in), else the fixed [style]'s. */
+    val look: VerseImageLook get() = themeLook?.takeIf { matchTheme } ?: style.look
+}
 
 /**
  * The largest text size from [max] down to [min], in [step]s, at which [fits] says the text fits,

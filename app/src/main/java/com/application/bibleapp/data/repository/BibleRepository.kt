@@ -835,9 +835,14 @@ class BibleRepository(
     }
 
     /** The verse image editor's last choices (#254), so the next image starts from them. Before
-     *  the first image, the style is the one named after the app's color theme. */
+     *  the first image, the fixed style is the one named after the app's color theme.
+     *
+     *  "Match app theme" (#434) is on until a fixed style is picked again, for everyone: the
+     *  editor used to save a style the moment it was opened, so a stored style doesn't mean the
+     *  user chose it, and keeping it is what left Home's card stuck in an old theme. */
     fun loadVerseImageOptions(): VerseImageOptions = VerseImageOptions(
         style = VerseImageStyle.fromStored(prefs.getString(KEY_VERSE_IMAGE_STYLE, null), loadThemePalette()),
+        matchTheme = prefs.getBoolean(KEY_VERSE_IMAGE_MATCH_THEME, true),
         format = VerseImageFormat.fromStored(prefs.getString(KEY_VERSE_IMAGE_FORMAT, null)),
         showVerseNumbers = prefs.getBoolean(KEY_VERSE_IMAGE_NUMBERS, true),
         centered = prefs.getBoolean(KEY_VERSE_IMAGE_CENTERED, true),
@@ -856,6 +861,7 @@ class BibleRepository(
     fun saveVerseImageOptions(options: VerseImageOptions) {
         prefs.edit()
             .putString(KEY_VERSE_IMAGE_STYLE, options.style.name)
+            .putBoolean(KEY_VERSE_IMAGE_MATCH_THEME, options.matchTheme)
             .putString(KEY_VERSE_IMAGE_FORMAT, options.format.name)
             .putBoolean(KEY_VERSE_IMAGE_NUMBERS, options.showVerseNumbers)
             .putBoolean(KEY_VERSE_IMAGE_CENTERED, options.centered)
@@ -1059,6 +1065,7 @@ class BibleRepository(
         const val KEY_HOME_MEMORIZE_PREVIOUS_ID = "home_memorize_pick_previous_id"
         const val KEY_VERSE_TEXT_SCALE = "verse_text_scale"
         const val KEY_VERSE_IMAGE_STYLE = "verse_image_style"
+        const val KEY_VERSE_IMAGE_MATCH_THEME = "verse_image_match_theme"
         const val KEY_VERSE_IMAGE_FORMAT = "verse_image_format"
         const val KEY_VERSE_IMAGE_NUMBERS = "verse_image_numbers"
         const val KEY_VERSE_IMAGE_CENTERED = "verse_image_centered"
