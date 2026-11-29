@@ -806,6 +806,27 @@
     <string name="practice_result_down">Not quite this time. It comes back tomorrow, one level easier.</string>
     <string name="practice_result_extra_pass">Well done! This was extra practice, so its schedule stays the same.</string>
     <string name="practice_result_extra_fail">Not quite. This was extra practice, so its schedule stays the same.</string>
+    <!-- Snackbar action right after adding a passage to Memorize: plays all its games now (#442) -->
+    <string name="action_learn_it">Learn it</string>
+    <!-- Button on each Memorize card: all six games for that verse in a row (#442) -->
+    <string name="memorize_learn_verse">Learn this verse</string>
+    <!-- After a passed game: leaves this verse for the next one (#442) -->
+    <string name="practice_next_verse">Next verse</string>
+    <!-- Asked after a passed game, above Next verse and Next game (#442) -->
+    <string name="practice_keep_going">Keep going with this verse?</string>
+    <!-- A pass on a verse's first day once it's at the day's top level. %1$d is that level (3) -->
+    <string name="practice_result_first_day_top">Well done! Level %1$d is as far as a verse goes on its first day. Next practice tomorrow.</string>
+    <!-- Practice summary, one line per verse (#442). %1$s is the verse's reference -->
+    <string name="practice_summary_verse_memorized">%1$s: memorized</string>
+    <!-- %1$s is the verse's reference, %2$d its level -->
+    <string name="practice_summary_verse_today">%1$s: level %2$d, still to practice today</string>
+    <!-- %1$s is the verse's reference, %2$d its level -->
+    <string name="practice_summary_verse_tomorrow">%1$s: level %2$d, next practice tomorrow</string>
+    <!-- %1$s is the verse's reference, %2$d its level, %3$d days until its next practice -->
+    <plurals name="practice_summary_verse_days">
+        <item quantity="one">%1$s: level %2$d, next practice in %3$d day</item>
+        <item quantity="other">%1$s: level %2$d, next practice in %3$d days</item>
+    </plurals>
     <string name="practice_text_unavailable">This verse\'s text isn\'t on your device right now. Connect to the internet, then try again.</string>
     <string name="practice_summary_title">Practice done</string>
     <plurals name="practice_summary_practiced">

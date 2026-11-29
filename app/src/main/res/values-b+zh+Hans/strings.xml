@@ -685,6 +685,17 @@
     <string name="practice_result_down">这次还差一点。明天会再出现，降低一级。</string>
     <string name="practice_result_extra_pass">做得好！这是额外练习，所以复习计划不变。</string>
     <string name="practice_result_extra_fail">还差一点。这是额外练习，所以复习计划不变。</string>
+    <string name="action_learn_it">学习</string>
+    <string name="memorize_learn_verse">学习这节经文</string>
+    <string name="practice_next_verse">下一节</string>
+    <string name="practice_keep_going">继续练习这节经文吗？</string>
+    <string name="practice_result_first_day_top">做得好！经文在第一天最多升到第 %1$d 级。明天再练习。</string>
+    <string name="practice_summary_verse_memorized">%1$s：已背熟</string>
+    <string name="practice_summary_verse_today">%1$s：第 %2$d 级，今天还要练习</string>
+    <string name="practice_summary_verse_tomorrow">%1$s：第 %2$d 级，明天再练习</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="other">%1$s：第 %2$d 级，%3$d 天后再练习</item>
+    </plurals>
     <string name="practice_text_unavailable">这节经文的内容目前不在你的设备上。请连接网络后再试。</string>
     <string name="practice_summary_title">练习完成</string>
     <plurals name="practice_summary_practiced">

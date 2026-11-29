@@ -145,6 +145,73 @@ class MemoryPracticeTest {
     }
 
     @Test
+    fun `on a verse's first day each harder game passed raises it, up to level 3, reviewed tomorrow`() {
+        var v = verse()
+        assertTrue(startsFirstDay(v, now, utc))
+        var at = now
+        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3))) {
+            val outcome = applyPracticeResult(v, game, passed = true, nowMillis = at, timeZone = utc, firstDay = true)
+            assertEquals("$game", expected, outcome.levelAfter)
+            outcome.progress?.let { progress ->
+                assertTrue(outcome.movedUp)
+                assertEquals(1, outcome.reviewInDays)
+                assertEquals(startOfDay(at, 1, utc), parseIsoTimestamp(progress.nextReviewAt!!))
+                v = v.withProgress(progress)
+            }
+            // Past level 3 it's extra practice, and says why.
+            assertEquals("$game", expected == 3 && outcome.progress == null, outcome.firstDayCapped)
+            at += 60_000
+        }
+        assertEquals(MemoryStatus.LEARNING, v.status)
+        assertEquals(3, v.level)
+        assertFalse(isDueToday(v, at, utc))
+        assertTrue(isDueToday(v, now + day, utc))
+    }
+
+    @Test
+    fun `a first day's easier games and fails change nothing after the first game`() {
+        val first = play(verse(), passed = true, at = now)
+        val v = verse().withProgress(first.progress!!)
+        val easier = applyPracticeResult(v, PracticeGame.READ_AND_LISTEN, true, now + 60_000, utc, firstDay = true)
+        assertNull(easier.progress)
+        val failed = applyPracticeResult(v, PracticeGame.FILL_THE_GAPS, false, now + 60_000, utc, firstDay = true)
+        assertNull(failed.progress)
+        // A failed first game leaves it at 0, and the next pass still climbs that day.
+        val down = verse().withProgress(play(verse(), passed = false, at = now).progress!!)
+        val retry = applyPracticeResult(down, PracticeGame.READ_AND_LISTEN, true, now + 60_000, utc, firstDay = true)
+        assertEquals(1, retry.levelAfter)
+    }
+
+    @Test
+    fun `only a due verse at level 0 starts a first day, and only on that day`() {
+        assertFalse(startsFirstDay(verse(status = MemoryStatus.LEARNING, level = 1, nextReviewAt = formatIsoTimestamp(now - day)), now, utc))
+        assertFalse(startsFirstDay(verse(status = MemoryStatus.LEARNING, level = 0, nextReviewAt = formatIsoTimestamp(now + day)), now, utc))
+        assertTrue(startsFirstDay(verse(status = MemoryStatus.LEARNING, level = 0, nextReviewAt = formatIsoTimestamp(now - day)), now, utc))
+        // A due day that isn't a first day: one game moves it up, the rest is extra practice.
+        val due = verse(status = MemoryStatus.LEARNING, level = 2, nextReviewAt = formatIsoTimestamp(now - day))
+        val moved = due.withProgress(play(due, passed = true, at = now).progress!!)
+        assertNull(play(moved, passed = true, at = now + 60_000).progress)
+        // A first day left open past midnight plays by the usual rules.
+        val started = verse().withProgress(play(verse(), passed = true, at = now).progress!!)
+        val tomorrow = startOfDay(now, 1, utc) + 60_000
+        val nextDay = applyPracticeResult(started, PracticeGame.TYPE_FROM_MEMORY, true, tomorrow, utc, firstDay = true)
+        assertEquals(2, nextDay.levelAfter)
+        assertEquals(2, nextDay.reviewInDays)
+    }
+
+    @Test
+    fun `a first day can't make a verse Memorized, and a not-due one stays put`() {
+        val memorized = verse(status = MemoryStatus.MEMORIZED, level = 5, correctStreak = 2, nextReviewAt = formatIsoTimestamp(now + 20 * day),
+            lastPracticedAt = formatIsoTimestamp(now - 60_000))
+        assertNull(applyPracticeResult(memorized, PracticeGame.TYPE_FROM_MEMORY, true, now, utc, firstDay = true).progress)
+        val notDue = verse(status = MemoryStatus.LEARNING, level = 2, nextReviewAt = formatIsoTimestamp(now + 3 * day))
+        assertNull(applyPracticeResult(notDue, PracticeGame.TYPE_FROM_MEMORY, true, now, utc).progress)
+        assertEquals(3, daysUntilReview(notDue, now, utc))
+        assertEquals(0, daysUntilReview(verse(nextReviewAt = formatIsoTimestamp(now - day)), now, utc))
+        assertNull(daysUntilReview(verse(), now, utc))
+    }
+
+    @Test
     fun `Mixed adds one Which reference bonus round, then the summary`() {
         val verses = listOf(verse(1), verse(2, MemoryStatus.LEARNING, level = 2), verse(3))
         val pages = buildPracticePages(verses, PracticeChoice(null), Random(1)) { true }
@@ -165,6 +232,19 @@ class MemoryPracticeTest {
             pages
         )
         assertTrue(buildPracticePages(emptyList(), PracticeChoice(null), Random(1)) { true }.isEmpty())
+    }
+
+    @Test
+    fun `Learn this verse starts every passage at the first game, with no bonus`() {
+        val verses = listOf(verse(1, MemoryStatus.LEARNING, level = 4), verse(2))
+        val pages = buildPracticePages(verses, PracticeChoice(null), Random(1), learn = true) { true }
+        assertEquals(
+            listOf(PracticePage.Game(1, PracticeGame.READ_AND_LISTEN), PracticePage.Game(2, PracticeGame.READ_AND_LISTEN), PracticePage.Summary),
+            pages
+        )
+        // And a pass leads on through all six games.
+        assertEquals(PRACTICE_LADDER.drop(1), PRACTICE_LADDER.dropLast(1).map { nextGameAfterPass(it, mixed = true) })
+        assertNull(nextGameAfterPass(PracticeGame.TYPE_FROM_MEMORY, mixed = true))
     }
 
     @Test

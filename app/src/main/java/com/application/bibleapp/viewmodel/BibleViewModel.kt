@@ -130,12 +130,14 @@ sealed interface UndoableDeletion {
 /** A Snackbar action that goes somewhere, rather than undoing something. */
 enum class MessageAction {
     /** Opens Library's Memorize tab (#362). */
-    OPEN_MEMORIZE
+    OPEN_MEMORIZE,
+    /** "Learn it" (#442): all six games for the passage just added, [UserMessage.actionId]. */
+    LEARN_MEMORY_VERSE
 }
 
 /** A one-shot message for MainActivity's Snackbar — with [undo], it gets an "Undo" action; with
- *  [action], a "View" action that goes there. */
-data class UserMessage(val text: UiText, val undo: UndoableDeletion? = null, val action: MessageAction? = null)
+ *  [action], a "View" (or "Learn it") action that goes there, about [actionId] if it needs one. */
+data class UserMessage(val text: UiText, val undo: UndoableDeletion? = null, val action: MessageAction? = null, val actionId: Long? = null)
 
 /** Looks up one verse's cached scripture text (see [BibleViewModel.libraryVerseText]) — a location
  *  alone isn't a safe key since the same verse's text can differ across versions. */
@@ -1246,18 +1248,22 @@ class BibleViewModel(
         val versionId = _selectedVersion.value.id
         clearSelection()
         viewModelScope.launch {
-            val added = repository.findActiveMemoryVerse(passage) == null
-            if (added) repository.addMemoryVerse(versionId, passage)
-            _userMessages.tryEmit(
-                UserMessage(
-                    UiText.Res(if (added) R.string.message_memorize_added else R.string.message_memorize_already_added),
-                    action = MessageAction.OPEN_MEMORIZE
-                )
-            )
-            if (added) {
+            val added = if (repository.findActiveMemoryVerse(passage) == null) repository.addMemoryVerse(versionId, passage) else null
+            if (added != null) {
                 maybeOfferSignIn()
+                // Loaded before the message, since its "Learn it" opens a practice that looks the
+                // passage and its text up in the Library's lists.
                 loadLibrary()
+                libraryJob?.join()
             }
+            // A passage just added offers to learn it now (#442); one already there opens the list.
+            _userMessages.tryEmit(
+                if (added != null) {
+                    UserMessage(UiText.Res(R.string.message_memorize_added), action = MessageAction.LEARN_MEMORY_VERSE, actionId = added.localId)
+                } else {
+                    UserMessage(UiText.Res(R.string.message_memorize_already_added), action = MessageAction.OPEN_MEMORIZE)
+                }
+            )
         }
     }
 
@@ -1490,11 +1496,11 @@ class BibleViewModel(
      * A practice game finished (#363): moves the passage along the schedule
      * ([applyPracticeResult]), saves the change for sync, and counts today for the streak. The
      * Library list is updated in place, so the next game and the cards see it at once. Null if the
-     * passage was removed meanwhile.
+     * passage was removed meanwhile. [firstDay]: the practice began on the passage's first day (#442).
      */
-    fun recordMemoryPractice(localId: Long, game: PracticeGame, passed: Boolean): PracticeOutcome? {
+    fun recordMemoryPractice(localId: Long, game: PracticeGame, passed: Boolean, firstDay: Boolean = false): PracticeOutcome? {
         val verse = _libraryMemoryVerses.value.firstOrNull { it.localId == localId } ?: return null
-        val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis())
+        val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay)
         _practiceStreak.update { it.practiced(dailyVerseDateKey(), previousDailyVerseDateKey()) }
         repository.savePracticeStreak(_practiceStreak.value)
         val progress = outcome.progress ?: return outcome

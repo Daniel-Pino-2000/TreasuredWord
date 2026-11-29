@@ -393,6 +393,7 @@ class MainActivity : AppCompatActivity() {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         val actionLabel = when {
                             message.undo != null -> resources.getString(R.string.action_undo)
+                            message.action == MessageAction.LEARN_MEMORY_VERSE -> resources.getString(R.string.action_learn_it)
                             message.action != null -> resources.getString(R.string.action_view)
                             else -> null
                         }
@@ -407,6 +408,9 @@ class MainActivity : AppCompatActivity() {
                             when (message.action) {
                                 MessageAction.OPEN_MEMORIZE ->
                                     navController.navigate(Screen.Library.createRoute(Screen.Library.TAB_MEMORIZE)) { launchSingleTop = true }
+                                MessageAction.LEARN_MEMORY_VERSE -> message.actionId?.let { id ->
+                                    navController.navigate(Screen.MemorizePractice.createRoute(Screen.MemorizePractice.LEARN, listOf(id)))
+                                }
                                 null -> Unit
                             }
                         }

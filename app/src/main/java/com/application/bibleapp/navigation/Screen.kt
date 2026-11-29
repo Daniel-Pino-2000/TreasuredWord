@@ -42,9 +42,11 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int) {
 
     /** The Memorize practice feed (#363): [ids] are the passages' local ids, in order, and
      *  [game] one game for all of them or [MIXED] for each one's own level. In the route, so
-     *  the feed comes back after the app is closed in the background. */
+     *  the feed comes back after the app is closed in the background. [LEARN] is "Learn this
+     *  verse" (#442): all six games in a row for each passage. */
     object MemorizePractice: Screen("memorize_practice/{game}?ids={ids}", R.string.practice_title) {
         const val MIXED = "mixed"
+        const val LEARN = "learn"
         fun createRoute(game: String, ids: List<Long>) = "memorize_practice/$game?ids=${ids.joinToString(",")}"
     }
 

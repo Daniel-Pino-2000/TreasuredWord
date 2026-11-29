@@ -735,6 +735,19 @@
     <string name="practice_result_down">Esta vez no del todo. Vuelve mañana, un nivel más fácil.</string>
     <string name="practice_result_extra_pass">¡Bien hecho! Fue práctica extra, así que su calendario no cambia.</string>
     <string name="practice_result_extra_fail">No del todo. Fue práctica extra, así que su calendario no cambia.</string>
+    <string name="action_learn_it">Aprender</string>
+    <string name="memorize_learn_verse">Aprender este versículo</string>
+    <string name="practice_next_verse">Siguiente versículo</string>
+    <string name="practice_keep_going">¿Seguir con este versículo?</string>
+    <string name="practice_result_first_day_top">¡Bien hecho! El nivel %1$d es lo más alto que sube un versículo en su primer día. Próxima práctica mañana.</string>
+    <string name="practice_summary_verse_memorized">%1$s: memorizado</string>
+    <string name="practice_summary_verse_today">%1$s: nivel %2$d, aún por practicar hoy</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: nivel %2$d, próxima práctica mañana</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="one">%1$s: nivel %2$d, próxima práctica en %3$d día</item>
+        <item quantity="many">%1$s: nivel %2$d, próxima práctica en %3$d días</item>
+        <item quantity="other">%1$s: nivel %2$d, próxima práctica en %3$d días</item>
+    </plurals>
     <string name="practice_text_unavailable">El texto de este versículo no está en tu dispositivo ahora. Conéctate a internet y vuelve a intentarlo.</string>
     <string name="practice_summary_title">Práctica terminada</string>
     <plurals name="practice_summary_practiced">

@@ -703,6 +703,18 @@
     <string name="practice_result_down">Hindi pa ngayon. Babalik ito bukas, isang antas na mas madali.</string>
     <string name="practice_result_extra_pass">Magaling! Dagdag na pagsasanay ito, kaya hindi nagbabago ang iskedyul nito.</string>
     <string name="practice_result_extra_fail">Hindi pa. Dagdag na pagsasanay ito, kaya hindi nagbabago ang iskedyul nito.</string>
+    <string name="action_learn_it">Aralin</string>
+    <string name="memorize_learn_verse">Aralin ang talatang ito</string>
+    <string name="practice_next_verse">Susunod na talata</string>
+    <string name="practice_keep_going">Ituloy pa ang talatang ito?</string>
+    <string name="practice_result_first_day_top">Magaling! Hanggang antas %1$d lang ang talata sa unang araw nito. Susunod na pagsasanay bukas.</string>
+    <string name="practice_summary_verse_memorized">%1$s: kabisado na</string>
+    <string name="practice_summary_verse_today">%1$s: antas %2$d, sasanayin pa ngayong araw</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: antas %2$d, susunod na pagsasanay bukas</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="one">%1$s: antas %2$d, susunod na pagsasanay sa loob ng %3$d araw</item>
+        <item quantity="other">%1$s: antas %2$d, susunod na pagsasanay sa loob ng %3$d araw</item>
+    </plurals>
     <string name="practice_text_unavailable">Wala pa sa device mo ang teksto ng talatang ito. Kumonekta sa internet, saka subukan muli.</string>
     <string name="practice_summary_title">Tapos ang pagsasanay</string>
     <plurals name="practice_summary_practiced">
