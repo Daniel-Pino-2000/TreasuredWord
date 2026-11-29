@@ -378,9 +378,12 @@ private fun VersionRow(
                 }
                 if (isDownloading) {
                     Spacer(modifier = Modifier.height(Spacing.xs))
+                    // Not the default track: secondaryContainer is the bar's own color in Ink (#451).
                     LinearProgressIndicator(
                         progress = { downloadProgress },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.outlineVariant
                     )
                     Text(
                         text = stringResource(R.string.version_download_progress, (downloadProgress * 100).toInt()),

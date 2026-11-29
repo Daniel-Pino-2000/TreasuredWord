@@ -224,7 +224,12 @@ fun SearchView(
         ) {
             // The plain overload: inside this Column, the ColumnScope one (an expanding slide) would win.
             androidx.compose.animation.AnimatedVisibility(visible = showProgress, enter = fadeIn(), exit = fadeOut()) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                // The default track is secondaryContainer, the same solid black/white as the bar in Ink (#451).
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant
+                )
             }
         }
 
