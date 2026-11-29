@@ -700,4 +700,20 @@
     <string name="practice_done">완료</string>
     <string name="practice_again">다시 연습하기</string>
     <string name="practice_nothing">여기에는 연습할 구절이 없어요. 전체를 고르거나 성경 읽기 화면에서 구절을 추가하세요.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">비교</string>
+    <string name="compare_title">번역본 비교</string>
+    <string name="compare_add_version">번역본 추가</string>
+    <string name="compare_choose_title">비교할 번역본</string>
+    <string name="compare_done">완료</string>
+    <string name="compare_reader_version">읽는 중</string>
+    <string name="compare_tap_to_load">탭하여 불러오기</string>
+    <string name="compare_needs_connection">이 번역본은 이 구절을 보려면 인터넷 연결이 필요해요.</string>
+    <string name="compare_missing">이 번역본에는 이 구절이 없어요.</string>
+    <string name="compare_only_one">다른 번역본을 내려받아 이 번역본과 비교해 보세요.</string>
+    <string name="compare_get_more">번역본 더 내려받기</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="other">한 번에 최대 %1$d개 절까지 비교할 수 있어요.</item>
+    </plurals>
 </resources>

@@ -720,4 +720,21 @@
     <string name="practice_done">Tapos na</string>
     <string name="practice_again">Magsanay muli</string>
     <string name="practice_nothing">Walang masasanay dito. Piliin ang Lahat, o magdagdag ng mga talata mula sa reader.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Ihambing</string>
+    <string name="compare_title">Ihambing ang mga bersyon</string>
+    <string name="compare_add_version">Magdagdag ng bersyon</string>
+    <string name="compare_choose_title">Mga bersyong ihahambing</string>
+    <string name="compare_done">Tapos na</string>
+    <string name="compare_reader_version">Nasa reader</string>
+    <string name="compare_tap_to_load">I-tap para i-load</string>
+    <string name="compare_needs_connection">Kailangan ng bersyong ito ng internet para sa mga talatang ito.</string>
+    <string name="compare_missing">Wala sa bersyong ito ang mga talatang ito.</string>
+    <string name="compare_only_one">Mag-download ng isa pang bersyon para ihambing ito rito.</string>
+    <string name="compare_get_more">Mag-download ng iba pang bersyon</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="one">Hanggang %1$d talata lang ang maihahambing mo nang sabay.</item>
+        <item quantity="other">Hanggang %1$d talata lang ang maihahambing mo nang sabay.</item>
+    </plurals>
 </resources>

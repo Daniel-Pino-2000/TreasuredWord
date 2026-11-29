@@ -65,7 +65,14 @@ import com.application.bibleapp.verseimage.VerseImageOptions
 import com.application.bibleapp.verseimage.VerseImageRequest
 import com.application.bibleapp.worker.SyncEvents
 import com.application.bibleapp.worker.serverPositionWins
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1015,6 +1022,130 @@ class BibleViewModel(
         activeSelectionHighlightId = null
     }
 
+    private val _compare = MutableStateFlow<CompareState?>(null)
+    /** The Compare sheet (#436), or null while it's closed. */
+    val compare: StateFlow<CompareState?> = _compare.asStateFlow()
+    /** Parent of the open Compare's loads, so closing it stops them; changing its versions doesn't. */
+    private var compareJobs: Job? = null
+    /** How many more unsaved licensed chapters this Compare may fetch by itself ([MAX_COMPARE_UNSAVED_LICENSED]). */
+    private var compareFetchBudget = 0
+
+    /**
+     * Opens Compare (#436) for the selected verses, in every version chosen for it, the reader's
+     * first. Ends selection mode, like Copy and Share; more than [MAX_COMPARE_VERSES] verses keep
+     * the selection, with a message saying why, as Memorize does.
+     */
+    fun compareSelection() {
+        val bookId = _currentBook.value
+        val chapter = _currentChapter.value
+        val verses = _selectedVerses.value.filter { it.bookId == bookId && it.chapter == chapter }.map { it.verse }.distinct().sorted()
+        if (verses.isEmpty()) return
+        if (verses.size > MAX_COMPARE_VERSES) {
+            showMessage(UiText.Plural(R.plurals.message_compare_too_many, MAX_COMPARE_VERSES, MAX_COMPARE_VERSES))
+            return
+        }
+        val names = _bookNames.value
+        val reference = formatFullVerseRefs(verses.map { VerseLocationDto(bookId, chapter, it) }) { id ->
+            names[id] ?: BibleBooks.getBookById(id)?.name ?: ""
+        }
+        clearSelection()
+        closeCompare()
+        val request = CompareRequest(bookId, chapter, verses, reference)
+        compareFetchBudget = MAX_COMPARE_UNSAVED_LICENSED
+        _compare.value = CompareState(request, emptyList())
+        launchCompare { showCompareVersions(request, compareVersionIdsNow()) }
+    }
+
+    private fun launchCompare(block: suspend CoroutineScope.() -> Unit) {
+        val parent = compareJobs ?: SupervisorJob(viewModelScope.coroutineContext[Job]).also { compareJobs = it }
+        viewModelScope.launch(parent, block = block)
+    }
+
+    /** Every version on the phone, for Compare's chooser: the bundled KJV, then the rest by label. */
+    fun compareVersionsOnDevice(): List<CompareCard> = compareOnDeviceIds().map { compareCard(it, CompareText.Loading) }
+
+    private fun compareOnDeviceIds(): List<String> =
+        listOf(DEFAULT_VERSION.id) + _downloadedVersions.value.keys
+            .filter { it != DEFAULT_VERSION.id }
+            .sortedBy { versionLabel(it).lowercase() }
+
+    private fun compareVersionIdsNow(): List<String> =
+        compareVersionIds(_selectedVersion.value.id, compareOnDeviceIds(), repository.loadCompareVersions())
+
+    /** Compare's "+ Add version" chooser changed which versions it shows; remembered for next time. */
+    fun setCompareVersions(versionIds: Set<String>) {
+        val state = _compare.value ?: return
+        repository.saveCompareVersions(versionIds + _selectedVersion.value.id)
+        launchCompare { showCompareVersions(state.request, compareVersionIdsNow()) }
+    }
+
+    /** A card's "Tap to load" or "Try again": one fetch the reader asked for, so outside the budget. */
+    fun loadCompareVersion(versionId: String) {
+        val request = _compare.value?.request ?: return
+        launchCompare { loadCompareCard(request, versionId) }
+    }
+
+    /** Tapping a card: the reader switches to that version, at the compared verses. */
+    fun readInCompareVersion(versionId: String) {
+        val request = _compare.value?.request ?: return
+        closeCompare()
+        selectVersion(versionId, verse = request.verses.first())
+    }
+
+    fun closeCompare() {
+        compareJobs?.cancel()
+        compareJobs = null
+        _compare.value = null
+    }
+
+    /** Shows [versionIds]' cards for [request], keeping those already there, and loads the new ones. */
+    private suspend fun showCompareVersions(request: CompareRequest, versionIds: List<String>) {
+        val shown = _compare.value?.takeIf { it.request == request }?.cards.orEmpty().associateBy { it.versionId }
+        val new = versionIds.filter { it !in shown }
+        val unsaved = withContext(Dispatchers.IO) {
+            new.filter { id -> isUnsavedLicensed(id) { repository.hasSavedChapter(it, request.bookId, request.chapter) } }.toSet()
+        }
+        val deferred = compareDeferredIds(new, { it in unsaved }, compareFetchBudget)
+        compareFetchBudget -= (unsaved - deferred).size
+        updateCompare(request) {
+            versionIds.map { id -> shown[id] ?: compareCard(id, if (id in deferred) CompareText.TapToLoad else CompareText.Loading) }
+        }
+        // A few at a time, as a licensed version's word search fetches its chapters (#382).
+        val permits = Semaphore(LICENSED_PARALLEL_CHAPTERS)
+        coroutineScope {
+            new.filter { it !in deferred }.forEach { id -> launch { permits.withPermit { loadCompareCard(request, id) } } }
+        }
+    }
+
+    private suspend fun loadCompareCard(request: CompareRequest, versionId: String) {
+        setCompareText(request, versionId, CompareText.Loading)
+        val load = repository.loadChapter(request.bookId, request.chapter, versionId)
+        setCompareText(request, versionId, compareTextOf(load, request))
+    }
+
+    private fun setCompareText(request: CompareRequest, versionId: String, text: CompareText) =
+        updateCompare(request) { cards -> cards.map { if (it.versionId == versionId) it.copy(text = text) else it } }
+
+    /** Changes the open Compare's cards, unless it closed or moved on to other verses meanwhile. */
+    private fun updateCompare(request: CompareRequest, change: (List<CompareCard>) -> List<CompareCard>) {
+        _compare.update { state -> if (state?.request == request) state.copy(cards = change(state.cards)) else state }
+    }
+
+    private fun compareCard(versionId: String, text: CompareText): CompareCard {
+        val credit = translationCreditFor(versionId, _availableVersions.value, _downloadedVersions.value)
+        val publisherUrl = LicensedBibles.publisherUrl(versionId)
+        return CompareCard(
+            versionId = versionId,
+            label = versionLabel(versionId),
+            title = credit.title,
+            text = text,
+            publisherUrl = publisherUrl,
+            // A licensed version's notice goes with its text, as on Home (#434); another
+            // translation's only when its license asks for one (#98).
+            notice = LicensedBibles.notice(versionId)?.takeIf { publisherUrl != null } ?: credit.license?.notice
+        )
+    }
+
     /** Applies a color to every currently selected verse — the *first* color choice for this
      *  selection creates a new highlight; picking a different color afterward, without
      *  cancelling first, recolors that same highlight instead of stacking a duplicate on top of
@@ -1449,6 +1580,12 @@ class BibleViewModel(
         repository.saveBookmark(position)
     }
 
+    /** Scrolls the chapter on screen to [verse], even when it's the verse already scrolled to. */
+    private fun scrollToVerse(verse: Int) {
+        _currentVerse.value = verse
+        _scrollRequest.update { it + 1 }
+    }
+
     /** Opens the reader at the bookmark — scrolling to it even within the chapter already on screen. */
     fun goToBookmark() {
         val bookmark = _bookmark.value ?: return
@@ -1628,8 +1765,9 @@ class BibleViewModel(
      * coroutine is even launched) so a double-tap that beats recomposition
      * can't start a second overlapping download of the same DB connection.
      */
-    fun selectVersion(versionId: String, onFinished: (success: Boolean) -> Unit = {}) {
+    fun selectVersion(versionId: String, verse: Int? = null, onFinished: (success: Boolean) -> Unit = {}) {
         if (versionId == _selectedVersion.value.id) {
+            if (verse != null) scrollToVerse(verse)
             onFinished(true)
             return
         }
@@ -1640,7 +1778,7 @@ class BibleViewModel(
         viewModelScope.launch {
             if (repository.isVersionDownloaded(versionId)) {
                 _downloadingVersionId.value = null
-                switchToVersion(versionId)
+                switchToVersion(versionId, verse ?: 1)
                 onFinished(true)
                 return@launch
             }
@@ -1718,12 +1856,14 @@ class BibleViewModel(
         viewModelScope.launch { runCatching { repository.prepareSearch(versionId) } }
     }
 
-    private suspend fun switchToVersion(versionId: String) {
+    private suspend fun switchToVersion(versionId: String, verse: Int = 1) {
         _selectedVersion.value = SelectedBibleVersion(id = versionId)
         repository.saveSelectedVersion(versionId)
         _bookNames.value = repository.getBookNames(versionId)
         _chapterStructure.value = repository.getChapterStructure(versionId)
-        loadChapter(_currentBook.value, _currentChapter.value)
+        loadChapter(_currentBook.value, _currentChapter.value, verse)
+        // The verse already scrolled to doesn't move the reader by itself (Compare, #436).
+        if (verse != 1) _scrollRequest.update { it + 1 }
         verseSearch.onVersionChange()
         meaningSearch.onVersionChange()
         prepareSearch(versionId)

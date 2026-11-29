@@ -700,4 +700,20 @@
     <string name="practice_done">Selesai</string>
     <string name="practice_again">Latihan lagi</string>
     <string name="practice_nothing">Tidak ada yang bisa dilatih di sini. Pilih Semua, atau tambahkan ayat dari pembaca.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Bandingkan</string>
+    <string name="compare_title">Bandingkan versi</string>
+    <string name="compare_add_version">Tambah versi</string>
+    <string name="compare_choose_title">Versi untuk dibandingkan</string>
+    <string name="compare_done">Selesai</string>
+    <string name="compare_reader_version">Di pembaca</string>
+    <string name="compare_tap_to_load">Ketuk untuk memuat</string>
+    <string name="compare_needs_connection">Versi ini memerlukan koneksi internet untuk ayat-ayat ini.</string>
+    <string name="compare_missing">Versi ini tidak memiliki ayat-ayat ini.</string>
+    <string name="compare_only_one">Unduh versi lain untuk membandingkannya dengan versi ini.</string>
+    <string name="compare_get_more">Unduh versi lainnya</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="other">Anda bisa membandingkan hingga %1$d ayat sekaligus.</item>
+    </plurals>
 </resources>

@@ -108,6 +108,7 @@ import com.application.bibleapp.components.VersionPickerTopBar
 import com.application.bibleapp.components.VerseImageSheet
 import com.application.bibleapp.verseimage.EXTRA_SHARE_DAILY_VERSE_IMAGE
 import com.application.bibleapp.worker.DAILY_VERSE_NOTIFICATION_ID
+import com.application.bibleapp.components.CompareVersionsSheet
 import com.application.bibleapp.components.VerseSelectionToolbar
 import com.application.bibleapp.components.YouTopBar
 import com.application.bibleapp.data.model.BibleBooks
@@ -729,6 +730,7 @@ class MainActivity : AppCompatActivity() {
                                 onShareImage = { bibleViewModel.shareSelectionAsImage() },
                                 onAddNote = { bibleViewModel.openNoteEditorForSelection() },
                                 onMemorize = { bibleViewModel.memorizeSelection() },
+                                onCompare = { bibleViewModel.compareSelection() },
                                 onCancel = { bibleViewModel.clearSelection() },
                                 // "Ask about this verse" (#132): a new Bible Helper conversation with
                                 // the verses attached and a question ready to edit.
@@ -767,6 +769,27 @@ class MainActivity : AppCompatActivity() {
                                     context.startActivity(Intent.createChooser(send, null))
                                 },
                                 onDismiss = bibleViewModel::closeVerseImage
+                            )
+                        }
+
+                        // Compare (#436), from the selection toolbar.
+                        val compare by bibleViewModel.compare.collectAsState()
+                        compare?.let { state ->
+                            val readerVersion by bibleViewModel.selectedVersion.collectAsState()
+                            val downloadedVersions by bibleViewModel.downloadedVersions.collectAsState()
+                            val onDevice = remember(downloadedVersions) { bibleViewModel.compareVersionsOnDevice() }
+                            CompareVersionsSheet(
+                                state = state,
+                                onDevice = onDevice,
+                                readerVersionId = readerVersion.id,
+                                onRead = bibleViewModel::readInCompareVersion,
+                                onLoad = bibleViewModel::loadCompareVersion,
+                                onSetVersions = bibleViewModel::setCompareVersions,
+                                onGetMoreVersions = {
+                                    bibleViewModel.closeCompare()
+                                    navController.navigate(Screen.VersionPicker.route)
+                                },
+                                onDismiss = bibleViewModel::closeCompare
                             )
                         }
 

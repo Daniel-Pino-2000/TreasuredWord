@@ -823,4 +823,26 @@
     <string name="practice_done">Done</string>
     <string name="practice_again">Practice again</string>
     <string name="practice_nothing">There\'s nothing to practice here. Choose All, or add verses from the reader.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Compare</string>
+    <!-- Compare (#436): the sheet's title, and the landscape toolbar icon's description. -->
+    <string name="compare_title">Compare versions</string>
+    <!-- Opens the list of the phone's versions to choose which ones Compare shows. -->
+    <string name="compare_add_version">Add version</string>
+    <string name="compare_choose_title">Versions to compare</string>
+    <string name="compare_done">Done</string>
+    <!-- Next to the version the reader is showing, first in Compare. -->
+    <string name="compare_reader_version">In the reader</string>
+    <!-- A licensed version's card Compare didn't load by itself, to save requests. -->
+    <string name="compare_tap_to_load">Tap to load</string>
+    <string name="compare_needs_connection">This version needs an internet connection for these verses.</string>
+    <string name="compare_missing">This version doesn\'t have these verses.</string>
+    <string name="compare_only_one">Download another version to compare it with this one.</string>
+    <string name="compare_get_more">Download more versions</string>
+    <!-- More verses selected than Compare takes. %1$d: the most it takes at once (6). -->
+    <plurals name="message_compare_too_many">
+        <item quantity="one">You can compare up to %1$d verse at a time.</item>
+        <item quantity="other">You can compare up to %1$d verses at a time.</item>
+    </plurals>
 </resources>

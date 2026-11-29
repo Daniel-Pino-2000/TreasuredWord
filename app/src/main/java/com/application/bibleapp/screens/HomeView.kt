@@ -2,7 +2,6 @@ package com.application.bibleapp.screens
 
 import android.content.Intent
 import android.os.Build
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,7 +55,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -90,9 +88,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -105,8 +101,7 @@ import com.application.bibleapp.components.BibleProjectLogo
 import com.application.bibleapp.components.FitOnOneLineText
 import com.application.bibleapp.components.GotQuestionsLogo
 import com.application.bibleapp.components.MissingVersionBanners
-import com.application.bibleapp.components.appendVersionTag
-import com.application.bibleapp.components.versionTagLinkColor
+import com.application.bibleapp.components.LicensedTextCredit
 import com.application.bibleapp.components.withThemeLook
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookResources
@@ -217,7 +212,7 @@ fun HomeView(
                 options = imageOptions,
                 imageSide = imageSide,
                 notice = licensedNotice?.let { notice ->
-                    { VerseCardNotice(versionLabel, publisherUrl!!, notice, externalLinks::openPage) }
+                    { LicensedTextCredit(versionLabel, publisherUrl!!, notice, externalLinks::openPage) }
                 },
                 description = "$verseOfTheDayLabel. ${verse.text} ${verse.reference}",
                 onOpen = onVerseOfTheDayClick,
@@ -546,39 +541,6 @@ private fun VerseOfTheDayImageCard(
             }
         }
     }
-}
-
-/**
- * A licensed Bible's notice under Home's verse card (#434): its tag linked to the publisher, as
- * after every quote, then the notice word for word. One line, so it doesn't crowd the card; a
- * tap shows it all.
- */
-@Composable
-private fun VerseCardNotice(tag: String, publisherUrl: String, notice: String, onOpenLink: (String) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val linkColor = versionTagLinkColor
-    Text(
-        text = buildAnnotatedString {
-            appendVersionTag(tag, publisherUrl, linkColor, onOpenLink)
-            append(" · ")
-            append(notice)
-        },
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        maxLines = if (expanded) Int.MAX_VALUE else 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClickLabel = stringResource(
-                    if (expanded) R.string.verse_card_notice_collapse else R.string.verse_card_notice_expand
-                )
-            ) { expanded = !expanded }
-            .minimumInteractiveComponentSize()
-            .padding(horizontal = Spacing.sm)
-            .animateContentSize()
-    )
 }
 
 /** Where you left off, with how far into the book that chapter is. [wide] when it has the row to itself. */

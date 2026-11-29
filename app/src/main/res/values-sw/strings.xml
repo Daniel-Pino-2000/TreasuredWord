@@ -719,4 +719,21 @@
     <string name="practice_done">Imekamilika</string>
     <string name="practice_again">Fanya mazoezi tena</string>
     <string name="practice_nothing">Hakuna cha kufanyia mazoezi hapa. Chagua Yote, au ongeza mistari kutoka kwa kisomaji.</string>
+
+    <!-- Compare a verse across versions (#436) -->
+    <string name="action_compare">Linganisha</string>
+    <string name="compare_title">Linganisha matoleo</string>
+    <string name="compare_add_version">Ongeza toleo</string>
+    <string name="compare_choose_title">Matoleo ya kulinganisha</string>
+    <string name="compare_done">Nimemaliza</string>
+    <string name="compare_reader_version">Kwenye msomaji</string>
+    <string name="compare_tap_to_load">Gusa ili kupakia</string>
+    <string name="compare_needs_connection">Toleo hili linahitaji intaneti kwa mistari hii.</string>
+    <string name="compare_missing">Toleo hili halina mistari hii.</string>
+    <string name="compare_only_one">Pakua toleo jingine ili ulilinganishe na hili.</string>
+    <string name="compare_get_more">Pakua matoleo zaidi</string>
+    <plurals name="message_compare_too_many">
+        <item quantity="one">Unaweza kulinganisha hadi mstari %1$d kwa wakati mmoja.</item>
+        <item quantity="other">Unaweza kulinganisha hadi mistari %1$d kwa wakati mmoja.</item>
+    </plurals>
 </resources>
