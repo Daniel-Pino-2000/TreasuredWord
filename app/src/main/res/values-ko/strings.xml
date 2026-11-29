@@ -686,6 +686,17 @@
     <string name="practice_result_down">이번에는 아쉬워요. 내일 한 단계 쉬워져서 다시 나와요.</string>
     <string name="practice_result_extra_pass">잘했어요! 추가 연습이라 일정은 그대로예요.</string>
     <string name="practice_result_extra_fail">아쉬워요. 추가 연습이라 일정은 그대로예요.</string>
+    <string name="action_learn_it">배우기</string>
+    <string name="memorize_learn_verse">이 구절 배우기</string>
+    <string name="practice_next_verse">다음 구절</string>
+    <string name="practice_keep_going">이 구절을 계속할까요?</string>
+    <string name="practice_result_first_day_top">잘했어요! 첫날에는 %1$d단계까지만 올라가요. 다음 연습은 내일이에요.</string>
+    <string name="practice_summary_verse_memorized">%1$s: 암송 완료</string>
+    <string name="practice_summary_verse_today">%1$s: %2$d단계, 오늘 아직 연습할 차례</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: %2$d단계, 다음 연습은 내일</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="other">%1$s: %2$d단계, 다음 연습은 %3$d일 뒤</item>
+    </plurals>
     <string name="practice_text_unavailable">지금은 이 구절의 본문이 기기에 없어요. 인터넷에 연결한 뒤 다시 해 보세요.</string>
     <string name="practice_summary_title">연습 끝</string>
     <plurals name="practice_summary_practiced">

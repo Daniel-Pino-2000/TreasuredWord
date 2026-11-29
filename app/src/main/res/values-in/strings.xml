@@ -686,6 +686,17 @@
     <string name="practice_result_down">Belum tepat kali ini. Ayat ini kembali besok, satu tingkat lebih mudah.</string>
     <string name="practice_result_extra_pass">Bagus! Ini latihan tambahan, jadi jadwalnya tetap sama.</string>
     <string name="practice_result_extra_fail">Belum tepat. Ini latihan tambahan, jadi jadwalnya tetap sama.</string>
+    <string name="action_learn_it">Pelajari</string>
+    <string name="memorize_learn_verse">Pelajari ayat ini</string>
+    <string name="practice_next_verse">Ayat berikutnya</string>
+    <string name="practice_keep_going">Lanjutkan dengan ayat ini?</string>
+    <string name="practice_result_first_day_top">Bagus! Tingkat %1$d adalah batas tertinggi ayat di hari pertamanya. Latihan berikutnya besok.</string>
+    <string name="practice_summary_verse_memorized">%1$s: sudah hafal</string>
+    <string name="practice_summary_verse_today">%1$s: tingkat %2$d, masih perlu dilatih hari ini</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: tingkat %2$d, latihan berikutnya besok</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="other">%1$s: tingkat %2$d, latihan berikutnya dalam %3$d hari</item>
+    </plurals>
     <string name="practice_text_unavailable">Teks ayat ini belum ada di perangkat Anda. Sambungkan ke internet, lalu coba lagi.</string>
     <string name="practice_summary_title">Latihan selesai</string>
     <plurals name="practice_summary_practiced">

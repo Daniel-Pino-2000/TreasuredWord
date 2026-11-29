@@ -701,6 +701,18 @@
     <string name="practice_result_down">Diesmal noch nicht ganz. Er kommt morgen wieder, eine Stufe leichter.</string>
     <string name="practice_result_extra_pass">Gut gemacht! Das war eine Zusatzübung, der Plan bleibt gleich.</string>
     <string name="practice_result_extra_fail">Noch nicht ganz. Das war eine Zusatzübung, der Plan bleibt gleich.</string>
+    <string name="action_learn_it">Jetzt lernen</string>
+    <string name="memorize_learn_verse">Diesen Vers lernen</string>
+    <string name="practice_next_verse">Nächster Vers</string>
+    <string name="practice_keep_going">Mit diesem Vers weitermachen?</string>
+    <string name="practice_result_first_day_top">Gut gemacht! Weiter als Stufe %1$d geht ein Vers an seinem ersten Tag nicht. Nächste Übung morgen.</string>
+    <string name="practice_summary_verse_memorized">%1$s: auswendig gelernt</string>
+    <string name="practice_summary_verse_today">%1$s: Stufe %2$d, heute noch zu üben</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: Stufe %2$d, nächste Übung morgen</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="one">%1$s: Stufe %2$d, nächste Übung in %3$d Tag</item>
+        <item quantity="other">%1$s: Stufe %2$d, nächste Übung in %3$d Tagen</item>
+    </plurals>
     <string name="practice_text_unavailable">Der Text dieses Verses ist gerade nicht auf deinem Gerät. Verbinde dich mit dem Internet und versuch es noch einmal.</string>
     <string name="practice_summary_title">Übung beendet</string>
     <plurals name="practice_summary_practiced">

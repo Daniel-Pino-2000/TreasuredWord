@@ -702,6 +702,18 @@
     <string name="practice_result_down">Bado kidogo wakati huu. Utarudi kesho, kiwango kimoja rahisi zaidi.</string>
     <string name="practice_result_extra_pass">Vizuri sana! Haya yalikuwa mazoezi ya ziada, kwa hiyo ratiba yake haibadiliki.</string>
     <string name="practice_result_extra_fail">Bado kidogo. Haya yalikuwa mazoezi ya ziada, kwa hiyo ratiba yake haibadiliki.</string>
+    <string name="action_learn_it">Jifunze</string>
+    <string name="memorize_learn_verse">Jifunze mstari huu</string>
+    <string name="practice_next_verse">Mstari unaofuata</string>
+    <string name="practice_keep_going">Uendelee na mstari huu?</string>
+    <string name="practice_result_first_day_top">Vizuri sana! Kiwango %1$d ndicho cha juu kabisa kwa mstari katika siku yake ya kwanza. Mazoezi yajayo kesho.</string>
+    <string name="practice_summary_verse_memorized">%1$s: umeukariri</string>
+    <string name="practice_summary_verse_today">%1$s: kiwango %2$d, bado wa kufanyia mazoezi leo</string>
+    <string name="practice_summary_verse_tomorrow">%1$s: kiwango %2$d, mazoezi yajayo kesho</string>
+    <plurals name="practice_summary_verse_days">
+        <item quantity="one">%1$s: kiwango %2$d, mazoezi yajayo baada ya siku %3$d</item>
+        <item quantity="other">%1$s: kiwango %2$d, mazoezi yajayo baada ya siku %3$d</item>
+    </plurals>
     <string name="practice_text_unavailable">Maandishi ya mstari huu hayapo kwenye kifaa chako sasa hivi. Unganisha intaneti, kisha ujaribu tena.</string>
     <string name="practice_summary_title">Mazoezi yamekamilika</string>
     <plurals name="practice_summary_practiced">

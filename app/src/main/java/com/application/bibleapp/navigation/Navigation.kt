@@ -269,10 +269,12 @@ fun Navigation(
         ) { backStackEntry ->
             val ids = backStackEntry.arguments?.getString("ids").orEmpty()
                 .split(',').mapNotNull { it.toLongOrNull() }
+            val gameArg = backStackEntry.arguments?.getString("game")
             MemorizePracticeView(
                 bibleViewModel = bibleViewModel,
                 ids = ids,
-                game = PracticeGame.fromStored(backStackEntry.arguments?.getString("game")),
+                game = PracticeGame.fromStored(gameArg),
+                learn = gameArg == Screen.MemorizePractice.LEARN,
                 // "Type it from memory" has a text field (#225, #228).
                 modifier = keyboardScreenModifier,
                 onOpenInBible = { verse ->

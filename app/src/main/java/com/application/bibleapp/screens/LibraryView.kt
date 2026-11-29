@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -367,7 +368,8 @@ fun LibraryView(
                                     shownInKjv = verse.versionId in missingVersions,
                                     bookName = { bookId -> bookName(verse.versionId, bookId) },
                                     // Practice that one passage (#363); its page has "Read in the Bible".
-                                    onClick = { onPractice(Screen.MemorizePractice.MIXED, listOf(verse.localId)) }
+                                    onClick = { onPractice(Screen.MemorizePractice.MIXED, listOf(verse.localId)) },
+                                    onLearn = { onPractice(Screen.MemorizePractice.LEARN, listOf(verse.localId)) }
                                 )
                             }
                         }
@@ -784,7 +786,8 @@ private fun MemoryVerseCard(
     verseText: String,
     shownInKjv: Boolean,
     bookName: (Int) -> String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLearn: () -> Unit
 ) {
     Surface(
         modifier = Modifier
@@ -824,6 +827,8 @@ private fun MemoryVerseCard(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.End
                 )
+                // All six games in a row, for one sitting (#442).
+                TextButton(onClick = onLearn) { Text(stringResource(R.string.memorize_learn_verse)) }
             }
         }
     }

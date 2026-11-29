@@ -45,7 +45,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewResponder
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewResponder
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -134,7 +137,10 @@ import com.application.bibleapp.data.model.REFERENCE_DECOYS
 import com.application.bibleapp.data.model.REVIEW_INTERVAL_DAYS
 import com.application.bibleapp.data.model.ReferenceQuestion
 import com.application.bibleapp.data.model.LicensedBibles
+import com.application.bibleapp.data.model.FIRST_DAY_MAX_LEVEL
 import com.application.bibleapp.data.model.buildPracticePages
+import com.application.bibleapp.data.model.daysUntilReview
+import com.application.bibleapp.data.model.startsFirstDay
 import com.application.bibleapp.data.model.movesOnAfterPass
 import com.application.bibleapp.data.model.nextGameAfterPass
 import com.application.bibleapp.data.model.passage
@@ -178,13 +184,18 @@ import kotlinx.coroutines.launch
  * The pages and their results are kept in saved state, so turning the phone or coming back to
  * the app keeps the feed as it was, even though a passage's level (and so Mixed's game for it)
  * changes as it's played.
+ *
+ * [learn] is "Learn this verse" (#442): each passage starts at the first game, to play all six in
+ * a row; on a passage's first day ([startsFirstDay]) each pass raises it, up to level 3.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MemorizePracticeView(
     bibleViewModel: BibleViewModel,
     ids: List<Long>,
     game: PracticeGame?,
     modifier: Modifier = Modifier,
+    learn: Boolean = false,
     onOpenInBible: (MemoryVerse) -> Unit,
     onDone: () -> Unit
 ) {
@@ -206,6 +217,9 @@ fun MemorizePracticeView(
     var retryCodes by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // Passages left out because their text isn't on the device (a licensed chapter not read yet, offline).
     var textMissing by rememberSaveable { mutableStateOf(false) }
+    // Passages on their first day when the practice began (#442), kept through "Practice again"
+    // (it's only one day either way: applyPracticeResult checks the day).
+    var firstDayIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val pages = remember(pageCodes) { pageCodes?.map(::decodePage) }
     val outcomes = remember(outcomeCodes) { outcomeCodes.associate(::decodeOutcome) }
     val retries = remember(retryCodes) { retryCodes.groupingBy { it }.eachCount() }
@@ -218,7 +232,9 @@ fun MemorizePracticeView(
         val chosen = listed.filter { textOf(it).isNotBlank() }
         textMissing = chosen.size < listed.size
         val random = Random(seed + round)
-        pageCodes = buildPracticePages(chosen, PracticeChoice(game), random) { verse ->
+        val now = System.currentTimeMillis()
+        firstDayIds = (firstDayIds + chosen.filter { startsFirstDay(it, now) }.map { it.localId }).distinct()
+        pageCodes = buildPracticePages(chosen, PracticeChoice(game), random, learn) { verse ->
             referenceDecoys(
                 verse.passage, verses.map { it.passage }, chapterVerseCount(verse, textByKey), random
             ) { passageText(verse.versionId, it, textByKey).isNotBlank() }.size == com.application.bibleapp.data.model.REFERENCE_DECOYS
@@ -243,7 +259,7 @@ fun MemorizePracticeView(
                     modifier = Modifier.fillMaxSize(),
                     key = { "$round-$it" }
                 ) { index ->
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().bringIntoViewResponder(KeepPageInPlace)) {
                         when (val page = currentPages[index]) {
                             PracticePage.Summary -> {
                                 // Bonus rounds don't count; a passage played in several games counts once.
@@ -259,9 +275,15 @@ fun MemorizePracticeView(
                                         review?.onPracticePassed()
                                     }
                                 }
+                                val playedVerses = played.keys.mapNotNull { (currentPages[it.page] as? PracticePage.Game)?.verseLocalId }
+                                    .distinct().mapNotNull { id -> verses.firstOrNull { it.localId == id } }
                                 PracticeSummary(
                                     practiced = played.keys.map { it.page }.distinct().size,
-                                    outcomes = played.values.toList(),
+                                    // By passage: a first day can move one up several times (#442), and it counts once.
+                                    outcomes = played.entries.groupBy({ it.key.page }, { it.value }).values.toList(),
+                                    verses = playedVerses.map { v ->
+                                        verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } to v
+                                    },
                                     streakDays = streakDays,
                                     onDone = onDone,
                                     onAgain = {
@@ -310,7 +332,9 @@ fun MemorizePracticeView(
                                     onFinished = { g, passed ->
                                         val key = PlayKey(index, g, roundOf(g))
                                         if (outcomes[key] == null) {
-                                            val outcome = bibleViewModel.recordMemoryPractice(verse.localId, g, passed)
+                                            val outcome = bibleViewModel.recordMemoryPractice(
+                                                verse.localId, g, passed, firstDay = verse.localId in firstDayIds
+                                            )
                                             if (outcome != null) {
                                                 outcomeCodes = outcomeCodes + encodeOutcome(key, outcome)
                                             }
@@ -328,6 +352,18 @@ fun MemorizePracticeView(
     }
 }
 
+/**
+ * Keeps a result's "bring into view" inside its own page (#442): a result taller than a landscape
+ * game's column, as one asking "Keep going with this verse?" can be, otherwise had the feed scroll
+ * on to the next page to show the rest of it. The page's own column still scrolls to it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private val KeepPageInPlace = object : BringIntoViewResponder {
+    // The page's top corner, which is always in view while the page is.
+    override fun calculateRectForParent(localRect: Rect): Rect = Rect.Zero
+    override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+}
+
 /** How long the practice summary is on screen before Play's rating card may open over it (#426). */
 private const val REVIEW_AFTER_SUMMARY_MS = 1_500L
 
@@ -339,7 +375,9 @@ private data class PageOutcome(
     val levelAfter: Int,
     val newlyMemorized: Boolean,
     val memorizedAfter: Boolean,
-    val bonus: Boolean
+    val bonus: Boolean,
+    val reviewInDays: Int?,
+    val firstDayCapped: Boolean
 ) {
     val movedUp: Boolean get() = counted && passed && (levelAfter > levelBefore || newlyMemorized)
 }
@@ -368,14 +406,16 @@ private data class PlayKey(val page: Int, val game: PracticeGame, val round: Int
 
 private fun encodeOutcome(key: PlayKey, outcome: PracticeOutcome): String = listOf(
     key.page, key.game.name, key.round, outcome.passed, outcome.counted, outcome.levelBefore, outcome.levelAfter,
-    outcome.newlyMemorized, outcome.progress?.status == MemoryStatus.MEMORIZED.name, key.game == PracticeGame.WHICH_REFERENCE
+    outcome.newlyMemorized, outcome.progress?.status == MemoryStatus.MEMORIZED.name, key.game == PracticeGame.WHICH_REFERENCE,
+    outcome.reviewInDays ?: -1, outcome.firstDayCapped
 ).joinToString(":")
 
 private fun decodeOutcome(code: String): Pair<PlayKey, PageOutcome> {
     val p = code.split(':')
     return PlayKey(p[0].toInt(), PracticeGame.valueOf(p[1]), p[2].toInt()) to PageOutcome(
         passed = p[3].toBoolean(), counted = p[4].toBoolean(), levelBefore = p[5].toInt(), levelAfter = p[6].toInt(),
-        newlyMemorized = p[7].toBoolean(), memorizedAfter = p[8].toBoolean(), bonus = p[9].toBoolean()
+        newlyMemorized = p[7].toBoolean(), memorizedAfter = p[8].toBoolean(), bonus = p[9].toBoolean(),
+        reviewInDays = p.getOrNull(10)?.toIntOrNull()?.takeIf { it >= 0 }, firstDayCapped = p.getOrNull(11).toBoolean()
     )
 }
 
@@ -470,10 +510,12 @@ private fun PracticePassagePage(
         val passed = justPassed ?: return@LaunchedEffect
         // Android's recommended time for a screen with buttons: longer when the user has set
         // "Time to take action", and never while TalkBack is on (Long.MAX_VALUE), which needs
-        // the time to read the result out.
+        // the time to read the result out. Longer when it asks "Keep going with this verse?"
+        // (#442), to leave time to answer.
+        val baseWait = if (nextGameAfterPass(passed, mixed) != null) KEEP_GOING_DELAY_MS else MOVE_ON_DELAY_MS
         val wait = accessibility?.calculateRecommendedTimeoutMillis(
-            MOVE_ON_DELAY_MS, containsIcons = true, containsText = true, containsControls = true
-        ) ?: MOVE_ON_DELAY_MS
+            baseWait, containsIcons = true, containsText = true, containsControls = true
+        ) ?: baseWait
         if (wait == Long.MAX_VALUE) {
             justPassed = null
             return@LaunchedEffect
@@ -549,6 +591,7 @@ private fun PracticePassagePage(
                     PracticeGamePage(
                         verse = verse,
                         game = game,
+                        keepGoing = outcome?.passed == true && nextGameAfterPass(game, mixed) != null,
                         text = text,
                         reference = reference,
                         languageCode = languageCode,
@@ -574,6 +617,8 @@ private fun PracticePassagePage(
                                 TextButton(onClick = onNextVerse) { Text(stringResource(R.string.practice_next)) }
                                 Button(onClick = { onTryAgain(game) }) { Text(stringResource(R.string.practice_try_again)) }
                             } else if (outcome?.passed == true && nextGame != null) {
+                                // "Keep going with this verse?" (#442), asked above these by the result.
+                                TextButton(onClick = { justPassed = null; onNextVerse() }) { Text(stringResource(R.string.practice_next_verse)) }
                                 // The arrow points the way the next game comes from: the next tab along.
                                 Button(onClick = { justPassed = null; goToGame(nextGame) }) {
                                     Text(stringResource(R.string.practice_next_game))
@@ -650,6 +695,9 @@ private const val RESULT_SCROLL_DELAY_MS = 150L
 /** How long a passed game's result shows before moving on (#416), before accessibility settings. */
 private const val MOVE_ON_DELAY_MS = 1600L
 
+/** The same, when the result asks "Keep going with this verse?" first (#442). */
+private const val KEEP_GOING_DELAY_MS = 4000L
+
 /**
  * The passage's games as tabs (#416), the pattern for pages that swipe sideways: the open one
  * underlined, a check on the ones passed. Scrollable, since some names are long in translation.
@@ -702,6 +750,7 @@ private fun GameTabs(
 private fun PracticeGamePage(
     verse: MemoryVerse,
     game: PracticeGame,
+    keepGoing: Boolean,
     text: String,
     reference: String,
     languageCode: String?,
@@ -726,7 +775,7 @@ private fun PracticeGamePage(
     val pageHeader: @Composable ColumnScope.() -> Unit = header ?: {}
     val result: @Composable ColumnScope.() -> Unit = {
         if (outcome != null) {
-            PracticeResult(outcome, moveOnProgress, resultActions)
+            PracticeResult(outcome, moveOnProgress, keepGoing, resultActions)
         }
         if (swipeHint != null) {
             Text(
@@ -1570,11 +1619,12 @@ private fun WhichReference(
 
 /**
  * What the game did, with a check that pops in on a pass, and [actions] (Next, Try again).
- * [moveOnProgress] fills a bar while the page is about to move on by itself (#416).
+ * [moveOnProgress] fills a bar while the page is about to move on by itself (#416). [keepGoing]
+ * asks "Keep going with this verse?" above the actions (#442): Next verse or Next game.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, actions: @Composable RowScope.() -> Unit) {
+private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, keepGoing: Boolean, actions: @Composable RowScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = when {
         outcome.passed -> colors.primaryContainer to colors.onPrimaryContainer
@@ -1583,19 +1633,22 @@ private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, actions
     }
     val message = when {
         outcome.bonus -> stringResource(if (outcome.passed) R.string.practice_right else R.string.practice_answer_marked)
+        outcome.firstDayCapped -> stringResource(R.string.practice_result_first_day_top, FIRST_DAY_MAX_LEVEL)
         !outcome.counted -> stringResource(if (outcome.passed) R.string.practice_result_extra_pass else R.string.practice_result_extra_fail)
         !outcome.passed -> stringResource(R.string.practice_result_down)
         outcome.newlyMemorized -> stringResource(R.string.practice_result_memorized)
         outcome.memorizedAfter -> stringResource(R.string.practice_result_still_memorized)
         outcome.levelBefore == MAX_MEMORY_LEVEL -> stringResource(R.string.practice_result_one_more)
         else -> {
-            val days = REVIEW_INTERVAL_DAYS[outcome.levelBefore]
+            val days = outcome.reviewInDays ?: REVIEW_INTERVAL_DAYS[outcome.levelBefore]
             pluralStringResource(R.plurals.practice_result_level, days, outcome.levelAfter, MAX_MEMORY_LEVEL, days)
         }
     }
     val movingOn = stringResource(R.string.practice_moving_on)
     var popped by rememberSaveable { mutableStateOf(false) }
     val inView = remember { BringIntoViewRequester() }
+    val actionsInView = remember { BringIntoViewRequester() }
+    val compact = isCompactHeight()
     val keyboardUp by rememberUpdatedState(WindowInsets.isImeVisible)
     LaunchedEffect(Unit) {
         if (popped) return@LaunchedEffect
@@ -1606,6 +1659,8 @@ private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, actions
         snapshotFlow { keyboardUp }.first { !it }
         delay(RESULT_SCROLL_DELAY_MS)
         inView.bringIntoView()
+        // Then its buttons, in case the result is taller than a landscape game's column.
+        actionsInView.bringIntoView()
     }
     Surface(
         color = container,
@@ -1641,12 +1696,20 @@ private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, actions
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = movingOn }
                 )
             }
-            Row(
-                modifier = Modifier.align(Alignment.End),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions
-            )
+            // Not on a landscape phone, which has no height for it: the buttons say the same.
+            if (keepGoing && !compact) {
+                Text(
+                    text = stringResource(R.string.practice_keep_going),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.align(Alignment.End)
+                )
+            }
+            // A row while the buttons fit, wrapping in a long translation.
+            FlowRow(
+                modifier = Modifier.align(Alignment.End).bringIntoViewRequester(actionsInView),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) { actions() }
         }
     }
 }
@@ -1654,7 +1717,8 @@ private fun PracticeResult(outcome: PageOutcome, moveOnProgress: Float?, actions
 @Composable
 private fun PracticeSummary(
     practiced: Int,
-    outcomes: List<PageOutcome>,
+    outcomes: List<List<PageOutcome>>,
+    verses: List<Pair<String, MemoryVerse>>,
     streakDays: Int,
     onDone: () -> Unit,
     onAgain: () -> Unit
@@ -1670,8 +1734,8 @@ private fun PracticeSummary(
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() }
         )
-        val movedUp = outcomes.count { it.movedUp }
-        val memorized = outcomes.count { it.newlyMemorized }
+        val movedUp = outcomes.count { page -> page.any { it.movedUp } }
+        val memorized = outcomes.count { page -> page.any { it.newlyMemorized } }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(pluralStringResource(R.plurals.practice_summary_practiced, practiced, practiced), style = MaterialTheme.typography.titleMedium)
             Text(pluralStringResource(R.plurals.practice_summary_moved_up, movedUp, movedUp), style = MaterialTheme.typography.bodyLarge)
@@ -1683,11 +1747,36 @@ private fun PracticeSummary(
                 )
             }
         }
+        // What happened to each passage (#442), as it stands now: its level and next practice.
+        if (verses.isNotEmpty()) {
+            val now = remember { System.currentTimeMillis() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                verses.forEach { (reference, verse) ->
+                    Text(
+                        text = summaryLine(reference, verse, now),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
         if (streakDays > 0) StreakLabel(streakDays)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             OutlinedButton(onClick = onAgain) { Text(stringResource(R.string.practice_again)) }
             Button(onClick = onDone) { Text(stringResource(R.string.practice_done)) }
         }
+    }
+}
+
+/** "Psalm 23:1: level 3, next practice tomorrow", on the summary (#442). */
+@Composable
+private fun summaryLine(reference: String, verse: MemoryVerse, nowMillis: Long): String {
+    if (verse.status == MemoryStatus.MEMORIZED) return stringResource(R.string.practice_summary_verse_memorized, reference)
+    return when (val days = daysUntilReview(verse, nowMillis) ?: 0) {
+        0 -> stringResource(R.string.practice_summary_verse_today, reference, verse.level)
+        1 -> stringResource(R.string.practice_summary_verse_tomorrow, reference, verse.level)
+        else -> pluralStringResource(R.plurals.practice_summary_verse_days, days, reference, verse.level, days)
     }
 }
 

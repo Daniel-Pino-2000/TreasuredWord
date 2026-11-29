@@ -67,6 +67,10 @@ val REVIEW_INTERVAL_DAYS = listOf(1, 2, 4, 7, 14, 30)
 /** A failed review comes back the next day. */
 const val RETRY_INTERVAL_DAYS = 1
 
+/** The highest level a verse reaches on its first day (#442), and when its first review is then. */
+const val FIRST_DAY_MAX_LEVEL = 3
+const val FIRST_REVIEW_DAYS = 1
+
 /** Passes of "Type it from memory" at the top level, on different days, that make a passage Memorized. */
 const val PASSES_TO_MEMORIZE = 2
 
@@ -88,7 +92,11 @@ data class PracticeOutcome(
     val levelBefore: Int,
     val levelAfter: Int,
     val newlyMemorized: Boolean,
-    val progress: MemoryProgressDto?
+    val progress: MemoryProgressDto?,
+    /** Days until the next review when the result [counted]: 1 after a fail or a first-day climb. */
+    val reviewInDays: Int? = null,
+    /** A pass on a verse's first day that's already at [FIRST_DAY_MAX_LEVEL] (#442): extra practice, said as such. */
+    val firstDayCapped: Boolean = false
 ) {
     val movedUp: Boolean get() = counted && passed && (levelAfter > levelBefore || newlyMemorized)
 }
@@ -103,21 +111,45 @@ data class PracticeOutcome(
  * - Memorized: "Type it from memory" passed at the top level on [PASSES_TO_MEMORIZE] different
  *   days. [MemoryVerse.correctStreak] counts those passes: it starts again at 0 whenever the level
  *   changes, so it's the passes at the current level.
+ * - First day (#442): when [firstDay] (the verse was [startsFirstDay] when the practice began),
+ *   each game passed that's at least as hard as its level raises it one more, up to
+ *   [FIRST_DAY_MAX_LEVEL], even though it's no longer due; its first review is then tomorrow.
+ *   A lot of practice at first helps learn a verse, and spacing the reviews out makes it stay,
+ *   so the climb stops well short of Memorized, which still needs the typing passes above.
  */
 fun applyPracticeResult(
     verse: MemoryVerse,
     game: PracticeGame,
     passed: Boolean,
     nowMillis: Long,
-    timeZone: TimeZone = TimeZone.getDefault()
+    timeZone: TimeZone = TimeZone.getDefault(),
+    firstDay: Boolean = false
 ): PracticeOutcome {
     val levelGame = gameForProgress(verse)
     val level = verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
     val counts = game != PracticeGame.WHICH_REFERENCE && isDueToday(verse, nowMillis, timeZone) &&
         (game == levelGame || (passed && game.level > levelGame.level))
-    if (!counts) return PracticeOutcome(passed, counted = false, level, level, newlyMemorized = false, progress = null)
-
     val now = formatIsoTimestamp(nowMillis)
+    if (!counts) {
+        // Only on the day it started: a practice left open past midnight plays by the usual rules.
+        val climbs = firstDay && passed && verse.status != MemoryStatus.MEMORIZED && game.level >= level &&
+            verse.lastPracticedAt?.let(::parseIsoTimestamp)
+                ?.let { startOfDay(it, 0, timeZone) == startOfDay(nowMillis, 0, timeZone) } == true
+        if (!climbs || level >= FIRST_DAY_MAX_LEVEL) {
+            return PracticeOutcome(passed, counted = false, level, level, newlyMemorized = false, progress = null, firstDayCapped = climbs)
+        }
+        val progress = MemoryProgressDto(
+            status = MemoryStatus.LEARNING.name,
+            level = level + 1,
+            nextReviewAt = formatIsoTimestamp(startOfDay(nowMillis, FIRST_REVIEW_DAYS, timeZone)),
+            lastPracticedAt = now,
+            correctStreak = 0,
+            memorizedAt = null,
+            progressAt = now
+        )
+        return PracticeOutcome(passed, counted = true, level, level + 1, newlyMemorized = false, progress, reviewInDays = FIRST_REVIEW_DAYS)
+    }
+
     val wasMemorized = verse.status == MemoryStatus.MEMORIZED
     val progress = if (passed) {
         val newLevel = (level + 1).coerceAtMost(MAX_MEMORY_LEVEL)
@@ -159,8 +191,24 @@ fun applyPracticeResult(
         levelBefore = level,
         levelAfter = progress.level,
         newlyMemorized = !wasMemorized && progress.status == MemoryStatus.MEMORIZED.name,
-        progress = progress
+        progress = progress,
+        reviewInDays = if (passed) REVIEW_INTERVAL_DAYS[level] else RETRY_INTERVAL_DAYS
     )
+}
+
+/**
+ * Whether a practice starting now is [verse]'s first day (#442): it's due and still at level 0,
+ * new or back at the start. Decided when the practice begins, since its first game moves it up.
+ */
+fun startsFirstDay(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean =
+    verse.status != MemoryStatus.MEMORIZED && verse.level == 0 && isDueToday(verse, nowMillis, timeZone)
+
+/** Days from today until [verse]'s next review (0 when it's due), or null if it has none. */
+fun daysUntilReview(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Int? {
+    val next = verse.nextReviewAt?.let(::parseIsoTimestamp) ?: return null
+    val days = (startOfDay(next, 0, timeZone) - startOfDay(nowMillis, 0, timeZone)) / (24 * 60 * 60 * 1000.0)
+    // Rounded: a day with a clock change is an hour shorter or longer.
+    return Math.round(days).toInt().coerceAtLeast(0)
 }
 
 /** [verse] with [progress] applied, as the database now has it. */
@@ -195,16 +243,21 @@ sealed interface PracticePage {
  * The feed for [verses] (already in the order to practice them). Mixed gives each passage its
  * level's game and adds one "Which reference?" bonus round at the end, on a passage already past
  * the first level when there is one, if [canAskReference] says there are enough choices for it.
+ * [learn] is "Learn this verse" (#442): every passage starts at the first game, to play all six
+ * in a row, with no bonus round.
  */
 fun buildPracticePages(
     verses: List<MemoryVerse>,
     choice: PracticeChoice,
     random: Random,
+    learn: Boolean = false,
     canAskReference: (MemoryVerse) -> Boolean
 ): List<PracticePage> {
     val pages = mutableListOf<PracticePage>()
-    verses.forEach { verse -> pages += PracticePage.Game(verse.localId, choice.game ?: gameForProgress(verse)) }
-    if (choice.game == null && verses.size >= 2) {
+    verses.forEach { verse ->
+        pages += PracticePage.Game(verse.localId, if (learn) PRACTICE_LADDER.first() else choice.game ?: gameForProgress(verse))
+    }
+    if (choice.game == null && !learn && verses.size >= 2) {
         val candidates = verses.filter(canAskReference)
         val bonus = candidates.filter { it.level > 0 || it.status == MemoryStatus.MEMORIZED }.ifEmpty { candidates }
         if (bonus.isNotEmpty()) {
