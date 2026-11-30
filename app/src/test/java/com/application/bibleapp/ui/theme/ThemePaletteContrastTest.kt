@@ -133,7 +133,7 @@ class ThemePaletteContrastTest {
         pairs += Pair("progress bar against its track", c.primary, c.outlineVariant, NON_TEXT)
         // Saved highlights are stored at 35% alpha (toHighlightArgb) and drawn over the page in
         // the reader and over cards in Home and Library, weaker in dark mode (highlightFill,
-        // #246). Verse numbers on them use onSurface; red letters on them use
+        // #246). Verse numbers on them use onSurface, and so does the large chapter number (#439); red letters on them use
         // wordsOfJesusOnHighlight, and on a selected verse wordsOfJesusOnSelection.
         val redOnHighlight = wordsOfJesusOnHighlight(c, isDark)
         val redOnSelection = wordsOfJesusOnSelection(c, isDark)

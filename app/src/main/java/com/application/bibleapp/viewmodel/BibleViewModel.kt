@@ -55,6 +55,7 @@ import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
 import com.application.bibleapp.widget.WidgetColors
 import com.application.bibleapp.widget.pickMemorizeVerse
+import com.application.bibleapp.ui.theme.ReadingSettings
 import com.application.bibleapp.ui.theme.VerseTextScale
 import com.application.bibleapp.utils.buildVerseShareText
 import com.application.bibleapp.utils.formatFullVerseRefs
@@ -172,6 +173,13 @@ fun versionLabelFor(
     return catalog.firstOrNull { it.id == versionId }?.displayName
         ?: downloaded[versionId]?.name?.takeIf { it.isNotBlank() }
         ?: versionId.uppercase()
+}
+
+/** [versionId]'s language as the catalog gives it (ISO 639-3, like "spa"); null while the catalog
+ *  isn't loaded, when the reader uses the app's language instead. */
+fun versionLanguageFor(versionId: String, catalog: List<BibleTranslation>): String? = when (versionId) {
+    DEFAULT_VERSION.id -> "eng"
+    else -> LicensedBibles.languageCode(versionId) ?: catalog.firstOrNull { it.id == versionId }?.languageCode
 }
 
 /**
@@ -489,6 +497,13 @@ class BibleViewModel(
             versionLabelFor(selected.id, versions, downloaded)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, "KJV")
 
+    /** The selected version's language, so its text hyphenates as that language and not the app's
+     *  (#439) — see [versionLanguageFor]. */
+    val currentVersionLanguage: StateFlow<String?> =
+        combine(_selectedVersion, _availableVersions) { selected, versions ->
+            versionLanguageFor(selected.id, versions)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), versionLanguageFor(DEFAULT_VERSION.id, emptyList()))
+
     /** Each missing library translation (#78) by id, with its name for the "Download" offer — the
      *  full name, which reads better in a sentence than an abbreviation, else the short label.
      *  Declared after the flows it reads, like [currentVersionLabel]. */
@@ -541,8 +556,11 @@ class BibleViewModel(
     private val _widgetColors = MutableStateFlow(repository.loadWidgetColors())
     val widgetColors: StateFlow<WidgetColors> = _widgetColors.asStateFlow()
 
-    private val _verseTextScale = MutableStateFlow(repository.loadVerseTextScale())
-    val verseTextScale: StateFlow<VerseTextScale> = _verseTextScale.asStateFlow()
+    private val _readingSettings = MutableStateFlow(repository.loadReadingSettings())
+    /** The reader's "Aa" settings (#439): text size, alignment, line spacing and layout. */
+    val readingSettings: StateFlow<ReadingSettings> = _readingSettings.asStateFlow()
+    val verseTextScale: StateFlow<VerseTextScale> =
+        _readingSettings.map { it.textScale }.stateIn(viewModelScope, SharingStarted.Eagerly, _readingSettings.value.textScale)
 
     /**
      * The Settings text-size preview's verse, in the selected version, so it shows the language
@@ -1719,9 +1737,12 @@ class BibleViewModel(
         repository.saveWidgetColors(colors)
     }
 
-    fun setVerseTextScale(scale: VerseTextScale) {
-        _verseTextScale.value = scale
-        repository.saveVerseTextScale(scale)
+    fun setVerseTextScale(scale: VerseTextScale) = setReadingSettings(_readingSettings.value.copy(textScale = scale))
+
+    /** Applied at once, so the reader behind the "Aa" sheet shows each choice as it's made (#439). */
+    fun setReadingSettings(settings: ReadingSettings) {
+        _readingSettings.value = settings
+        repository.saveReadingSettings(settings)
     }
 
     /** Persisting the flag also (de)schedules the reminder worker — see

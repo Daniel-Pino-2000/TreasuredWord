@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
@@ -39,12 +38,12 @@ import com.application.bibleapp.components.GroupedChoiceRow
 import com.application.bibleapp.components.GroupedDivider
 import com.application.bibleapp.components.GroupedRow
 import com.application.bibleapp.components.GroupedSection
-import com.application.bibleapp.ui.theme.ReadingStyle
+import com.application.bibleapp.components.ReadingSettingsPreview
+import com.application.bibleapp.components.ReadingSettingsRows
+import com.application.bibleapp.components.ResetReadingSettingsButton
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
-import com.application.bibleapp.ui.theme.VerseTextScale
-import com.application.bibleapp.ui.theme.scaledBy
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.widget.WidgetColors
 
@@ -53,7 +52,7 @@ internal fun AppearanceSettings(bibleViewModel: BibleViewModel) {
     val themeMode by bibleViewModel.themeMode.collectAsState()
     val themePalette by bibleViewModel.themePalette.collectAsState()
     val widgetColors by bibleViewModel.widgetColors.collectAsState()
-    val verseTextScale by bibleViewModel.verseTextScale.collectAsState()
+    val readingSettings by bibleViewModel.readingSettings.collectAsState()
     val textSizeSample by bibleViewModel.textSizeSample.collectAsState()
 
     GroupedSection(title = stringResource(R.string.settings_section_appearance)) {
@@ -67,10 +66,10 @@ internal fun AppearanceSettings(bibleViewModel: BibleViewModel) {
         )
         GroupedDivider()
         PaletteChoiceRow(selected = themePalette, onSelect = { bibleViewModel.setThemePalette(it) })
-        GroupedDivider()
         // The home screen widget's colors (#333). Only Android 12+ has wallpaper colors to
         // choose; below that the widget always follows the app, so there's nothing to pick.
         if (WidgetColors.isWallpaperAvailable()) {
+            GroupedDivider()
             GroupedChoiceRow(
                 title = stringResource(R.string.settings_widget_colors),
                 icon = Icons.Outlined.Widgets,
@@ -79,24 +78,23 @@ internal fun AppearanceSettings(bibleViewModel: BibleViewModel) {
                 optionLabel = { stringResource(it.labelRes) },
                 onSelect = { bibleViewModel.setWidgetColors(it) }
             )
-            GroupedDivider()
         }
-        GroupedChoiceRow(
-            title = stringResource(R.string.settings_verse_text_size),
-            icon = Icons.Outlined.FormatSize,
-            options = VerseTextScale.entries,
-            selected = verseTextScale,
-            optionLabel = { stringResource(it.labelRes) },
-            onSelect = { bibleViewModel.setVerseTextScale(it) }
+    }
+    // The reader's "Aa" settings (#439), here too for people who look in Settings.
+    GroupedSection(title = stringResource(R.string.settings_section_reading)) {
+        ReadingSettingsRows(readingSettings) { bibleViewModel.setReadingSettings(it) }
+        // Below the rows, not above them — a preview that grows above would push the bar you
+        // just tapped out from under your finger. Scripture from the selected version, not a
+        // string resource; the English line only covers a version with neither verse.
+        ReadingSettingsPreview(
+            sample = "1 ${textSizeSample ?: "In the beginning God created the heavens and the earth."}",
+            settings = readingSettings,
+            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xs)
         )
-        // Below the size bar, not above it — a preview that grows above would push the bar
-        // you just tapped out from under your finger. Scripture from the selected version,
-        // not a string resource; the English line only covers a version with neither verse.
-        Text(
-            text = "1 ${textSizeSample ?: "In the beginning God created the heavens and the earth."}",
-            style = ReadingStyle.VerseText.scaledBy(verseTextScale.multiplier),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)
+        ResetReadingSettingsButton(
+            settings = readingSettings,
+            onChange = { bibleViewModel.setReadingSettings(it) },
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = Spacing.xs)
         )
     }
 }

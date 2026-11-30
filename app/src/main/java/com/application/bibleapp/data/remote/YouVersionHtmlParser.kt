@@ -1,6 +1,7 @@
 package com.application.bibleapp.data.remote
 
 import com.application.bibleapp.data.model.Footnote
+import com.application.bibleapp.data.model.ParagraphMark
 import com.application.bibleapp.data.model.StoredHeading
 import com.application.bibleapp.data.model.StoredVerseContent
 import com.application.bibleapp.data.model.VerseRun
@@ -11,8 +12,9 @@ import com.application.bibleapp.data.model.VerseRun
  *
  * The markup is USFM turned into classes (checked 2026-11-21 on LBLA, NBLA, NASB 2020 and AMP):
  * `div.p` paragraphs, `div.q`/`q2` poetry lines, `div.s|ms|qa` + `yv-h` headings, `div.d` a
- * psalm's Hebrew title, `span.yv-v[v=N]` where verse N starts (`span.yv-vlbl` is its printed
- * number), `span.wj` words of Jesus, `span.sc` small caps (LORD), and `span.yv-n` a footnote
+ * psalm's Hebrew title, `div.m|pi|li|qr|qc` paragraphs drawn their own way (#439, see
+ * [ParagraphMark]; `div.nb` continues the paragraph before it), `span.yv-v[v=N]` where verse N
+ * starts (`span.yv-vlbl` is its printed number), `span.wj` words of Jesus, `span.sc` small caps (LORD), and `span.yv-n` a footnote
  * whose `span.ft` is its text (`span.fr` repeats the reference). A verse runs on across divs
  * until the next verse marker. The text must be shown unaltered (every license), so this only
  * drops the markup, the printed verse numbers and footnote references.
@@ -27,6 +29,7 @@ object YouVersionHtmlParser {
     private val CLASS_ATTR = Regex("""class\s*=\s*"([^"]*)"""")
     private val VERSE_ATTR = Regex("""\bv\s*=\s*"(\d+)"""")
     private val POETRY_CLASS = Regex("""^q(\d)?$""")
+    private val MARK_CLASS = Regex("""^(m|pi|li|qr|qs|pr|qc|pc)(\d)?$""")
     private val WHITESPACE = Regex("""\s+""")
     private val CHAPTER_LABEL = Regex("""^\p{L}+ \d+$""")
     private const val PILCROW = '¶'
@@ -56,6 +59,8 @@ object YouVersionHtmlParser {
 
         private var pendingParagraph = false
         private var pendingPoemLevel: Int? = null
+        // The paragraph mark (#439) of the div that opened, for the line its first words start.
+        private var pendingMark: Pair<String, Int>? = null
         // True while still on the poetry line a run already started, so a run split off by a
         // footnote marker stays on that line instead of starting a new one.
         private var onPoemLine = false
@@ -87,11 +92,17 @@ object YouVersionHtmlParser {
                     pendingPoemLevel = classes.firstNotNullOf { POETRY_CLASS.matchEntire(it) }
                         .groupValues[1].toIntOrNull() ?: 1
                     onPoemLine = false
+                    pendingMark = null
+                }
+                // "No break": the paragraph before it goes on, as after a chapter break.
+                "nb" in classes -> runs.lastOrNull()?.takeIf { it.footnoteId == null && !it.text.endsWith(" ") }?.let {
+                    runs[runs.lastIndex] = it.copy(text = it.text + " ")
                 }
                 classes.isNotEmpty() -> {
                     pendingParagraph = true
                     pendingPoemLevel = null
                     onPoemLine = false
+                    pendingMark = classes.firstNotNullOfOrNull(::paragraphMarkOf)
                 }
             }
         }
@@ -146,11 +157,14 @@ object YouVersionHtmlParser {
                 poemLevel = poemLevel,
                 lineBreakBefore = pendingParagraph && runs.isNotEmpty(),
                 paragraphBreakBefore = pendingParagraph && runs.isEmpty(),
-                sameLine = poemLevel == null && onPoemLine
+                sameLine = poemLevel == null && onPoemLine,
+                mark = pendingMark?.first,
+                markLevel = pendingMark?.second ?: 1
             )
             if (poemLevel != null) onPoemLine = true
             pendingParagraph = false
             pendingPoemLevel = null
+            pendingMark = null
         }
 
         private fun startVerse(number: Int) {
@@ -211,11 +225,14 @@ object YouVersionHtmlParser {
                     footnoteId = noteId,
                     poemLevel = poemLevel,
                     paragraphBreakBefore = pendingParagraph && runs.isEmpty(),
-                    sameLine = poemLevel == null && onPoemLine
+                    sameLine = poemLevel == null && onPoemLine,
+                    mark = pendingMark?.first,
+                    markLevel = pendingMark?.second ?: 1
                 )
                 if (poemLevel != null) onPoemLine = true
                 pendingPoemLevel = null
                 pendingParagraph = false
+                pendingMark = null
             }
         }
 
@@ -224,6 +241,21 @@ object YouVersionHtmlParser {
             finishVerse()
             return Chapter(verses, footnotes)
         }
+    }
+
+    /** The [ParagraphMark] (and its level) a div's USFM class stands for; null for a plain
+     *  paragraph. `qs`/`pr` (a right-set "Selah", a right-aligned paragraph) draw like `qr`, and
+     *  `pc` (a centered paragraph) like `qc`. */
+    private fun paragraphMarkOf(cssClass: String): Pair<String, Int>? {
+        val match = MARK_CLASS.matchEntire(cssClass) ?: return null
+        val kind = when (match.groupValues[1]) {
+            "m" -> ParagraphMark.MARGIN
+            "pi" -> ParagraphMark.INDENTED
+            "li" -> ParagraphMark.LIST_ITEM
+            "qc", "pc" -> ParagraphMark.CENTER
+            else -> ParagraphMark.RIGHT
+        }
+        return kind to (match.groupValues[2].toIntOrNull() ?: 1)
     }
 
     private fun decodeEntities(text: String): String {

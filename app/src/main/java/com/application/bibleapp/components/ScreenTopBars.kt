@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,7 +40,8 @@ import androidx.compose.ui.semantics.contentDescription
  *  chapter controls ride in this bar instead of a separate strip at the bottom.
  *  [bookmark] drives the bookmark button — see [BookmarkButton].
  *  [onAboutBookClick] opens the "About this book" sheet; null hides the info icon, for a book
- *  with nothing to show. */
+ *  with nothing to show. [onReadingSettingsClick] opens the "Aa" reading settings sheet (#439); it
+ *  sits here until the reader's redesign (#440) settles its place. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BibleTopBar(
@@ -48,6 +50,7 @@ fun BibleTopBar(
     onVersionClick: () -> Unit,
     bookmark: BookmarkButtonState,
     onAboutBookClick: (() -> Unit)?,
+    onReadingSettingsClick: () -> Unit,
     chapterNav: (@Composable () -> Unit)? = null,
     onListenClick: (() -> Unit)? = null
 ) {
@@ -67,6 +70,9 @@ fun BibleTopBar(
                 }
             }
             BookmarkButton(bookmark)
+            IconButton(onClick = onReadingSettingsClick) {
+                Icon(Icons.Outlined.TextFields, contentDescription = stringResource(R.string.reading_settings_title))
+            }
             // Without the end margin the pill sits flush against the screen edge.
             // Read out as what it does, not just "KJV" (#304).
             val versionDescription = stringResource(R.string.reader_change_version, versionLabel)

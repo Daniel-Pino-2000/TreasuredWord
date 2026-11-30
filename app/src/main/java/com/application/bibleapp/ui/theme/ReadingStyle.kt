@@ -58,14 +58,21 @@ object ReadingStyle {
         fontSize = 12.sp
     )
 
-    /** Section heading preceding a passage (e.g. "The Sermon on the Mount"). Sized
-     *  clearly above [VerseText] (not just bolder) so it reads as a real break
-     *  between passages rather than an emphasized verse. */
+    /** Section heading preceding a passage (e.g. "The Sermon on the Mount"). In the sans font and
+     *  bold, as a printed Bible sets them (#439), so it reads as a label between passages rather
+     *  than an emphasized verse. */
     val SectionHeading = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp
+    )
+
+    /** The large chapter number at the start of a chapter's text (#439); sized by the reader. */
+    val ChapterNumber = TextStyle(
         fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 27.sp
+        fontWeight = FontWeight.Bold,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
     )
 
     /** Hebrew subtitle / psalm superscription. */
