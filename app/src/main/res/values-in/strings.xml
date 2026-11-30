@@ -118,6 +118,10 @@
 
     <string name="chapter_previous">Pasal sebelumnya</string>
     <string name="chapter_next">Pasal berikutnya</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">Pasal sebelumnya, %1$s</string>
+    <string name="chapter_go_next">Pasal berikutnya, %1$s</string>
+    <string name="chapter_choose">%1$s, pilih kitab dan pasal</string>
 
     <string name="message_copied">Disalin ke papan klip</string>
     <string name="message_highlight_removed">Sorotan dihapus</string>

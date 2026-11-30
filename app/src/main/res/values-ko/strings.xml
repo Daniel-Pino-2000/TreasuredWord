@@ -118,6 +118,10 @@
 
     <string name="chapter_previous">이전 장</string>
     <string name="chapter_next">다음 장</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">이전 장, %1$s</string>
+    <string name="chapter_go_next">다음 장, %1$s</string>
+    <string name="chapter_choose">%1$s, 책과 장 선택</string>
 
     <string name="message_copied">클립보드에 복사했어요</string>
     <string name="message_highlight_removed">하이라이트를 삭제했어요</string>

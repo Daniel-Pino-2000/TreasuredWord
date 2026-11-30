@@ -1,7 +1,6 @@
 package com.application.bibleapp.ui.theme
 
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -31,9 +30,9 @@ class ThemePaletteContrastTest {
         val pairs = mutableListOf<Pair>()
         // Where text sits: the page, cards and grouped panels (surface), bottom sheets
         // (surfaceContainerLow), tinted panels and the chapter buttons (surfaceVariant), and the
-        // tab bar and chapter row, which tint surface by their tonal elevation (MainBottomBar).
-        val tabBar = c.surfaceColorAtElevation(NavigationBarDefaults.Elevation)
-        val chapterRow = c.surfaceColorAtElevation(NavigationBarDefaults.Elevation + 2.dp)
+        // tab bar and chapter row, which share surfaceContainer (MainBottomBar, #440).
+        val tabBar = c.surfaceContainer
+        val chapterRow = c.surfaceContainer
         val textGrounds = listOf(
             "page" to c.background, "card" to c.surface, "sheet" to c.surfaceContainerLow,
             "tinted panel" to c.surfaceVariant, "tab bar" to tabBar, "chapter row" to chapterRow
@@ -56,7 +55,11 @@ class ThemePaletteContrastTest {
         }
         // Remove/Delete buttons in dialogs (removing a translation, discarding a note) are red.
         pairs += Pair("red text on dialog", c.error, c.surfaceContainerHigh, TEXT)
-        pairs += Pair("chapter arrow on its button", c.primary, c.surfaceVariant, NON_TEXT)
+        // The chapter row (#440): its number is primary on the row, its pills
+        // surfaceContainerHighest with a primary arrow and an onSurfaceVariant label.
+        pairs += Pair("chapter number in the chapter row", c.primary, chapterRow, TEXT)
+        pairs += Pair("chapter pill arrow", c.primary, c.surfaceContainerHighest, NON_TEXT)
+        pairs += Pair("chapter pill label", c.onSurfaceVariant, c.surfaceContainerHighest, TEXT)
         // The chapter audio player (#367) sits on the tab bar's tint: its speed label and skip
         // buttons are primary there, its title and credit already covered as tab-bar text above.
         pairs += Pair("audio player speed and skip buttons", c.primary, tabBar, TEXT)

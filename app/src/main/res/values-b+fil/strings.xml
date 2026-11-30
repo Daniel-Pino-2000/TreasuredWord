@@ -119,6 +119,10 @@
 
     <string name="chapter_previous">Nakaraang Kabanata</string>
     <string name="chapter_next">Susunod na Kabanata</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">Nakaraang kabanata, %1$s</string>
+    <string name="chapter_go_next">Susunod na kabanata, %1$s</string>
+    <string name="chapter_choose">%1$s, pumili ng aklat at kabanata</string>
 
     <string name="message_copied">Nakopya sa clipboard</string>
     <string name="message_highlight_removed">Inalis ang highlight</string>
