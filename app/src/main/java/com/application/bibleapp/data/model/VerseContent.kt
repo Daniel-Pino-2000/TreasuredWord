@@ -29,8 +29,29 @@ data class VerseRun(
     val paragraphBreakBefore: Boolean = false,
     /** Continues the poetry line the run before it started: a footnote marker split the line,
      *  but it stays one line (YouVersion text, #366). bible.helloao.org runs never set it. */
-    val sameLine: Boolean = false
+    val sameLine: Boolean = false,
+    /** How the paragraph or line this run starts is drawn, when the text marks it as something
+     *  other than a plain paragraph or poetry: one of [ParagraphMark]'s kinds, from the USFM class
+     *  on YouVersion's HTML (#439). Null for everything else, including every bible.helloao.org run
+     *  and content downloaded before #439 (it just draws as a plain paragraph). */
+    val mark: String? = null,
+    /** [mark]'s level, for the marks that nest (`pi2`, `li2`); 1 otherwise. */
+    val markLevel: Int = 1
 )
+
+/** The paragraph marks the reader draws differently from a plain paragraph (#439). */
+object ParagraphMark {
+    /** `m`: a paragraph that continues one interrupted by poetry, so no first-line indent. */
+    const val MARGIN = "m"
+    /** `pi`: an indented paragraph (a quoted letter, a speech set off from the narrative). */
+    const val INDENTED = "pi"
+    /** `li`: a list item, with a hanging indent. */
+    const val LIST_ITEM = "li"
+    /** `qr`: a line set to the right, like "Selah" or a closing doxology. */
+    const val RIGHT = "qr"
+    /** `qc`: a centered line, like an inscription. */
+    const val CENTER = "qc"
+}
 
 /** A heading or Hebrew subtitle that appears immediately before a verse. */
 @Serializable

@@ -47,6 +47,7 @@ import com.application.bibleapp.verseimage.DailyWallpaper
 import com.application.bibleapp.verseimage.DailyWallpaperSettings
 import com.application.bibleapp.verseimage.VerseImageFormat
 import com.application.bibleapp.verseimage.VerseImageOptions
+import com.application.bibleapp.ui.theme.ReadingSettings
 import com.application.bibleapp.ui.theme.VerseTextScale
 import com.application.bibleapp.utils.NetworkUtils
 import com.application.bibleapp.utils.isoTimestampNow
@@ -877,12 +878,19 @@ class BibleRepository(
         prefs.edit().putStringSet(KEY_COMPARE_VERSIONS, versionIds.toSet()).apply()
     }
 
-    fun saveVerseTextScale(scale: VerseTextScale) {
-        prefs.edit().putFloat(KEY_VERSE_TEXT_SCALE, scale.multiplier).apply()
-    }
-
     fun loadVerseTextScale(): VerseTextScale =
         VerseTextScale.fromMultiplier(prefs.getFloat(KEY_VERSE_TEXT_SCALE, VerseTextScale.DEFAULT.multiplier))
+
+    /** The reader's "Aa" settings (#439); the text size keeps its own key from before. */
+    fun loadReadingSettings(): ReadingSettings =
+        ReadingSettings.fromPrefs(loadVerseTextScale()) { key -> prefs.getString(key, null) }
+
+    fun saveReadingSettings(settings: ReadingSettings) {
+        prefs.edit().apply {
+            putFloat(KEY_VERSE_TEXT_SCALE, settings.textScale.multiplier)
+            settings.toPrefs().forEach { (key, value) -> putString(key, value) }
+        }.apply()
+    }
 
     /**
      * Persisted across process restarts so the app reopens on the last book/chapter/verse read,

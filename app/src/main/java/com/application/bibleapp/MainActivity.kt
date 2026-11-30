@@ -99,6 +99,7 @@ import com.application.bibleapp.components.LibraryTopBar
 import com.application.bibleapp.components.LoginTopBar
 import com.application.bibleapp.components.MainBottomBar
 import com.application.bibleapp.components.MainNavigationRail
+import com.application.bibleapp.components.ReadingSettingsSheet
 import com.application.bibleapp.components.RegisterTopBar
 import com.application.bibleapp.components.SearchTopBar
 import com.application.bibleapp.components.SettingsTopBar
@@ -454,6 +455,7 @@ class MainActivity : AppCompatActivity() {
 
                 // The reader's "About this book" sheet, from the top bar's info icon.
                 var aboutBookOpen by rememberSaveable { mutableStateOf(false) }
+                var readingSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
                 // Compact height = a phone in landscape. There the tabs move to a side rail and the
                 // chapter controls into the top bar, since a bottom bar plus chapter strip left only
@@ -566,6 +568,7 @@ class MainActivity : AppCompatActivity() {
                                         } else {
                                             null
                                         },
+                                        onReadingSettingsClick = { readingSettingsOpen = true },
                                         chapterNav = if (compactHeight) {
                                             {
                                                 BibleChapterNav(
@@ -794,6 +797,15 @@ class MainActivity : AppCompatActivity() {
                                     navController.navigate(Screen.VersionPicker.route)
                                 },
                                 onDismiss = bibleViewModel::closeCompare
+                            )
+                        }
+
+                        if (readingSettingsOpen && currentRoute == Screen.Bible.route) {
+                            val readingSettings by bibleViewModel.readingSettings.collectAsState()
+                            ReadingSettingsSheet(
+                                settings = readingSettings,
+                                onChange = bibleViewModel::setReadingSettings,
+                                onDismiss = { readingSettingsOpen = false }
                             )
                         }
 

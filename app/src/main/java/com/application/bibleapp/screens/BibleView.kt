@@ -33,6 +33,7 @@ import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.ui.theme.ReadingStyle
 import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.utils.localeForLanguageCode
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -53,7 +54,9 @@ fun BibleView(
     val currentChapter by bibleViewModel.currentChapter.collectAsState()
     val verses by bibleViewModel.verses.collectAsState()
     val selectedFootnote by bibleViewModel.selectedFootnote.collectAsState()
-    val verseTextScale by bibleViewModel.verseTextScale.collectAsState()
+    val readingSettings by bibleViewModel.readingSettings.collectAsState()
+    val versionLanguage by bibleViewModel.currentVersionLanguage.collectAsState()
+    val textLocale = remember(versionLanguage) { localeForLanguageCode(versionLanguage) }
     val highlightsInChapter by bibleViewModel.highlightsInChapter.collectAsState()
     val selectedVerses by bibleViewModel.selectedVerses.collectAsState()
     val highlightPopup by bibleViewModel.highlightPopup.collectAsState()
@@ -142,7 +145,10 @@ fun BibleView(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            textScale = verseTextScale.multiplier,
+            // From the verses themselves, so it never shows the next chapter's number on this one's text.
+            chapterNumber = verses.firstOrNull()?.chapter,
+            settings = readingSettings,
+            textLocale = textLocale,
             onFootnoteClick = { noteId -> bibleViewModel.selectFootnote(noteId) },
             highlightColorsByVerse = highlightColorsByVerse,
             selectedVerses = selectedVerses,

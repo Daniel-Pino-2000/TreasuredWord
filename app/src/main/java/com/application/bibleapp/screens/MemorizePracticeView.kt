@@ -149,6 +149,7 @@ import com.application.bibleapp.data.model.sortedFor
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.utils.localeForLanguageCode
 import com.application.bibleapp.utils.FADING_STEPS
 import com.application.bibleapp.utils.PracticeWord
 import com.application.bibleapp.utils.TypedMark
@@ -1161,16 +1162,7 @@ private class VerseSpeaker(context: Context, private val locale: Locale) {
 }
 
 /** A catalog language code (ISO 639-3, like "spa") as a Locale for text-to-speech. */
-internal fun ttsLocaleFor(languageCode: String?): Locale? {
-    val code = languageCode?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() } ?: return null
-    val language = when (code) {
-        "cmn", "zho", "chi" -> "zh"
-        "tgl", "fil" -> "fil"
-        else -> if (code.length == 2) code
-        else Locale.getISOLanguages().firstOrNull { runCatching { Locale(it).isO3Language }.getOrNull() == code } ?: return null
-    }
-    return Locale(language)
-}
+internal fun ttsLocaleFor(languageCode: String?): Locale? = localeForLanguageCode(languageCode)
 
 // ---- 2. Fill the gaps (level 1) ----
 

@@ -1,5 +1,6 @@
 package com.application.bibleapp.data.remote
 
+import com.application.bibleapp.data.model.ParagraphMark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -134,6 +135,54 @@ class YouVersionHtmlParserTest {
         assertEquals("But then.", three.plainText)
         assertTrue(three.richContent.runs.first().paragraphBreakBefore)
         assertEquals(1, three.richContent.runs.first().poemLevel)
+    }
+
+    @Test
+    fun `marked paragraphs carry their mark and level (#439)`() {
+        val chapter = YouVersionHtmlParser.parse(
+            """<div class="q">${verse(1)}A poem line.</div><div class="m">The story goes on.</div>""" +
+                """<div class="pi2">${verse(2)}An indented letter.</div><div class="li1">${verse(3)}First item.</div>""" +
+                """<div class="li2">A sub item.</div><div class="qr">${verse(4)}Pause.</div><div class="qc">${verse(5)}Centered.</div>"""
+        )
+        val one = chapter.verses[0].richContent.runs
+        assertNull(one[0].mark)
+        assertEquals(ParagraphMark.MARGIN, one[1].mark)
+        assertTrue(one[1].lineBreakBefore)
+        val two = chapter.verses[1].richContent.runs.single()
+        assertEquals(ParagraphMark.INDENTED, two.mark)
+        assertEquals(2, two.markLevel)
+        assertTrue(two.paragraphBreakBefore)
+        val three = chapter.verses[2].richContent.runs
+        assertEquals(listOf(ParagraphMark.LIST_ITEM, ParagraphMark.LIST_ITEM), three.map { it.mark })
+        assertEquals(listOf(1, 2), three.map { it.markLevel })
+        assertEquals(ParagraphMark.RIGHT, chapter.verses[3].richContent.runs.single().mark)
+        assertEquals(ParagraphMark.CENTER, chapter.verses[4].richContent.runs.single().mark)
+    }
+
+    @Test
+    fun `a plain paragraph and poetry carry no mark, and a mark doesn't leak onto the next line (#439)`() {
+        val chapter = YouVersionHtmlParser.parse(
+            """<div class="qr">${verse(1)}Right<span class="yv-n f"><span class="fr">x</span><span class="ft">Note</span></span> rest.</div>""" +
+                """<div class="p">${verse(2)}Plain.</div><div class="q2">${verse(3)}Poem.</div>"""
+        )
+        val one = chapter.verses[0].richContent.runs
+        assertEquals(ParagraphMark.RIGHT, one[0].mark)
+        // The words after the footnote stay on the marked line: they aren't a line of their own.
+        assertNull(one[1].mark)
+        assertFalse(one[1].lineBreakBefore)
+        assertNull(chapter.verses[1].richContent.runs.single().mark)
+        assertNull(chapter.verses[2].richContent.runs.single().mark)
+    }
+
+    @Test
+    fun `a no-break paragraph goes on with the paragraph before it (#439)`() {
+        val chapter = YouVersionHtmlParser.parse(
+            """<div class="p">${verse(1)}Start</div><div class="nb">and the rest. ${verse(2)}Next.</div>"""
+        )
+        val one = chapter.verses[0]
+        assertEquals("Start and the rest.", one.plainText)
+        assertEquals(1, one.richContent.runs.size)
+        assertFalse(chapter.verses[1].richContent.runs.single().paragraphBreakBefore)
     }
 
     @Test
