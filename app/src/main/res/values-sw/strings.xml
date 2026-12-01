@@ -82,6 +82,29 @@
     <string name="title_search">Tafuta</string>
     <string name="title_you">Wewe</string>
     <string name="title_select_book">Chagua Kitabu</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">Agano la Kale</string>
+    <string name="book_section_new_testament">Agano Jipya</string>
+    <string name="book_picker_recent">Za hivi karibuni</string>
+    <string name="book_group_law">Torati</string>
+    <string name="book_group_history">Historia</string>
+    <string name="book_group_wisdom">Mashairi na hekima</string>
+    <string name="book_group_major_prophets">Manabii wakubwa</string>
+    <string name="book_group_minor_prophets">Manabii wadogo</string>
+    <string name="book_group_gospels">Injili</string>
+    <string name="book_group_letters_paul">Nyaraka za Paulo</string>
+    <string name="book_group_letters_general">Nyaraka za jumla</string>
+    <string name="book_group_prophecy">Unabii</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="one">kitabu %d</item>
+        <item quantity="other">vitabu %d</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="one">sura %d</item>
+        <item quantity="other">sura %d</item>
+    </plurals>
     <string name="title_select_verse">Chagua Mstari</string>
     <string name="title_select_version">Chagua Tafsiri</string>
     <string name="title_sign_in">Ingia</string>

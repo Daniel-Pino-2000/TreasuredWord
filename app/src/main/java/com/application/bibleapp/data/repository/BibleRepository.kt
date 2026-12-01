@@ -1,5 +1,7 @@
 package com.application.bibleapp.data.repository
 
+import com.application.bibleapp.data.model.RecentPlace
+import com.application.bibleapp.data.model.RecentPlaces
 import android.content.Context
 import android.util.Log
 import com.application.bibleapp.data.local.BibleDatabaseManager
@@ -951,6 +953,15 @@ class BibleRepository(
             true
         }
 
+    /** The book picker's Recent places (#440): device-local, one per book, newest first. */
+    fun loadRecentPlaces(): List<RecentPlace> = RecentPlaces.decode(prefs.getString(KEY_RECENT_PLACES, null))
+
+    fun addRecentPlace(bookId: Int, chapter: Int): List<RecentPlace> {
+        val updated = RecentPlaces.add(loadRecentPlaces(), RecentPlace(bookId, chapter))
+        prefs.edit().putString(KEY_RECENT_PLACES, RecentPlaces.encode(updated)).apply()
+        return updated
+    }
+
     /** The single reading bookmark — where the user marked they're actually reading, separate
      *  from [loadReadingPosition], which follows every jump. Device-local and translation-independent. */
     fun saveBookmark(position: ReadingPosition?) {
@@ -1097,6 +1108,7 @@ class BibleRepository(
         const val KEY_BOOKMARK_BOOK = "bookmark_book_id"
         const val KEY_BOOKMARK_CHAPTER = "bookmark_chapter"
         const val KEY_BOOKMARK_VERSE = "bookmark_verse"
+        const val KEY_RECENT_PLACES = "recent_places"
         const val KEY_NOTIFICATION_ENABLED = "notification_enabled"
         const val KEY_NOTIFICATION_HOUR = "notification_hour"
         const val KEY_NOTIFICATION_MINUTE = "notification_minute"

@@ -31,6 +31,7 @@ import com.application.bibleapp.data.model.applyPracticeResult
 import com.application.bibleapp.data.model.withProgress
 import com.application.bibleapp.data.model.memorySelectionOf
 import com.application.bibleapp.data.model.Note
+import com.application.bibleapp.data.model.RecentPlace
 import com.application.bibleapp.data.model.SelectedBibleVersion
 import com.application.bibleapp.data.model.TranslationLicense
 import com.application.bibleapp.data.model.VerseOfTheDay
@@ -403,6 +404,10 @@ class BibleViewModel(
 
     private val _bookmark = MutableStateFlow(repository.loadBookmark())
     val bookmark: StateFlow<ReadingPosition?> = _bookmark.asStateFlow()
+
+    /** Books read lately with their last chapter, newest first, for the book picker (#440). */
+    private val _recentPlaces = MutableStateFlow(repository.loadRecentPlaces())
+    val recentPlaces: StateFlow<List<RecentPlace>> = _recentPlaces.asStateFlow()
 
     /** The bookmark as a display reference ("John 3:16") in the current translation's book names. */
     val bookmarkLabel: StateFlow<String?> =
@@ -816,6 +821,7 @@ class BibleViewModel(
             _footnotes.value = repository.getFootnotes(bookId = bookId, chapter = chapterId, versionId = versionId)
             _currentBook.value = bookId
             _currentChapter.value = chapterId
+            if (chapterData.isNotEmpty()) _recentPlaces.value = repository.addRecentPlace(bookId, chapterId)
             val verse = verseId.coerceIn(1, chapterData.size.coerceAtLeast(1))
             _currentVerse.value = verse
             // Reopening the stored position on launch isn't a move, so it's not pushed as new (#82).

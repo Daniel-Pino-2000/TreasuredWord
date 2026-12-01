@@ -1,22 +1,33 @@
 package com.application.bibleapp.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,161 +41,269 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.application.bibleapp.R
 import com.application.bibleapp.components.ChapterGrid
 import com.application.bibleapp.components.SearchBar
+import com.application.bibleapp.data.model.BibleBook
 import com.application.bibleapp.data.model.BibleBooks
+import com.application.bibleapp.data.model.BookGroup
 import com.application.bibleapp.data.model.chapterCount
-import com.application.bibleapp.data.model.oldTestamentBooks
 import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 import com.application.bibleapp.viewmodel.BibleViewModel
-import com.application.bibleapp.R
-import androidx.compose.ui.res.stringResource
 
+/** One line of the book list: a testament's sticky header, a group heading, or a book. */
+private sealed interface BookListEntry {
+    val key: String
 
-@OptIn(ExperimentalMaterial3Api::class)
+    data class Testament(val old: Boolean, val bookCount: Int) : BookListEntry {
+        override val key = if (old) "testament_old" else "testament_new"
+    }
+
+    data class Group(val group: BookGroup) : BookListEntry {
+        override val key = "group_${group.name}"
+    }
+
+    data class Book(val book: BibleBook) : BookListEntry {
+        override val key = "book_${book.id}"
+    }
+}
+
+/** [books] (already filtered) as the picker lists them: each testament under a header with its
+ *  book count, and a heading wherever the kind of book changes (Law, History, Gospels…). */
+private fun bookListEntries(books: List<BibleBook>): List<BookListEntry> = buildList {
+    for (old in listOf(true, false)) {
+        val inTestament = books.filter { (it.id <= 39) == old }
+        if (inTestament.isEmpty()) continue
+        add(BookListEntry.Testament(old, inTestament.size))
+        var group: BookGroup? = null
+        for (book in inTestament) {
+            val bookGroup = BookGroup.of(book.id)
+            if (bookGroup != null && bookGroup != group) add(BookListEntry.Group(bookGroup))
+            group = bookGroup
+            add(BookListEntry.Book(book))
+        }
+    }
+}
+
+/**
+ * Choosing a book, then a chapter (#440, "Book B"): today's list, refreshed. A Recent row of the
+ * books read lately (with their last chapter) goes straight back to reading; each testament has
+ * a sticky header; small headings mark the kind of book; each row ends with its chapter count;
+ * and the open book's chapters sit in a card under its name.
+ *
+ * Search ignores accents and case in every language ("exodo" finds "Éxodo"), with the same
+ * folding as verse search ([normalizeForSearch]).
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun BookPickerView(
     bibleViewModel: BibleViewModel,
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit,
-    onChapterClick: (Int, Int) -> Unit
+    onChapterClick: (Int, Int) -> Unit,
+    onRecentClick: (Int, Int) -> Unit
 ) {
-
     val currentBook by bibleViewModel.currentBook.collectAsState()
     val currentChapter by bibleViewModel.currentChapter.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val chapterStructure by bibleViewModel.chapterStructure.collectAsState()
-    val expandedBookId = rememberSaveable { mutableStateOf<Int?>(null) }
-
+    val recentPlaces by bibleViewModel.recentPlaces.collectAsState()
+    var expandedBookId by rememberSaveable { mutableStateOf<Int?>(null) }
     var searchText by rememberSaveable { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-
+    val nameOf: (BibleBook) -> String = { bookNames[it.id] ?: it.name }
 
     // The window resizes for the keyboard (manifest): only the book list gets shorter (#228).
-    Column(
-        modifier = modifier.fillMaxSize().imePadding()
-    ) {
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
         SearchBar(
             searchText,
-            onTextChange = { newText ->
-                searchText = newText
-            },
+            onTextChange = { searchText = it },
             placeholder = stringResource(R.string.search_book_placeholder)
         )
 
-        val filteredBooks = BibleBooks.allBooks.filter {
-            (bookNames[it.id] ?: it.name).contains(searchText, ignoreCase = true)
-        }
-
-        // Open the list already scrolled to the book being read, instead of
-        // animating to it after the first (top-of-list) frame is visible —
-        // that animation is what caused the visible "jump" before the user
-        // could interact with the screen. initialFirstVisibleItemIndex is
-        // read once, when the state is created, so this only positions the
-        // list on entry and never fights the user's own scrolling.
-        val initialBookIndex = remember {
-            BibleBooks.allBooks.indexOfFirst { it.id == currentBook }.coerceAtLeast(0)
-        }
-        val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialBookIndex)
-
-        // The last book in the list (Revelation, normally) has no list content
-        // below it to push down and make room when its grid expands, so the grid
-        // would otherwise render entirely below the viewport with nothing on
-        // screen to show it happened. Scrolling just that book into view — with
-        // the same animated scroll LazyColumn already uses elsewhere — fixes it
-        // without touching how every other book expands.
-        LaunchedEffect(expandedBookId.value) {
-            val expandedId = expandedBookId.value ?: return@LaunchedEffect
-            val index = filteredBooks.indexOfFirst { it.id == expandedId }
-            if (index == filteredBooks.lastIndex) {
-                listState.animateScrollToItem(index)
+        // The book being read is already where the list opens, so Recent shows the others. In
+        // landscape only ~110 dp is left above the keyboard, so the row steps aside while typing.
+        val recent = recentPlaces.filter { it.bookId != currentBook }
+        val typingInLandscape = isCompactHeight() && WindowInsets.isImeVisible
+        if (searchText.isBlank() && recent.isNotEmpty() && !typingInLandscape) {
+            Text(
+                text = stringResource(R.string.book_picker_recent),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = Spacing.lg, top = Spacing.xs)
+                    .semantics { heading() }
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                items(recent, key = { it.bookId }) { place ->
+                    val name = BibleBooks.getBookById(place.bookId)?.let(nameOf).orEmpty()
+                    AssistChip(
+                        onClick = { onRecentClick(place.bookId, place.chapter) },
+                        label = { Text("$name ${place.chapter}") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.History,
+                                contentDescription = null,
+                                modifier = Modifier.size(AssistChipDefaults.IconSize)
+                            )
+                        }
+                    )
+                }
             }
         }
 
-        LaunchedEffect(currentBook) {
-            val index = filteredBooks.indexOfFirst { it.id == currentBook }
-            listState.animateScrollToItem(index)
+        val query = searchText.normalizeForSearch()
+        val filteredBooks = BibleBooks.allBooks.filter { nameOf(it).normalizeForSearch().contains(query) }
+        val entries = bookListEntries(filteredBooks)
+
+        // Open already scrolled to the book being read, instead of animating to it after the
+        // first (top-of-list) frame — that animation was a visible jump. Read once, when the
+        // state is created, so it never fights the user's own scrolling. One line earlier,
+        // because the sticky testament header covers the first visible line.
+        val listState = rememberLazyListState(
+            initialFirstVisibleItemIndex = remember {
+                (entries.indexOfFirst { it is BookListEntry.Book && it.book.id == currentBook } - 1).coerceAtLeast(0)
+            }
+        )
+
+        // The last book (Revelation) has nothing below it to make room when its grid opens, so
+        // the grid would land below the screen: scroll it into view.
+        LaunchedEffect(expandedBookId) {
+            val expandedId = expandedBookId ?: return@LaunchedEffect
+            val index = entries.indexOfFirst { it is BookListEntry.Book && it.book.id == expandedId }
+            if (index == entries.lastIndex) listState.animateScrollToItem(index)
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            items(filteredBooks) { book ->
-                val isExpanded = expandedBookId.value == book.id
-
-                Text(
-                    text = bookNames[book.id] ?: book.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(true, onClick = {
-                            expandedBookId.value =
-                                if (expandedBookId.value == book.id) null else book.id
-                            // Picking a book (usually right after searching for it) is the end
-                            // of typing — otherwise the keyboard stays up over the chapter grid.
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            for (entry in entries) {
+                when (entry) {
+                    is BookListEntry.Testament -> stickyHeader(key = entry.key) { TestamentHeader(entry) }
+                    is BookListEntry.Group -> item(key = entry.key) { GroupHeading(entry.group) }
+                    is BookListEntry.Book -> item(key = entry.key) {
+                        val book = entry.book
+                        val chapters = chapterStructure.chapterCount(book.id)
+                        val toggle: () -> Unit = {
+                            expandedBookId = if (expandedBookId == book.id) null else book.id
+                            // Picking a book (usually right after searching for it) is the end of
+                            // typing — otherwise the keyboard stays up over the chapter grid.
                             focusManager.clearFocus()
                             keyboardController?.hide()
-                        })
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-                )
-
-                if (isExpanded) {
-                    ChapterGrid(
-                        chapterCount = chapterStructure.chapterCount(book.id),
-                        selectedChapter = if (book.id == currentBook) currentChapter else null
-                    ) { chapterNumber ->
-
-                        // Trigger the callback to navigate to VersePickerView
-                        onChapterClick(book.id, chapterNumber)
-
+                        }
+                        if (expandedBookId == book.id) {
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                            ) {
+                                Column {
+                                    BookRow(nameOf(book), chapters, expanded = true, onClick = toggle)
+                                    ChapterGrid(
+                                        chapterCount = chapters,
+                                        selectedChapter = if (book.id == currentBook) currentChapter else null
+                                    ) { chapter -> onChapterClick(book.id, chapter) }
+                                }
+                            }
+                        } else {
+                            BookRow(nameOf(book), chapters, expanded = false, onClick = toggle)
+                        }
                     }
                 }
-
-                // Every row ends with a divider; at the Old/New Testament boundary
-                // this swaps in a marked version instead of stacking a second one
-                // underneath the plain hairline — one deliberate mark at the seam,
-                // at the same spacing as every other row's divider.
-                if (book.id == oldTestamentBooks.last().id) {
-                    TestamentDivider()
-                } else {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
             }
-
         }
-
     }
 }
 
-/**
- * Marks the Old/New Testament boundary in the book list: the same hairline
- * every row ends with, split around a small primary-colored dot. No extra
- * vertical padding beyond the plain divider it replaces, so the gap around
- * it reads the same as the gap around every other book name.
- */
+/** "New Testament · 27 books", pinned while its books scroll under it. */
 @Composable
-private fun TestamentDivider() {
+private fun TestamentHeader(entry: BookListEntry.Testament) {
+    // Painted in the page color, so the rows scrolling under it don't show through.
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
+                    .semantics(mergeDescendants = true) { heading() }
+            ) {
+                Text(
+                    text = stringResource(
+                        if (entry.old) R.string.book_section_old_testament else R.string.book_section_new_testament
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.book_count, entry.bookCount, entry.bookCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+@Composable
+private fun GroupHeading(group: BookGroup) {
+    Text(
+        text = stringResource(group.labelRes).uppercase(),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xs)
+            .semantics { heading() }
+    )
+}
+
+/** A book's name with its chapter count at the end; the open one is in the accent color, with
+ *  an arrow to close it. TalkBack reads "John, 21 chapters". */
+@Composable
+private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () -> Unit) {
+    val countDescription = pluralStringResource(R.plurals.book_chapter_count, chapters, chapters)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
         )
-        Box(
-            modifier = Modifier
-                .padding(horizontal = Spacing.sm)
-                .size(5.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape)
+        Text(
+            text = chapters.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = countDescription }
         )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
+        if (expanded) {
+            Icon(
+                Icons.Filled.KeyboardArrowUp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
