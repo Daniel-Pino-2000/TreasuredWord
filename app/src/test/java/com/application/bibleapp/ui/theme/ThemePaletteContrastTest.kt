@@ -87,6 +87,20 @@ class ThemePaletteContrastTest {
         pairs += Pair("Home verse card notice", c.onSurfaceVariant, c.background, TEXT)
         pairs += Pair("Home verse card notice tag link", c.primary, c.background, TEXT)
         pairs += Pair("selected tab icon and chips", c.onSecondaryContainer, c.secondaryContainer, TEXT)
+        // Search (#440): Exact words' result cards and Recent panel on surfaceContainer, with the
+        // searched words marked on primaryContainer; By meaning's topic tiles
+        // tinted with a highlight color (the dark icon on its solid swatch is the picker's check
+        // mark test below), and the Key passages chips (the page's color) on
+        // their primaryContainer card.
+        pairs += Pair("Search result card verse", c.onSurface, c.surfaceContainer, TEXT)
+        pairs += Pair("Search result card reference", c.primary, c.surfaceContainer, TEXT)
+        pairs += Pair("Search result card version and Recent icons", c.onSurfaceVariant, c.surfaceContainer, TEXT)
+        pairs += Pair("Search marked words", c.onPrimaryContainer, c.searchMark, TEXT)
+        for (swatch in HighlightColors.palette) {
+            pairs += Pair("Search topic tile label on ${swatch.hex()}", c.onSurface, topicTileFill(swatch, c, isDark), TEXT)
+        }
+        pairs += Pair("Search Key passages title", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        pairs += Pair("Search Key passages chip", c.onSurface, c.background, TEXT)
         // Library's Memorize cards (#362): New, Learning and Memorized progress chips.
         pairs += Pair("Memorize chip: new", c.onSurfaceVariant, c.surfaceVariant, TEXT)
         pairs += Pair("Memorize chip: learning", c.onTertiaryContainer, c.tertiaryContainer, TEXT)

@@ -117,18 +117,19 @@ class MeaningCuesTest {
     }
 
     @Test
-    fun `the examples on the empty screen read as by meaning in every language`() {
-        // They're typed into the field when tapped, and must land in "By meaning" (#435).
+    fun `the topic tiles on the empty screen read as by meaning in every language`() {
+        // Their searches are typed into the field when tapped, and must land in "By meaning" (#435, #440).
+        val topics = listOf("anxious", "alone", "forgiveness", "hope", "grief", "strength")
         val res = File("src/main/res")
         val folders = res.listFiles { f -> f.isDirectory && f.name.startsWith("values") && File(f, "strings.xml").exists() }!!
         val examples = folders.flatMap { folder ->
             val xml = File(folder, "strings.xml").readText()
-            (1..3).mapNotNull { i ->
-                Regex("""<string name="search_meaning_example_$i">(.*?)</string>""").find(xml)?.groupValues?.get(1)
+            topics.mapNotNull { topic ->
+                Regex("""<string name="search_topic_${topic}_query">(.*?)</string>""").find(xml)?.groupValues?.get(1)
                     ?.replace("\\'", "'")
-            }.also { assertEquals(folder.name, 3, it.size) }
+            }.also { assertEquals(folder.name, topics.size, it.size) }
         }
-        assertEquals(30, examples.size)
+        assertEquals(60, examples.size)
         assertMeaning(*examples.toTypedArray())
     }
 }
