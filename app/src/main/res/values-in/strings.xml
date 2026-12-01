@@ -319,7 +319,14 @@
     <string name="version_download_failed">Unduhan gagal: %1$s</string>
     <string name="version_download_retry_hint">Ketuk salah satu versi di bawah untuk mencoba lagi</string>
     <string name="version_no_match">Tidak ada versi yang cocok dengan \"%1$s\"</string>
-    <string name="version_section_downloaded">Diunduh</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">Versi saya</string>
+    <string name="version_filter_all_languages">Semua bahasa</string>
+    <string name="version_filter_audio">Audio</string>
+    <string name="version_filter_offline">Bisa offline</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">Ada audio</string>
+    <string name="version_no_match_filters">Tidak ada versi yang cocok dengan filter ini</string>
     <string name="version_status_downloaded">Diunduh</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">Bawaan aplikasi</string>
@@ -645,8 +652,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">Versi berlisensi</string>
-    <string name="version_section_licensed_hint">Dibaca secara online. Pasal yang Anda buka tetap tersimpan di perangkat.</string>
     <string name="version_status_online">Versi online</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">Versi online. Hanya 500 ayat terakhir yang Anda baca yang tersimpan di perangkat.</string>

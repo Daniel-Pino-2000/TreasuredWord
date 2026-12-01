@@ -323,7 +323,14 @@
     <string name="version_download_failed">Download fehlgeschlagen: %1$s</string>
     <string name="version_download_retry_hint">Tippe unten auf eine Übersetzung, um es erneut zu versuchen</string>
     <string name="version_no_match">Keine Übersetzung passt zu „%1$s“</string>
-    <string name="version_section_downloaded">Heruntergeladen</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">Meine Übersetzungen</string>
+    <string name="version_filter_all_languages">Alle Sprachen</string>
+    <string name="version_filter_audio">Audio</string>
+    <string name="version_filter_offline">Offline nutzbar</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">Mit Audio</string>
+    <string name="version_no_match_filters">Keine Übersetzung passt zu diesen Filtern</string>
     <string name="version_status_downloaded">Heruntergeladen</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">In der App enthalten</string>
@@ -659,8 +666,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">Lizenzierte Übersetzungen</string>
-    <string name="version_section_licensed_hint">Online lesen. Geöffnete Kapitel bleiben auf deinem Gerät.</string>
     <string name="version_status_online">Online-Übersetzung</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">Online-Übersetzung. Nur die letzten 500 gelesenen Verse bleiben auf deinem Gerät.</string>

@@ -1,60 +1,113 @@
 package com.application.bibleapp.screens
 
-import com.application.bibleapp.data.model.EsvBible
-import com.application.bibleapp.data.model.LicensedBibles
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
+import androidx.compose.ui.platform.LocalConfiguration
+import com.application.bibleapp.R
+import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.data.model.BUNDLED_TRANSLATION
 import com.application.bibleapp.data.model.BibleTranslation
+import com.application.bibleapp.data.model.ChapterAudio
 import com.application.bibleapp.data.model.DownloadedVersionInfo
+import com.application.bibleapp.data.model.EsvBible
+import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.SelectedBibleVersion
+import com.application.bibleapp.data.remote.VersionFilters
+import com.application.bibleapp.data.remote.applyVersionFilters
+import com.application.bibleapp.data.remote.defaultVersionLanguage
 import com.application.bibleapp.data.remote.downloadedSection
+import com.application.bibleapp.data.remote.filterVersions
+import com.application.bibleapp.data.remote.versionBadge
+import com.application.bibleapp.data.remote.versionTitle
 import com.application.bibleapp.ui.theme.Spacing
-import com.application.bibleapp.viewmodel.BibleViewModel
-import com.application.bibleapp.R
-import androidx.compose.ui.res.stringResource
+import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.asString
+import com.application.bibleapp.viewmodel.BibleViewModel
 
 /**
- * Renders each translation with one of three states, purely from what
- * [BibleViewModel.selectedVersion] and [BibleViewModel.downloadedVersions] say —
- * this composable never queries local storage itself:
- * - active (blue checkmark) — `version.id == selectedVersion.id`. Never offered a
- *   delete action, since it's always also downloaded.
- * - downloaded, not active (delete icon + "Downloaded", or a refresh icon +
- *   "Update available" if [com.application.bibleapp.data.model.DownloadedVersionInfo.isUpToDate]
- *   is false) — `version.id` is a key in `downloadedVersions`.
- * - neither (download icon) — tapping the row downloads then switches; tapping the
- *   icon downloads without switching away from whatever's currently active.
+ * Choosing a Bible version (#440, "Version A"): a search field, filter chips (language, versions
+ * with audio, versions that work offline), "My versions" first, then the versions by language.
  *
- * Downloaded translations get a shortcut "Downloaded" section at the top, regardless
- * of language, so they're never buried inside a language group the user would have to
- * scroll to find. They also still appear under their own language group below — this
- * is a deliberate duplicate listing, not a bug, so browsing by language always shows
- * every translation for that language in one place.
+ * Each row: the short name as a badge, the full name, a status or language line with small
+ * icons for audio and "on this phone", and its action at the end. A row is in one of these
+ * states, purely from what [BibleViewModel.selectedVersion] and
+ * [BibleViewModel.downloadedVersions] say — this composable never queries storage itself:
+ * - active (check, badge in the selection color). Never offered a delete action, since it's
+ *   always also downloaded.
+ * - downloaded, not active (delete icon, or a refresh icon with "Update available" when
+ *   [DownloadedVersionInfo.isUpToDate] is false).
+ * - read online a chapter at a time (the licensed ones, #366): no download button.
+ * - neither (download icon) — tapping the row downloads then switches; the icon downloads
+ *   without switching away from whatever's active.
  *
- * The bundled KJV ([BUNDLED_TRANSLATION]) heads that section as a fourth state, "Built in",
- * with no download or delete action (#56). The section is built from what's on the device,
- * not from the catalog, so it stays usable when the catalog can't load offline and lists
- * downloads the catalog no longer has (#63).
+ * "My versions" is built from what's on the device, not from the catalog, so it stays usable
+ * when the catalog can't load offline and lists downloads the catalog no longer has (#63). The
+ * bundled KJV heads it, "Built in" (#56). Its versions still also appear under their language,
+ * so browsing a language never looks like one is missing.
+ *
+ * The language chip opens on the app's own language when the catalog has it, and only narrows
+ * browsing: a search looks through every language.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun VersionPickerView(
     bibleViewModel: BibleViewModel,
@@ -104,6 +157,20 @@ fun VersionPickerView(
         )
     }
 
+    // The language chip: null until chosen, when it follows the app's language ([NO_LANGUAGE]
+    // once "All languages" is picked). Saved, so turning the phone keeps the choice.
+    var chosenLanguage by rememberSaveable { mutableStateOf<String?>(null) }
+    var audioOnly by rememberSaveable { mutableStateOf(false) }
+    var offlineOnly by rememberSaveable { mutableStateOf(false) }
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
+    val languageCode = when (chosenLanguage) {
+        null -> locale?.let { defaultVersionLanguage(groupedVersions, it) }
+        NO_LANGUAGE -> null
+        else -> chosenLanguage
+    }
+    val filters = VersionFilters(languageCode, audioOnly, offlineOnly)
+    val isOnlineOnly: (String) -> Boolean = { LicensedBibles.isLicensed(it) }
+
     // The window resizes for the keyboard (manifest): only the list gets shorter (#228).
     Column(modifier = modifier.fillMaxSize().imePadding()) {
 
@@ -117,6 +184,7 @@ fun VersionPickerView(
         // A failed or empty catalog (offline with no cached copy) only hides the catalog: what's
         // already on the device can still be opened or removed (#56, #63).
         val catalogUnavailable = error != null || versions.isEmpty()
+        val searching = searchQuery.isNotBlank()
 
         if (catalogUnavailable) {
             Column(
@@ -139,19 +207,26 @@ fun VersionPickerView(
                 )
             }
         } else {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = bibleViewModel::onVersionSearchQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                placeholder = { Text(stringResource(R.string.version_search_placeholder)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true
+            SearchBar(
+                searchText = searchQuery,
+                onTextChange = bibleViewModel::onVersionSearchQueryChange,
+                placeholder = stringResource(R.string.version_search_placeholder)
             )
+            // In landscape only ~110 dp is left above the keyboard, so the chips step aside while
+            // typing (#225).
+            if (!(isCompactHeight() && WindowInsets.isImeVisible)) {
+                FilterChips(
+                    languages = groupedVersions.map { it.languageCode to it.languageName }.distinctBy { it.first },
+                    languageCode = languageCode,
+                    onLanguageChange = { chosenLanguage = it ?: NO_LANGUAGE },
+                    audioOnly = audioOnly,
+                    onAudioChange = { audioOnly = it },
+                    offlineOnly = offlineOnly,
+                    onOfflineChange = { offlineOnly = it }
+                )
+            }
         }
 
-        // Download error banner
         downloadError?.let {
             Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
                 Text(text = stringResource(R.string.version_download_failed, it.asString()), color = MaterialTheme.colorScheme.error)
@@ -163,7 +238,7 @@ fun VersionPickerView(
             }
         }
 
-        // Download info banner (success, but some content wasn't available for this version)
+        // Success, but some content wasn't available for this version.
         downloadInfo?.let {
             Text(
                 text = it.asString(),
@@ -173,135 +248,156 @@ fun VersionPickerView(
             )
         }
 
-        if (!catalogUnavailable && groupedVersions.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.version_no_match, searchQuery))
+        val shownGroups = if (catalogUnavailable) emptyList() else {
+            applyVersionFilters(groupedVersions, filters, searching, ChapterAudio::hasAudio, isOnlineOnly)
+        }
+        // On the device, in any language. Once searching, a match's status is already on its row,
+        // so repeating it up top would only be noise.
+        val mine = when {
+            catalogUnavailable -> downloadedSection(emptyList(), downloadedVersions)
+            searching -> emptyList()
+            else -> {
+                val onDevice = downloadedSection(groupedVersions, downloadedVersions)
+                // A licensed version being read online isn't downloaded, but it's still one's own.
+                val reading = versions.filter { it.id == selectedVersion.id && onDevice.none { d -> d.id == it.id } }
+                filterVersions(onDevice + reading, filters, ChapterAudio::hasAudio, isOnlineOnly)
+            }
+        }
+
+        if (!catalogUnavailable && shownGroups.isEmpty() && mine.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (searching) {
+                        stringResource(R.string.version_no_match, searchQuery)
+                    } else {
+                        stringResource(R.string.version_no_match_filters)
+                    },
+                    textAlign = TextAlign.Center
+                )
             }
             return@Column
         }
 
-        // Downloaded translations get a shortcut section up top for fast access without
-        // scrolling when just browsing (order preserved from the language-sorted
-        // groups), and also still appear a second time under their own language group
-        // below, so browsing by language never looks like a version is "missing" from
-        // where you'd expect it. Once a search is active, that shortcut stops earning
-        // its keep — a match's Downloaded/Active status is already on the row, so
-        // duplicating it up top is just noise — so the section only shows up empty-query.
-        val downloadedTranslations = when {
-            catalogUnavailable -> downloadedSection(emptyList(), downloadedVersions)
-            searchQuery.isBlank() -> downloadedSection(groupedVersions, downloadedVersions)
-            else -> emptyList()
-        }
         // Only these can be re-downloaded; a download the catalog doesn't list can only be removed (#63).
         val catalogIds = versions.mapTo(HashSet()) { it.id }
-
-        // The licensed Bibles read through YouVersion (#366) get their own section too, since they
-        // work differently: chapters come online as they're read and are kept after that.
-        val licensedTranslations = if (!catalogUnavailable && searchQuery.isBlank()) {
-            versions.filter { LicensedBibles.isLicensed(it.id) }
-        } else emptyList()
+        val row: @Composable (BibleTranslation, Boolean) -> Unit = { version, showLanguage ->
+            VersionRow(
+                version = version,
+                showLanguage = showLanguage,
+                selectedVersion = selectedVersion,
+                downloadingVersionId = downloadingVersionId,
+                downloadProgress = downloadProgress,
+                downloadedVersions = downloadedVersions,
+                isInCatalog = version.id in catalogIds,
+                bibleViewModel = bibleViewModel,
+                onVersionClicked = onVersionClicked,
+                onDeleteClicked = { pendingDeleteId = it.id }
+            )
+        }
 
         LazyColumn {
-            if (licensedTranslations.isNotEmpty()) {
-                stickyHeader {
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.version_section_licensed),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = stringResource(R.string.version_section_licensed_hint),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+            if (mine.isNotEmpty()) {
+                stickyHeader(key = "header-mine") { SectionHeader(stringResource(R.string.version_section_mine)) }
+                // Keys are namespaced per section — a version of one's own also appears in its
+                // language group below, and LazyColumn keys must be unique across the whole list.
+                items(mine, key = { "mine-${it.id}" }) { row(it, true) }
+            }
+            shownGroups.forEach { group ->
+                stickyHeader(key = "header-${group.languageCode}-${group.languageName}") { SectionHeader(group.languageName) }
+                items(group.translations, key = { "lang-${group.languageName}-${it.id}" }) { row(it, false) }
+            }
+        }
+    }
+}
+
+/** Marks "All languages" as chosen, apart from "not chosen yet" (null, the app's language). */
+private const val NO_LANGUAGE = ""
+
+@Composable
+private fun FilterChips(
+    languages: List<Pair<String, String>>,
+    languageCode: String?,
+    onLanguageChange: (String?) -> Unit,
+    audioOnly: Boolean,
+    onAudioChange: (Boolean) -> Unit,
+    offlineOnly: Boolean,
+    onOfflineChange: (Boolean) -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val languageName = languages.firstOrNull { it.first == languageCode }?.second
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg)
+    ) {
+        Box {
+            FilterChip(
+                selected = languageName != null,
+                onClick = { menuOpen = true },
+                label = { Text(languageName ?: stringResource(R.string.version_filter_all_languages)) },
+                leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+                trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.version_filter_all_languages)) },
+                    onClick = {
+                        menuOpen = false
+                        onLanguageChange(null)
+                    }
+                )
+                languages.forEach { (code, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            menuOpen = false
+                            onLanguageChange(code)
                         }
-                    }
-                }
-                items(licensedTranslations, key = { "licensed-${it.id}" }) { version ->
-                    VersionRow(
-                        version = version,
-                        selectedVersion = selectedVersion,
-                        downloadingVersionId = downloadingVersionId,
-                        downloadProgress = downloadProgress,
-                        downloadedVersions = downloadedVersions,
-                        isInCatalog = version.id in catalogIds,
-                        bibleViewModel = bibleViewModel,
-                        onVersionClicked = onVersionClicked,
-                        onDeleteClicked = { pendingDeleteId = it.id }
-                    )
-                }
-            }
-
-            if (downloadedTranslations.isNotEmpty()) {
-                stickyHeader {
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Text(
-                            text = stringResource(R.string.version_section_downloaded),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                        )
-                    }
-                }
-
-                // Keys are namespaced per section — a downloaded translation's id also
-                // appears in its language group below, and LazyColumn keys must be
-                // unique across the whole list, not just within one items() call.
-                items(downloadedTranslations, key = { "downloaded-${it.id}" }) { version ->
-                    VersionRow(
-                        version = version,
-                        selectedVersion = selectedVersion,
-                        downloadingVersionId = downloadingVersionId,
-                        downloadProgress = downloadProgress,
-                        downloadedVersions = downloadedVersions,
-                        isInCatalog = version.id in catalogIds,
-                        bibleViewModel = bibleViewModel,
-                        onVersionClicked = onVersionClicked,
-                        onDeleteClicked = { pendingDeleteId = it.id }
-                    )
-                }
-            }
-
-            if (!catalogUnavailable) groupedVersions.forEach { group ->
-                stickyHeader {
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Text(
-                            text = group.languageName,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
-                        )
-                    }
-                }
-
-                items(group.translations, key = { "lang-${it.id}" }) { version ->
-                    VersionRow(
-                        version = version,
-                        selectedVersion = selectedVersion,
-                        downloadingVersionId = downloadingVersionId,
-                        downloadProgress = downloadProgress,
-                        downloadedVersions = downloadedVersions,
-                        isInCatalog = version.id in catalogIds,
-                        bibleViewModel = bibleViewModel,
-                        onVersionClicked = onVersionClicked,
-                        onDeleteClicked = { pendingDeleteId = it.id }
                     )
                 }
             }
         }
+        FilterChip(
+            selected = audioOnly,
+            onClick = { onAudioChange(!audioOnly) },
+            label = { Text(stringResource(R.string.version_filter_audio)) },
+            leadingIcon = { Icon(Icons.Outlined.Headphones, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+        )
+        FilterChip(
+            selected = offlineOnly,
+            onClick = { onOfflineChange(!offlineOnly) },
+            label = { Text(stringResource(R.string.version_filter_offline)) },
+            leadingIcon = { Icon(Icons.Outlined.DownloadDone, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+        )
+    }
+}
+
+/** "My versions" or a language, pinned while its versions scroll under it. */
+@Composable
+private fun SectionHeader(text: String) {
+    // Painted in the page color, so the rows scrolling under it don't show through.
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.xs)
+                .semantics { heading() }
+        )
     }
 }
 
 @Composable
 private fun VersionRow(
     version: BibleTranslation,
+    showLanguage: Boolean,
     selectedVersion: SelectedBibleVersion,
     downloadingVersionId: String?,
     downloadProgress: Float,
@@ -320,133 +416,176 @@ private fun VersionRow(
     val isOnline = LicensedBibles.isLicensed(version.id)
     // Re-downloading needs the catalog to still list this id (#63).
     val needsUpdate = isInCatalog && downloadInfoForVersion != null && !downloadInfoForVersion.isUpToDate
+    val hasAudio = ChapterAudio.hasAudio(version.id)
 
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = downloadingVersionId == null) {
-                    // Only leave this screen once the version is actually ready —
-                    // otherwise the download progress/error never gets seen. Tapping
-                    // the already-active version is a no-op (no re-fetch/re-switch),
-                    // it just finishes immediately and lets the caller dismiss the picker.
-                    bibleViewModel.selectVersion(version.id) { success ->
-                        if (success) onVersionClicked()
+    // The line under the name. Always present for a version on the device, so selecting a row
+    // never changes its height (the list used to jump).
+    val status = when {
+        needsUpdate -> stringResource(R.string.version_update_available)
+        // The ESV keeps only 500 verses on the phone (#377), unlike the others.
+        isOnline && !isSelected -> stringResource(if (EsvBible.isEsv(version.id)) R.string.version_status_esv else R.string.version_status_online)
+        showLanguage && version.languageName.isNotBlank() -> version.languageName
+        isSelected -> stringResource(R.string.version_status_active)
+        isBundled -> stringResource(R.string.version_status_built_in)
+        isDownloaded -> stringResource(R.string.version_status_downloaded)
+        else -> null
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = downloadingVersionId == null) {
+                // Only leave this screen once the version is actually ready — otherwise the
+                // download progress/error never gets seen. Tapping the already-active version
+                // just finishes and lets the caller dismiss the picker.
+                bibleViewModel.selectVersion(version.id) { success ->
+                    if (success) onVersionClicked()
+                }
+            }
+            .heightIn(min = 64.dp)
+            .padding(start = Spacing.lg, end = Spacing.xs, top = Spacing.sm, bottom = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        VersionBadge(
+            text = versionBadge(version),
+            selected = isSelected,
+            mine = isDownloaded
+        )
+        Spacer(Modifier.width(Spacing.md))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = versionTitle(version),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (status != null || hasAudio || (isDownloaded && !isBundled)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    status?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
+                    if (hasAudio) {
+                        Icon(
+                            Icons.Outlined.Headphones,
+                            contentDescription = stringResource(R.string.version_has_audio),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    if (isDownloaded && showLanguage) {
+                        Icon(
+                            Icons.Outlined.DownloadDone,
+                            contentDescription = stringResource(R.string.version_status_downloaded),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = version.displayName, style = MaterialTheme.typography.bodyLarge)
-                version.nativeName.takeIf { it.isNotBlank() && it != version.displayName }?.let { nativeName ->
-                    Text(
-                        text = nativeName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (needsUpdate) {
-                    Text(
-                        text = stringResource(R.string.version_update_available),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else if (isOnline && !isSelected) {
-                    Text(
-                        // The ESV keeps only 500 verses on the phone (#377), unlike the others.
-                        text = stringResource(if (EsvBible.isEsv(version.id)) R.string.version_status_esv else R.string.version_status_online),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else if (isDownloaded) {
-                    // Shown whether or not this row is the active version — keeping this
-                    // line present in both cases means selecting a downloaded row doesn't
-                    // change the row's height (it used to disappear on selection, which
-                    // made the list visibly jump).
-                    Text(
-                        text = stringResource(
-                            when {
-                                isSelected -> R.string.version_status_active
-                                isBundled -> R.string.version_status_built_in
-                                else -> R.string.version_status_downloaded
-                            }
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (isDownloading) {
-                    Spacer(modifier = Modifier.height(Spacing.xs))
-                    // Not the default track: secondaryContainer is the bar's own color in Ink (#451).
-                    LinearProgressIndicator(
-                        progress = { downloadProgress },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.version_download_progress, (downloadProgress * 100).toInt()),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
-
-            if (needsUpdate) {
-                IconButton(
-                    enabled = downloadingVersionId == null,
-                    onClick = { bibleViewModel.redownloadVersion(version.id) }
-                ) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = stringResource(R.string.version_redownload, version.displayName),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            } else if (isDownloaded && !isSelected && !isBundled) {
-                // Never offered for the active version — selecting a version always
-                // downloads it first, so "downloaded and selected" always holds together.
-                // Nor for the bundled KJV, which ships with the app (#56).
-                IconButton(
-                    enabled = downloadingVersionId == null,
-                    onClick = { onDeleteClicked(version) }
-                ) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.version_remove_downloaded, version.displayName),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else if (!isDownloaded && !isSelected && !isOnline) {
-                // Downloads without switching — tapping the row itself still downloads
-                // and switches, same as before this button existed.
-                IconButton(
-                    enabled = downloadingVersionId == null,
-                    onClick = { bibleViewModel.downloadVersion(version.id) }
-                ) {
-                    Icon(
-                        Icons.Default.Download,
-                        contentDescription = stringResource(R.string.version_download, version.displayName),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (isSelected) {
-                // Sized to match the IconButtons above (default 48.dp touch target) so the
-                // checkmark lines up with them instead of sitting further out toward the
-                // row's edge.
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = stringResource(R.string.version_currently_active),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if (isDownloading) {
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                // Not the default track: secondaryContainer is the bar's own color in Ink (#451).
+                LinearProgressIndicator(
+                    progress = { downloadProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.outlineVariant
+                )
+                Text(
+                    text = stringResource(R.string.version_download_progress, (downloadProgress * 100).toInt()),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (needsUpdate) {
+            IconButton(
+                enabled = downloadingVersionId == null,
+                onClick = { bibleViewModel.redownloadVersion(version.id) }
+            ) {
+                Icon(
+                    Icons.Default.Refresh,
+                    contentDescription = stringResource(R.string.version_redownload, version.displayName),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else if (isDownloaded && !isSelected && !isBundled) {
+            // Never offered for the active version — selecting a version always downloads it
+            // first, so "downloaded and selected" always holds together. Nor for the bundled
+            // KJV, which ships with the app (#56).
+            IconButton(
+                enabled = downloadingVersionId == null,
+                onClick = { onDeleteClicked(version) }
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.version_remove_downloaded, version.displayName),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (!isDownloaded && !isSelected && !isOnline) {
+            // Downloads without switching — tapping the row itself still downloads and switches.
+            IconButton(
+                enabled = downloadingVersionId == null,
+                onClick = { bibleViewModel.downloadVersion(version.id) }
+            ) {
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = stringResource(R.string.version_download, version.displayName),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        if (isSelected) {
+            // Sized like the IconButtons above (48 dp), so the check lines up with them.
+            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = stringResource(R.string.version_currently_active),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
+/** The short name in a small rounded box: the selection color for the version being read, the
+ *  accent tint for the ones on the device, and a plain tint for the rest. */
+@Composable
+private fun VersionBadge(text: String, selected: Boolean, mine: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) = when {
+        selected -> colors.secondaryContainer to colors.onSecondaryContainer
+        mine -> colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.surfaceContainerHighest to colors.onSurface
+    }
+    Surface(
+        color = container,
+        contentColor = content,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.width(64.dp).heightIn(min = 36.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs)) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

@@ -362,8 +362,14 @@
     <string name="version_download_failed">Download failed: %1$s</string>
     <string name="version_download_retry_hint">Tap a version below to retry</string>
     <string name="version_no_match">No versions match \"%1$s\"</string>
-    <!-- Section header above the downloaded translations -->
-    <string name="version_section_downloaded">Downloaded</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">My versions</string>
+    <string name="version_filter_all_languages">All languages</string>
+    <string name="version_filter_audio">Audio</string>
+    <string name="version_filter_offline">Works offline</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">Has audio</string>
+    <string name="version_no_match_filters">No versions match these filters</string>
     <!-- Status line under one downloaded translation -->
     <string name="version_status_downloaded">Downloaded</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
@@ -750,8 +756,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">Licensed versions</string>
-    <string name="version_section_licensed_hint">Read online. Chapters you open stay on your device.</string>
     <string name="version_status_online">Online version</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">Online version. Keeps only the last 500 verses you read on your device.</string>
