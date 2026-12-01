@@ -279,10 +279,31 @@
     <string name="search_mode_meaning">By meaning</string>
     <!-- Search (#435): the empty screen in "By meaning", above the examples. -->
     <string name="search_meaning_empty_prompt">Say how you feel, or ask a question</string>
-    <!-- Search (#435): example searches by meaning, typed into the field when tapped. Each must read as a feeling or a question in this language: MeaningCuesTest checks it against MeaningCues. -->
-    <string name="search_meaning_example_1">I feel alone</string>
-    <string name="search_meaning_example_2">Verses about forgiveness</string>
-    <string name="search_meaning_example_3">What does the Bible say about worry?</string>
+    <!-- Search (#440): the topic tiles under the By meaning prompt, and the line above them. Each tile has a label and the search it runs, which must read as a feeling or a question in this language: MeaningCuesTest checks it against MeaningCues. -->
+    <string name="search_meaning_topics_intro">Or start from one of these</string>
+    <string name="search_topic_anxious">When I\'m anxious</string>
+    <string name="search_topic_anxious_query">I feel anxious</string>
+    <string name="search_topic_alone">Feeling alone</string>
+    <string name="search_topic_alone_query">I feel alone</string>
+    <string name="search_topic_forgiveness">Forgiveness</string>
+    <string name="search_topic_forgiveness_query">I need forgiveness</string>
+    <string name="search_topic_hope">Hope</string>
+    <string name="search_topic_hope_query">I need hope</string>
+    <string name="search_topic_grief">Grief and loss</string>
+    <string name="search_topic_grief_query">I lost someone I love</string>
+    <string name="search_topic_strength">Strength</string>
+    <string name="search_topic_strength_query">I need strength</string>
+    <!-- Search (#440): past searches, kept on the phone only, and the button that forgets them all. -->
+    <string name="search_recent_title">Recent</string>
+    <string name="search_recent_clear">Clear</string>
+    <!-- TalkBack label of the arrow beside a past search, which puts it back in the field to change it. %1$s = the past search, as typed. -->
+    <string name="search_recent_fill">Put \"%1$s\" in the search field</string>
+    <!-- Search (#440): chips over Exact words results to show the whole Bible or one testament, and the line shown when that testament has none of the results. -->
+    <string name="search_filter_whole_bible">Whole Bible</string>
+    <string name="search_filter_old_testament">Old Testament</string>
+    <string name="search_filter_new_testament">New Testament</string>
+    <string name="search_filter_none_old">No results in the Old Testament</string>
+    <string name="search_filter_none_new">No results in the New Testament</string>
     <!-- TalkBack reads this when a search by meaning takes a moment (#438); the screen shows placeholder results. -->
     <string name="search_meaning_loading">Looking for verses related by meaning…</string>
     <string name="search_meaning_none">No more verses found by meaning.</string>

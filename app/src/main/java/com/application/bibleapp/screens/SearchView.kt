@@ -1,107 +1,138 @@
 package com.application.bibleapp.screens
 
-
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalConfiguration
-import com.application.bibleapp.BuildConfig
-import com.application.bibleapp.components.SearchReportSheet
-import com.application.bibleapp.utils.AppLanguage
-import com.application.bibleapp.utils.UiText
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Landscape
+import androidx.compose.material.icons.outlined.NorthWest
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.application.bibleapp.components.AiCrisisCard
-import com.application.bibleapp.components.AskHelperCard
-import com.application.bibleapp.components.SearchBar
-import com.application.bibleapp.utils.rememberExternalLinks
-import com.application.bibleapp.utils.rememberHelplineUrl
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.application.bibleapp.data.model.BibleBooks
-import com.application.bibleapp.data.model.VerseUI
-import com.application.bibleapp.ui.theme.Spacing
-import com.application.bibleapp.viewmodel.BibleViewModel
-import androidx.compose.foundation.lazy.items
-import com.application.bibleapp.R
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
-import com.application.bibleapp.components.SearchResultPlaceholder
-import com.application.bibleapp.components.rememberPlaceholderShimmer
-import com.application.bibleapp.components.ServerWakeHint
-import com.application.bibleapp.components.rememberDelayedProgress
-import com.application.bibleapp.components.rememberWaitingLong
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
-import com.application.bibleapp.components.appendVersionTag
-import com.application.bibleapp.components.passageText
-import com.application.bibleapp.components.versionTagLinkColor
-import com.application.bibleapp.data.model.LicensedBibles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.application.bibleapp.BuildConfig
+import com.application.bibleapp.R
+import com.application.bibleapp.components.AiCrisisCard
+import com.application.bibleapp.components.AskHelperCard
+import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
+import com.application.bibleapp.components.SearchBar
+import com.application.bibleapp.components.SearchReportSheet
+import com.application.bibleapp.components.SearchResultPlaceholder
+import com.application.bibleapp.components.ServerWakeHint
+import com.application.bibleapp.components.appendVersionTag
+import com.application.bibleapp.components.rememberDelayedProgress
+import com.application.bibleapp.components.rememberPlaceholderShimmer
+import com.application.bibleapp.components.rememberWaitingLong
+import com.application.bibleapp.components.versionTagLinkColor
+import com.application.bibleapp.data.model.BibleBooks
+import com.application.bibleapp.data.model.LicensedBibles
+import com.application.bibleapp.data.model.VerseUI
+import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.ui.theme.searchMark
+import com.application.bibleapp.ui.theme.searchResultCard
+import com.application.bibleapp.utils.AppLanguage
+import com.application.bibleapp.utils.CrisisPhrases
+import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.formatVerseReference
-import com.application.bibleapp.viewmodel.KeyPassage
+import com.application.bibleapp.utils.rememberExternalLinks
+import com.application.bibleapp.utils.rememberHelplineUrl
+import com.application.bibleapp.utils.searchMatchRanges
+import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.viewmodel.MeaningSearchState
 import com.application.bibleapp.viewmodel.MeaningSearchStatus
-import com.application.bibleapp.viewmodel.SearchUiState
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import com.application.bibleapp.ui.theme.isCompactHeight
-import com.application.bibleapp.utils.CrisisPhrases
 import com.application.bibleapp.viewmodel.SearchMode
+import com.application.bibleapp.viewmodel.SearchUiState
+import com.application.bibleapp.viewmodel.TestamentFilter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchView(
     bibleViewModel: BibleViewModel,
@@ -118,6 +149,7 @@ fun SearchView(
     val suggestions by bibleViewModel.searchSuggestions.collectAsState()
     val meaningState by bibleViewModel.meaningSearchState.collectAsState()
     val selectedVersion by bibleViewModel.selectedVersion.collectAsState()
+    val recentSearches by bibleViewModel.recentSearches.collectAsState()
     val keyboardController = LocalSoftwareKeyboardController.current
     val links = rememberExternalLinks { bibleViewModel.showMessage(it) }
     val helplineUrl = rememberHelplineUrl()
@@ -176,6 +208,26 @@ fun SearchView(
             maxLines = 3
         )
     }
+    // Opening a result keeps its search in Recent (#440): word search runs as you type, so this is
+    // how a search that was read without pressing Search gets there.
+    val openVerse: (String, Int, Int, Int) -> Unit = { search, bookId, chapter, verse ->
+        bibleViewModel.rememberSearch(search)
+        onVerseClicked(bookId, chapter, verse)
+    }
+    // A past search or an example, run now in the mode its words call for (#435).
+    val runSearch: (String) -> Unit = { text ->
+        keyboardController?.hide()
+        bibleViewModel.onSearchQueryChange(text)
+        bibleViewModel.onSearchSubmit()
+    }
+
+    // Exact words' "Whole Bible / Old Testament / New Testament" (#440): one choice per search, kept
+    // when Back returns from a verse and starting again at Whole Bible for the next search.
+    var testament by rememberSaveable(searchState.query) { mutableStateOf(TestamentFilter.WHOLE_BIBLE) }
+    val isReference = remember(searchState.query, bookNames) { bibleViewModel.isVerseReference(searchState.query) }
+    val showTestaments = searchMode == SearchMode.WORDS && searchState.results.isNotEmpty() && !isReference &&
+        // Landscape leaves ~110 dp above the keyboard: the field comes first (CLAUDE.md).
+        !(isCompactHeight() && WindowInsets.isImeVisible)
 
     // The window resizes for the keyboard (manifest): only the results get shorter (#228).
     Column(
@@ -194,6 +246,13 @@ fun SearchView(
         } else {
             searchBar(Modifier.fillMaxWidth())
             modeSwitch(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm))
+        }
+        if (showTestaments) {
+            TestamentChips(
+                selected = testament,
+                onSelect = { testament = it },
+                modifier = Modifier.padding(bottom = Spacing.xs)
+            )
         }
 
         val query = searchText.trim()
@@ -233,28 +292,21 @@ fun SearchView(
             }
         }
 
+        val recent = RecentList(
+            searches = recentSearches,
+            onRun = runSearch,
+            onFill = { bibleViewModel.onSearchQueryChange(it) },
+            onClear = bibleViewModel::clearRecentSearches
+        )
         val onFindHelpline: () -> Unit = { links.openPage(helplineUrl) }
         when (searchMode) {
             SearchMode.MEANING -> {
                 if (query.isEmpty()) {
-                    val examples = listOf(
-                        stringResource(R.string.search_meaning_example_1),
-                        stringResource(R.string.search_meaning_example_2),
-                        stringResource(R.string.search_meaning_example_3)
-                    )
-                    SearchEmptyState(
-                        prompt = stringResource(R.string.search_meaning_empty_prompt),
-                        suggestions = examples,
-                        onSuggestionClick = { example ->
-                            keyboardController?.hide()
-                            bibleViewModel.onSearchQueryChange(example)
-                            bibleViewModel.onSearchSubmit()
-                        }
-                    )
+                    MeaningEmptyState(recent = recent, onTopic = runSearch)
                 } else MeaningResultsList(
                     query = query,
                     bookNames = bookNames,
-                    onVerseClicked = onVerseClicked,
+                    onVerseClicked = { bookId, chapter, verse -> openVerse(query, bookId, chapter, verse) },
                     meaning = MeaningSection(
                         state = meaningShown,
                         placeholders = showPlaceholders,
@@ -285,8 +337,10 @@ fun SearchView(
                     crisis || searchState.results.isNotEmpty() -> WordResultsList(
                         query = searchState.query,
                         searchedVerses = searchState.results,
+                        testament = if (isReference) TestamentFilter.WHOLE_BIBLE else testament,
+                        markWords = !isReference,
                         bookNames = bookNames,
-                        onVerseClicked = onVerseClicked,
+                        onVerseClicked = { bookId, chapter, verse -> openVerse(searchState.query, bookId, chapter, verse) },
                         words = words,
                         onFindHelpline = onFindHelpline.takeIf { crisis },
                         onRetry = { bibleViewModel.onSearchSubmit() },
@@ -297,14 +351,7 @@ fun SearchView(
                     searchState.query.isEmpty() -> {
                         // A reference first, in the version's own book names, then words that find something (#88).
                         val reference = "${bookNames[JOHN_BOOK_ID] ?: BibleBooks.getBookById(JOHN_BOOK_ID)?.name ?: "John"} 3:16"
-                        SearchEmptyState(
-                            prompt = stringResource(R.string.search_empty_prompt),
-                            suggestions = listOf(reference) + suggestions,
-                            onSuggestionClick = { keyword ->
-                                bibleViewModel.onSearchQueryChange(keyword)
-                                bibleViewModel.onSearchSubmit()
-                            }
-                        )
+                        WordsEmptyState(recent = recent, suggestions = listOf(reference) + suggestions, onSuggestionClick = runSearch)
                     }
                     else -> SearchNoResultsState(
                         query = searchState.query,
@@ -324,8 +371,21 @@ private val LANDSCAPE_SWITCH_WIDTH = 360.dp
 /** Material's alpha for disabled content. */
 private const val DISABLED_ALPHA = 0.38f
 
-/** "Exact words | By meaning" (#435): which search ran, and one tap to run the other. TalkBack
- *  reads each as a radio button with its state, in a group. */
+/** Verse text in results, in the reader's serif (#440), smaller than the reader's own 18 sp. */
+private val ResultVerseStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 26.sp)
+
+/** The By meaning prompt over the topic tiles (#440), in the reading serif like the design. */
+private val MeaningPromptStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 28.sp)
+
+/** A result's reference: the label size, a little bolder so it leads the card (#440). */
+@Composable
+private fun referenceStyle() = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+
+/**
+ * "Exact words | By meaning" (#435): which search ran, and one tap to run the other. TalkBack
+ * reads each as a radio button with its state, in a group. The one not chosen shows what it
+ * does (#440): letters for exact words, a spark for meaning.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchModeSwitch(
@@ -335,20 +395,26 @@ private fun SearchModeSwitch(
     modifier: Modifier = Modifier
 ) {
     val options = listOf(
-        SearchMode.WORDS to stringResource(R.string.search_mode_words),
-        SearchMode.MEANING to stringResource(R.string.search_mode_meaning)
+        Triple(SearchMode.WORDS, stringResource(R.string.search_mode_words), Icons.Outlined.TextFields),
+        Triple(SearchMode.MEANING, stringResource(R.string.search_mode_meaning), Icons.Outlined.AutoAwesome)
     )
     // Dimmed the usual Material way when off (a verse reference): the defaults left it looking tappable.
     val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
     val colors = SegmentedButtonDefaults.colors(disabledInactiveContentColor = disabled)
     SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        options.forEachIndexed { index, (option, label) ->
+        options.forEachIndexed { index, (option, label, icon) ->
+            val selected = option == mode
             SegmentedButton(
-                selected = option == mode,
+                selected = selected,
                 onClick = { onSelect(option) },
                 enabled = option == SearchMode.WORDS || meaningEnabled,
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                colors = colors
+                colors = colors,
+                icon = {
+                    SegmentedButtonDefaults.Icon(active = selected) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+                    }
+                }
             ) {
                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -356,57 +422,274 @@ private fun SearchModeSwitch(
     }
 }
 
+/** "Whole Bible / Old Testament / New Testament" over Exact words' results (#440). Scrolls
+ *  sideways when the labels don't fit (long in some languages, or with a large font). */
+@Composable
+private fun TestamentChips(selected: TestamentFilter, onSelect: (TestamentFilter) -> Unit, modifier: Modifier = Modifier) {
+    val options = listOf(
+        TestamentFilter.WHOLE_BIBLE to R.string.search_filter_whole_bible,
+        TestamentFilter.OLD_TESTAMENT to R.string.search_filter_old_testament,
+        TestamentFilter.NEW_TESTAMENT to R.string.search_filter_new_testament
+    )
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.lg)
+    ) {
+        options.forEach { (option, label) ->
+            val isSelected = option == selected
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelect(option) },
+                label = { Text(stringResource(label)) },
+                leadingIcon = if (isSelected) {
+                    { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                } else null,
+                // Selected like the mode switch above it: secondaryContainer, solid black or white in Ink.
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = isSelected,
+                    borderColor = MaterialTheme.colorScheme.outline
+                )
+            )
+        }
+    }
+}
+
+/** Search's "Recent" (#440): [onRun] searches one again, [onFill] puts it in the field to change. */
+private class RecentList(
+    val searches: List<String>,
+    val onRun: (String) -> Unit,
+    val onFill: (String) -> Unit,
+    val onClear: () -> Unit
+)
+
+/** "Recent" in the design's accent, with Clear at its end. */
+@Composable
+private fun RecentHeader(onClear: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm)
+    ) {
+        Text(
+            text = stringResource(R.string.search_recent_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        TextButton(onClick = onClear) { Text(stringResource(R.string.search_recent_clear)) }
+    }
+}
+
+/** A section title in the design's accent ("Try one of these"). */
+@Composable
+private fun AccentHeader(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.semantics { heading() }
+    )
+}
+
+/**
+ * Exact words before a search (#440): recent searches, newest first, then example searches
+ * (#88). Scrolls, so landscape reaches all of it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchEmptyState(prompt: String, suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
-    // Centered when it fits, scrollable when it doesn't: in landscape the suggestions were
-    // pushed below the screen with no way to reach them (#88).
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(Spacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+private fun WordsEmptyState(recent: RecentList, suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(top = Spacing.lg, bottom = Spacing.xl)
+    ) {
+        if (recent.searches.isEmpty()) {
+            // Nothing searched yet: what can be searched, where Recent will be.
             Text(
-                text = prompt,
+                text = stringResource(R.string.search_empty_prompt),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xl)
+                modifier = Modifier.padding(horizontal = Spacing.lg)
             )
-            // None when the version's language has no list, or none of its words find anything (#60, #88).
-            if (suggestions.isEmpty()) return@Column
-            Text(
-                text = stringResource(R.string.search_suggestions_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = Spacing.sm)
-            )
-            // Wrapped and centered: the examples by meaning are whole sentences (#435).
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally)
+        } else {
+            RecentHeader(recent.onClear)
+            // surfaceContainer, not the design's surfaceContainerLow: in Parchment and Ink light that
+            // one is within a shade of the page, and the panel vanished.
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)
             ) {
-                suggestions.forEach { keyword ->
-                    SuggestionChip(
-                        onClick = { onSuggestionClick(keyword) },
-                        label = { Text(keyword) },
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
+                Column(modifier = Modifier.padding(vertical = Spacing.xs)) {
+                    recent.searches.forEach { search -> RecentRow(search, recent) }
                 }
             }
+        }
+        // None when the version's language has no list, or none of its words find anything (#60, #88).
+        if (suggestions.isEmpty()) return@Column
+        AccentHeader(
+            stringResource(R.string.search_suggestions_title),
+            Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xl, bottom = Spacing.sm)
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.padding(horizontal = Spacing.lg)
+        ) {
+            suggestions.forEach { keyword ->
+                SuggestionChip(
+                    onClick = { onSuggestionClick(keyword) },
+                    label = { Text(keyword) },
+                    shape = CircleShape,
+                    colors = SuggestionChipDefaults.suggestionChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
+                    border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
+                )
+            }
+        }
+    }
+}
+
+/** One past search: the row runs it again, the arrow puts it in the field to change it first. */
+@Composable
+private fun RecentRow(search: String, recent: RecentList) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = RECENT_ROW_HEIGHT)
+            .clickable { recent.onRun(search) }
+            .padding(start = Spacing.lg, end = Spacing.xs)
+    ) {
+        Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = search,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = Spacing.lg)
+        )
+        IconButton(onClick = { recent.onFill(search) }) {
+            Icon(
+                Icons.Outlined.NorthWest,
+                contentDescription = stringResource(R.string.search_recent_fill, search),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private val RECENT_ROW_HEIGHT = 52.dp
+
+/** A topic tile on By meaning's empty screen (#440): its label, and the search it runs. */
+private class Topic(val label: Int, val query: Int, val icon: ImageVector)
+
+private val TOPICS = listOf(
+    Topic(R.string.search_topic_anxious, R.string.search_topic_anxious_query, Icons.Outlined.Air),
+    Topic(R.string.search_topic_alone, R.string.search_topic_alone_query, Icons.Outlined.Person),
+    Topic(R.string.search_topic_forgiveness, R.string.search_topic_forgiveness_query, Icons.Outlined.FavoriteBorder),
+    Topic(R.string.search_topic_hope, R.string.search_topic_hope_query, Icons.Outlined.WbSunny),
+    Topic(R.string.search_topic_grief, R.string.search_topic_grief_query, Icons.Outlined.WaterDrop),
+    Topic(R.string.search_topic_strength, R.string.search_topic_strength_query, Icons.Outlined.Landscape)
+)
+
+/**
+ * By meaning before a search (#435, #440): the prompt, topic tiles that each run a search by
+ * meaning, then recent searches as chips. Two tiles a row, three in landscape.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MeaningEmptyState(recent: RecentList, onTopic: (String) -> Unit) {
+    val columns = if (isCompactHeight()) 3 else 2
+    val queries = TOPICS.map { stringResource(it.query) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xl)
+    ) {
+        Text(
+            text = stringResource(R.string.search_meaning_empty_prompt),
+            style = MeaningPromptStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = stringResource(R.string.search_meaning_topics_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.lg)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+            TOPICS.indices.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                    row.forEach { i -> TopicTile(TOPICS[i], onClick = { onTopic(queries[i]) }, modifier = Modifier.weight(1f)) }
+                    // An unfilled last row keeps its tiles the width of the rest.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        if (recent.searches.isEmpty()) return@Column
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Spacing.md)) {
+            AccentHeader(stringResource(R.string.search_recent_title), Modifier.weight(1f))
+            TextButton(onClick = recent.onClear) { Text(stringResource(R.string.search_recent_clear)) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            recent.searches.forEach { search ->
+                SuggestionChip(
+                    onClick = { recent.onRun(search) },
+                    label = { Text(search, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    icon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(SuggestionChipDefaults.IconSize)) },
+                    colors = SuggestionChipDefaults.suggestionChipColors(
+                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
+                )
+            }
+        }
+    }
+}
+
+private val TILE_GAP = Spacing.sm
+private val TILE_HEIGHT = 84.dp
+private val TILE_ICON_SIZE = 32.dp
+
+/** One topic: a round icon on the second accent, the label under it. The border keeps the tile
+ *  apart from the page where surfaceContainerLow is a shade away from it (Parchment, Ink). */
+@Composable
+private fun TopicTile(topic: Topic, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.heightIn(min = TILE_HEIGHT)
+    ) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(Spacing.md)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(TILE_ICON_SIZE).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+            ) {
+                Icon(topic.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
+            }
+            Text(
+                text = stringResource(topic.label),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = Spacing.sm)
+            )
         }
     }
 }
@@ -506,14 +789,17 @@ private class WordsStatus(
 )
 
 /**
- * Exact words' results (#435). [onFindHelpline] is there when the phone's own crisis phrases
- * match the query (#444): the Bible Helper's help card comes first, before any verse, and stays
- * even when no verse has these words.
+ * Exact words' results (#435), as cards with the searched words marked (#440), in the chosen
+ * [testament]. [onFindHelpline] is there when the phone's own crisis phrases match the query
+ * (#444): the Bible Helper's help card comes first, before any verse, and stays even when no
+ * verse has these words.
  */
 @Composable
 private fun WordResultsList(
     query: String,
     searchedVerses: List<VerseUI>,
+    testament: TestamentFilter,
+    markWords: Boolean,
     bookNames: Map<Int, String>,
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
     words: WordsStatus,
@@ -521,12 +807,13 @@ private fun WordResultsList(
     onRetry: () -> Unit,
     placeholders: Boolean
 ) {
-    // A fresh scroll position per query: new results start at the top, while Back from a verse
-    // still restores where the user was in these results.
-    key(query) {
+    val shown = remember(searchedVerses, testament) { testament.apply(searchedVerses) }
+    // A fresh scroll position per query and testament: new results start at the top, while Back
+    // from a verse still restores where the user was in these results.
+    key(query, testament) {
         val listState = rememberLazyListState()
         HideKeyboardOnScroll(listState)
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.sm)) {
             if (onFindHelpline != null) {
                 item(key = "crisis_card") {
                     AiCrisisCard(
@@ -541,12 +828,22 @@ private fun WordResultsList(
                 }
             }
             wordsNotes(words)
+            // The chosen testament has none of what was found (yet: a licensed version finds more below).
+            if (searchedVerses.isNotEmpty() && shown.isEmpty()) item(key = "words_none_in_testament") {
+                SectionNote(
+                    stringResource(
+                        if (testament == TestamentFilter.OLD_TESTAMENT) R.string.search_filter_none_old else R.string.search_filter_none_new
+                    )
+                )
+            }
             // GROUP BY book/chapter/verse makes this unique, unlike VerseUI.id's string hash.
-            items(searchedVerses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
+            items(shown, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
                 val bookName = bookNames[verse.bookId ?: 0] ?: BibleBooks.getBookById(verse.bookId ?: 0)?.name ?: "Unknown"
-                SearchResultRow(
+                WordResultCard(
                     reference = "$bookName ${verse.chapter}:${verse.verse}",
+                    versionName = words.versionName,
                     text = verse.text,
+                    query = query.takeIf { markWords },
                     onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
                 )
             }
@@ -557,11 +854,71 @@ private fun WordResultsList(
 }
 
 /**
+ * One Exact words result (#440): a rounded card with the reference in the accent, the version at
+ * its end, and the verse with [query]'s words marked as search found them.
+ *
+ * surfaceContainer, not the design's surfaceContainerLow: in Parchment and Ink light that one is
+ * within a shade of the page, so the cards vanished into it.
+ */
+@Composable
+private fun WordResultCard(reference: String, versionName: String, text: String, query: String?, onClick: () -> Unit) {
+    val mark = SpanStyle(
+        background = MaterialTheme.colorScheme.searchMark,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        fontWeight = FontWeight.SemiBold
+    )
+    val marked = remember(text, query, mark) {
+        val ranges = if (query == null) emptyList() else searchMatchRanges(text, query)
+        buildAnnotatedString {
+            var at = 0
+            for (range in ranges) {
+                append(text.substring(at, range.first))
+                withStyle(mark) { append(text.substring(range.first, range.last + 1)) }
+                at = range.last + 1
+            }
+            append(text.substring(at))
+        }
+    }
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.searchResultCard,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = CARD_GAP / 2)
+    ) {
+        Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = reference,
+                    style = referenceStyle(),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = versionName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = Spacing.sm)
+                )
+            }
+            Text(
+                text = marked,
+                style = ResultVerseStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = Spacing.xs)
+            )
+        }
+    }
+}
+
+private val CARD_GAP = Spacing.sm
+
+/**
  * By meaning's results (#287, #435), from the server once the search is submitted. When the
- * query matched a topic guide, its "Key passages" come first (#320), then "Related by meaning".
- * When that guide is the crisis guide, the Bible Helper's help card and then the key passages come
- * first of all (#324); offline or unavailable, the card alone when the phone's own crisis phrases
- * match (#330).
+ * query matched a topic guide, its "Key passages" card comes first (#320, #440), then the verses
+ * "Related by meaning". When that guide is the crisis guide, the Bible Helper's help card and then
+ * the key passages come first of all (#324); offline or unavailable, the card alone when the
+ * phone's own crisis phrases match (#330).
  */
 @Composable
 private fun MeaningResultsList(
@@ -739,9 +1096,9 @@ private fun LazyListScope.meaningSection(
             }
             items(state.results, key = { "meaning_${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
                 val bookName = bookNames[verse.bookId] ?: BibleBooks.getBookById(verse.bookId)?.name ?: "Unknown"
-                SearchResultRow(
+                MeaningResultRow(
                     reference = meaning.taggedReference("$bookName ${verse.chapter}:${verse.verse}", verse.versionId),
-                    text = AnnotatedString(verse.text),
+                    text = verse.text,
                     onClick = { onVerseClicked(verse.bookId, verse.chapter, verse.verse) }
                 )
             }
@@ -762,7 +1119,10 @@ private fun LazyListScope.meaningSection(
     }
 }
 
-/** The "Key passages" header and rows (#320), when the search is done and a guide matched. */
+/**
+ * The "Key passages" card (#320, #440), when the search is done and a guide matched: one chip per
+ * passage, opening it in the reader. Only references, no verse text, so no version tag is owed.
+ */
 private fun LazyListScope.keyPassagesSection(
     meaning: MeaningSection,
     bookNames: Map<Int, String>,
@@ -770,47 +1130,52 @@ private fun LazyListScope.keyPassagesSection(
 ) {
     val state = meaning.state
     if (state.status != MeaningSearchStatus.DONE || state.keyPassages.isEmpty()) return
-    item(key = "key_header") { SectionHeader(stringResource(R.string.search_section_key_passages)) }
-    items(state.keyPassages, key = { "key_${it.reference}" }) { passage ->
-        KeyPassageRow(passage, meaning, bookNames, onVerseClicked)
+    item(key = "key_passages") {
+        KeyPassagesCard(
+            references = state.keyPassages.map { passage ->
+                formatVerseReference(passage.reference) { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" } to {
+                    onVerseClicked(passage.reference.bookId, passage.reference.chapter, passage.reference.startVerse ?: 1)
+                }
+            }
+        )
     }
 }
 
-/** One key passage (#320): a verse, or a range or whole chapter with its verses numbered, cut short when long. */
-@Composable
-private fun KeyPassageRow(
-    passage: KeyPassage,
-    meaning: MeaningSection,
-    bookNames: Map<Int, String>,
-    onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit
-) {
-    val reference = formatVerseReference(passage.reference) { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
-    SearchResultRow(
-        reference = meaning.taggedReference(reference, passage.versionId),
-        text = passageText(passage.verses, MaterialTheme.colorScheme.onSurfaceVariant),
-        // A whole chapter (Psalm 73) or a long range (Ephesians 5:21-33) would push everything else
-        // off the screen; the reader is a tap away. 8 lines, like the Bible Helper's verse cards.
-        maxLines = KEY_PASSAGE_MAX_LINES,
-        onClick = { onVerseClicked(passage.reference.bookId, passage.reference.chapter, passage.reference.startVerse ?: 1) }
-    )
-}
+private val KEY_CHIP_HEIGHT = 32.dp
 
-private const val KEY_PASSAGE_MAX_LINES = 8
-
-/**
- * [reference] with its version's tag when it's from the bundled KJV because the selected
- * translation lacks it, or from a licensed version, whose tag links to its publisher (Lockman's
- * rule for quoted verses, #383).
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MeaningSection.taggedReference(reference: String, versionId: String): AnnotatedString {
-    val publisher = publisherUrl(versionId)
-    val linkColor = versionTagLinkColor
-    return buildAnnotatedString {
-        append(reference)
-        if (versionId != selectedVersionId || publisher != null) {
-            append(" · ")
-            appendVersionTag(versionLabel(versionId), publisher, linkColor, onOpenLink)
+private fun KeyPassagesCard(references: List<Pair<String, () -> Unit>>) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)
+    ) {
+        Column(modifier = Modifier.padding(start = Spacing.lg, end = Spacing.md, top = Spacing.md, bottom = Spacing.xs)) {
+            Text(
+                text = stringResource(R.string.search_section_key_passages),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() }.padding(bottom = Spacing.xs)
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                references.forEach { (reference, onClick) ->
+                    // The page's color on the tint, like the design: a chip that reads as a way out.
+                    Surface(
+                        onClick = onClick,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.heightIn(min = KEY_CHIP_HEIGHT).padding(horizontal = Spacing.md)
+                        ) {
+                            Text(text = reference, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -836,16 +1201,17 @@ private fun LazyListScope.placeholderItems(wakeHint: Boolean = false) {
     item(key = "placeholders") { SearchPlaceholders(wakeHint) }
 }
 
+/** A section title in the accent, like the design's "Verses" (#440). */
 @Composable
 private fun SectionHeader(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { heading() }
-            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xs)
+            .padding(start = Spacing.lg + Spacing.xs, end = Spacing.lg, top = Spacing.md, bottom = Spacing.xs)
     )
 }
 
@@ -864,35 +1230,43 @@ private fun SectionNote(text: String, onRetry: (() -> Unit)? = null) {
     }
 }
 
+/**
+ * [MeaningSection]'s [reference] with its version's tag when it's from the bundled KJV because the
+ * selected translation lacks it, or from a licensed version, whose tag links to its publisher
+ * (Lockman's rule for quoted verses, #383).
+ */
 @Composable
-private fun SearchResultRow(reference: String, text: String, onClick: () -> Unit) =
-    SearchResultRow(reference, AnnotatedString(text), onClick = onClick)
-
-@Composable
-private fun SearchResultRow(reference: String, text: AnnotatedString, maxLines: Int = Int.MAX_VALUE, onClick: () -> Unit) =
-    SearchResultRow(AnnotatedString(reference), text, maxLines, onClick)
-
-@Composable
-private fun SearchResultRow(reference: AnnotatedString, text: AnnotatedString, maxLines: Int = Int.MAX_VALUE, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-    ) {
-        Text(
-            text = reference,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = Spacing.xs)
-        )
+private fun MeaningSection.taggedReference(reference: String, versionId: String): AnnotatedString {
+    val publisher = publisherUrl(versionId)
+    val linkColor = versionTagLinkColor
+    return buildAnnotatedString {
+        append(reference)
+        if (versionId != selectedVersionId || publisher != null) {
+            append(" · ")
+            appendVersionTag(versionLabel(versionId), publisher, linkColor, onOpenLink)
+        }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+/** One By meaning result (#440): an open row, the reference in the accent over the verse, and a
+ *  thin line under it. */
+@Composable
+private fun MeaningResultRow(reference: AnnotatedString, text: String, onClick: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = Spacing.xs, vertical = Spacing.md)
+        ) {
+            Text(text = reference, style = referenceStyle(), color = MaterialTheme.colorScheme.primary)
+            Text(
+                text = text,
+                style = ResultVerseStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = Spacing.xs)
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
 }
