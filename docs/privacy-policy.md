@@ -5,7 +5,7 @@ permalink: /privacy/
 
 # TreasuredWord privacy policy
 
-**Effective date:** November 27, 2026
+**Effective date:** November 30, 2026
 
 TreasuredWord is a free Bible reading app made by Daniel Pino, an independent developer. In this policy, "we" and "us" mean Daniel Pino, the developer of TreasuredWord. It explains what information the app uses, where it goes, and the choices you have. If you have questions, email [pinoponedaniel@gmail.com](mailto:pinoponedaniel@gmail.com).
 
@@ -22,7 +22,7 @@ TreasuredWord is a free Bible reading app made by Daniel Pino, an independent de
 
 ## Using the app without an account
 
-Everything you create (highlights, notes, the verses you're memorizing and your practice progress, your bookmark, reading position, theme, text size, language and reminder settings) is stored only on your device.
+Everything you create (highlights, notes, the verses you're memorizing and your practice progress, your bookmark, reading position, theme, text size, language and reminder settings) is stored only on your device. So are your recent searches, which the **Search** tab lists so you can run them again: they're never sent anywhere, aren't in your phone's backup, and **Clear** removes them.
 
 ## If you create an account
 

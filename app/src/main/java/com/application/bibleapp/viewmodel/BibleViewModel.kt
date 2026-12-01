@@ -552,6 +552,10 @@ class BibleViewModel(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _recentSearches = MutableStateFlow(repository.loadRecentSearches())
+    /** Search's "Recent" list (#440), newest first, on this phone only. */
+    val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
+
     private val _themeMode = MutableStateFlow(repository.loadThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
@@ -1688,6 +1692,7 @@ class BibleViewModel(
                 verseSearch.submit()
             }
             SearchMode.MEANING -> {
+                rememberSearch(query)
                 verseSearch.onQueryChange(query, search = false)
                 meaningSearch.submit(query)
             }
@@ -1700,16 +1705,39 @@ class BibleViewModel(
     fun isWordsOnlySearch(query: String): Boolean =
         isWordsOnly(query) { parseVerseReference(it, _bookNames.value) != null }
 
+    /** A verse reference ("John 3:16"): its result is the passage itself, so no words are marked
+     *  in it and the testament chips have nothing to filter (#440). */
+    fun isVerseReference(query: String): Boolean = parseVerseReference(query, _bookNames.value) != null
+
     /** The results list scrolled near its end, or Retry: find more (a licensed version, #382). */
     fun onSearchLoadMore() = verseSearch.loadMore()
 
     /** Search now in the shown mode (#435), without waiting for typing to pause (keyboard Search
      *  key, a suggestion, Retry). By meaning runs only then (#287). */
     fun onSearchSubmit() {
+        rememberSearch(verseSearch.query.value)
         when (_searchMode.value) {
             SearchMode.WORDS -> verseSearch.submit()
             SearchMode.MEANING -> meaningSearch.submit(verseSearch.query.value)
         }
+    }
+
+    /**
+     * Adds [query] to Recent (#440). Called when a search is asked for (the Search key, a chip or
+     * tile, a mode tap that runs By meaning) and when one of its results is opened, so a search
+     * typed and read as it appears counts too, but not every half-typed word that ran on the way.
+     */
+    fun rememberSearch(query: String) {
+        val updated = RecentSearches.add(_recentSearches.value, query)
+        if (updated == _recentSearches.value) return
+        _recentSearches.value = updated
+        repository.saveRecentSearches(updated)
+    }
+
+    /** Recent's Clear (#440). */
+    fun clearRecentSearches() {
+        _recentSearches.value = emptyList()
+        repository.saveRecentSearches(emptyList())
     }
 
     /** What reporting the current search would send (#402), or null until search by meaning has answered. */

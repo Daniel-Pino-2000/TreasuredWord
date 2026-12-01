@@ -2,6 +2,7 @@ package com.application.bibleapp.data.repository
 
 import com.application.bibleapp.data.model.RecentPlace
 import com.application.bibleapp.data.model.RecentPlaces
+import com.application.bibleapp.viewmodel.RecentSearches
 import android.content.Context
 import android.util.Log
 import com.application.bibleapp.data.local.BibleDatabaseManager
@@ -810,6 +811,18 @@ class BibleRepository(
 
     fun loadWidgetColors(): WidgetColors = WidgetColors.fromStored(prefs.getString(KEY_WIDGET_COLORS, null))
 
+    /** Search's "Recent" list (#440), in its own file: backup copies bible_prefs.xml to the Google
+     *  account, and searches can be personal, so these stay on this phone only. */
+    private val recentSearchPrefs by lazy {
+        context.applicationContext.getSharedPreferences(RECENT_SEARCHES_PREFS, Context.MODE_PRIVATE)
+    }
+
+    fun loadRecentSearches(): List<String> = RecentSearches.decode(recentSearchPrefs.getString(KEY_RECENT_SEARCHES, null))
+
+    fun saveRecentSearches(list: List<String>) {
+        recentSearchPrefs.edit().putString(KEY_RECENT_SEARCHES, RecentSearches.encode(list)).apply()
+    }
+
     /** Home's Verse to memorize tile (#365) keeps its own daily pick, by the widget's rules (#364). */
     internal fun loadHomeMemorizePick(): MemorizePick? {
         val day = prefs.getString(KEY_HOME_MEMORIZE_DAY, null) ?: return null
@@ -1053,6 +1066,9 @@ class BibleRepository(
 
     internal companion object {
         private const val PREFS_NAME = "bible_prefs"
+        /** Left out of backup_rules.xml and data_extraction_rules.xml on purpose (#440). */
+        private const val RECENT_SEARCHES_PREFS = "recent_searches"
+        private const val KEY_RECENT_SEARCHES = "recent_searches"
         /** How many too-big-to-save ESV chapters stay in memory (#377): the few just read. */
         private const val UNSAVED_ESV_CHAPTERS = 3
 
