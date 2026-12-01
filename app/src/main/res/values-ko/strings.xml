@@ -82,6 +82,27 @@
     <string name="title_search">검색</string>
     <string name="title_you">나</string>
     <string name="title_select_book">책 선택</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">구약</string>
+    <string name="book_section_new_testament">신약</string>
+    <string name="book_picker_recent">최근</string>
+    <string name="book_group_law">율법서</string>
+    <string name="book_group_history">역사서</string>
+    <string name="book_group_wisdom">시가서</string>
+    <string name="book_group_major_prophets">대선지서</string>
+    <string name="book_group_minor_prophets">소선지서</string>
+    <string name="book_group_gospels">복음서</string>
+    <string name="book_group_letters_paul">바울 서신</string>
+    <string name="book_group_letters_general">일반 서신</string>
+    <string name="book_group_prophecy">예언서</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="other">%d권</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="other">%d장</item>
+    </plurals>
     <string name="title_select_verse">절 선택</string>
     <string name="title_select_version">번역본 선택</string>
     <string name="title_sign_in">로그인</string>

@@ -85,6 +85,29 @@
     <string name="title_search">Search</string>
     <string name="title_you">You</string>
     <string name="title_select_book">Select Book</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">Old Testament</string>
+    <string name="book_section_new_testament">New Testament</string>
+    <string name="book_picker_recent">Recent</string>
+    <string name="book_group_law">Law</string>
+    <string name="book_group_history">History</string>
+    <string name="book_group_wisdom">Poetry and wisdom</string>
+    <string name="book_group_major_prophets">Major prophets</string>
+    <string name="book_group_minor_prophets">Minor prophets</string>
+    <string name="book_group_gospels">Gospels</string>
+    <string name="book_group_letters_paul">Paul\'s letters</string>
+    <string name="book_group_letters_general">General letters</string>
+    <string name="book_group_prophecy">Prophecy</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
     <string name="title_select_verse">Select Verse</string>
     <string name="title_select_version">Select Version</string>
     <string name="title_sign_in">Sign In</string>

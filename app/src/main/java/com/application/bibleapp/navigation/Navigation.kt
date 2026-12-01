@@ -345,6 +345,11 @@ fun Navigation(
                 },
                 onChapterClick = { bookId, chapterNumber ->
                     navController.navigate(Screen.VersePicker.createRoute(bookId, chapterNumber))
+                },
+                // A Recent place goes straight back to reading, at the chapter left off (#440).
+                onRecentClick = { bookId, chapterNumber ->
+                    bibleViewModel.setBook(bookId, chapterNumber)
+                    navController.returnToReader()
                 }
             )
         }

@@ -83,6 +83,29 @@
     <string name="title_search">Maghanap</string>
     <string name="title_you">Ikaw</string>
     <string name="title_select_book">Pumili ng Aklat</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">Lumang Tipan</string>
+    <string name="book_section_new_testament">Bagong Tipan</string>
+    <string name="book_picker_recent">Kamakailan</string>
+    <string name="book_group_law">Kautusan</string>
+    <string name="book_group_history">Kasaysayan</string>
+    <string name="book_group_wisdom">Tula at karunungan</string>
+    <string name="book_group_major_prophets">Mga pangunahing propeta</string>
+    <string name="book_group_minor_prophets">Mga menor na propeta</string>
+    <string name="book_group_gospels">Mga Ebanghelyo</string>
+    <string name="book_group_letters_paul">Mga sulat ni Pablo</string>
+    <string name="book_group_letters_general">Mga pangkalahatang sulat</string>
+    <string name="book_group_prophecy">Propesiya</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="one">%d aklat</item>
+        <item quantity="other">%d aklat</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="one">%d kabanata</item>
+        <item quantity="other">%d kabanata</item>
+    </plurals>
     <string name="title_select_verse">Pumili ng Talata</string>
     <string name="title_select_version">Pumili ng Bersyon</string>
     <string name="title_sign_in">Mag-sign In</string>

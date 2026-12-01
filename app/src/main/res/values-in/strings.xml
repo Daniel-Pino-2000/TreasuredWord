@@ -82,6 +82,27 @@
     <string name="title_search">Cari</string>
     <string name="title_you">Anda</string>
     <string name="title_select_book">Pilih Kitab</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">Perjanjian Lama</string>
+    <string name="book_section_new_testament">Perjanjian Baru</string>
+    <string name="book_picker_recent">Terakhir dibaca</string>
+    <string name="book_group_law">Taurat</string>
+    <string name="book_group_history">Sejarah</string>
+    <string name="book_group_wisdom">Puisi dan hikmat</string>
+    <string name="book_group_major_prophets">Nabi-nabi besar</string>
+    <string name="book_group_minor_prophets">Nabi-nabi kecil</string>
+    <string name="book_group_gospels">Injil</string>
+    <string name="book_group_letters_paul">Surat-surat Paulus</string>
+    <string name="book_group_letters_general">Surat-surat umum</string>
+    <string name="book_group_prophecy">Nubuat</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="other">%d kitab</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="other">%d pasal</item>
+    </plurals>
     <string name="title_select_verse">Pilih Ayat</string>
     <string name="title_select_version">Pilih Versi</string>
     <string name="title_sign_in">Masuk</string>

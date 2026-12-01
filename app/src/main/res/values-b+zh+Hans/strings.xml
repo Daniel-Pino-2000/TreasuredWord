@@ -81,6 +81,27 @@
     <string name="title_search">搜索</string>
     <string name="title_you">我</string>
     <string name="title_select_book">选择书卷</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">旧约</string>
+    <string name="book_section_new_testament">新约</string>
+    <string name="book_picker_recent">最近</string>
+    <string name="book_group_law">律法书</string>
+    <string name="book_group_history">历史书</string>
+    <string name="book_group_wisdom">诗歌智慧书</string>
+    <string name="book_group_major_prophets">大先知书</string>
+    <string name="book_group_minor_prophets">小先知书</string>
+    <string name="book_group_gospels">福音书</string>
+    <string name="book_group_letters_paul">保罗书信</string>
+    <string name="book_group_letters_general">普通书信</string>
+    <string name="book_group_prophecy">预言书</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="other">%d 卷</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="other">%d 章</item>
+    </plurals>
     <string name="title_select_verse">选择经节</string>
     <string name="title_select_version">选择译本</string>
     <string name="title_sign_in">登录</string>

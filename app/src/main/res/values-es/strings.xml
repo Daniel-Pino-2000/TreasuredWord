@@ -83,6 +83,29 @@
     <string name="title_search">Buscar</string>
     <string name="title_you">Tú</string>
     <string name="title_select_book">Elegir libro</string>
+    <!-- Book picker (#440): testament headers, Recent row, and the kind of book above each group. -->
+    <string name="book_section_old_testament">Antiguo Testamento</string>
+    <string name="book_section_new_testament">Nuevo Testamento</string>
+    <string name="book_picker_recent">Recientes</string>
+    <string name="book_group_law">Ley</string>
+    <string name="book_group_history">Historia</string>
+    <string name="book_group_wisdom">Poesía y sabiduría</string>
+    <string name="book_group_major_prophets">Profetas mayores</string>
+    <string name="book_group_minor_prophets">Profetas menores</string>
+    <string name="book_group_gospels">Evangelios</string>
+    <string name="book_group_letters_paul">Cartas de Pablo</string>
+    <string name="book_group_letters_general">Cartas generales</string>
+    <string name="book_group_prophecy">Profecía</string>
+    <!-- How many books a testament has, next to its header. %d is the number. -->
+    <plurals name="book_count">
+        <item quantity="one">%d libro</item>
+        <item quantity="other">%d libros</item>
+    </plurals>
+    <!-- How many chapters a book has, read by TalkBack on its row. %d is the number. -->
+    <plurals name="book_chapter_count">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
     <string name="title_select_verse">Elegir versículo</string>
     <string name="title_select_version">Elegir versión</string>
     <string name="title_sign_in">Iniciar sesión</string>
