@@ -2,8 +2,8 @@ package com.application.bibleapp.screens
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -76,6 +78,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -116,7 +119,9 @@ import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.ui.theme.HighlightColors
 import com.application.bibleapp.ui.theme.searchMark
+import com.application.bibleapp.ui.theme.topicTileFill
 import com.application.bibleapp.ui.theme.searchResultCard
 import com.application.bibleapp.utils.AppLanguage
 import com.application.bibleapp.utils.CrisisPhrases
@@ -589,16 +594,19 @@ private fun RecentRow(search: String, recent: RecentList) {
 
 private val RECENT_ROW_HEIGHT = 52.dp
 
-/** A topic tile on By meaning's empty screen (#440): its label, and the search it runs. */
-private class Topic(val label: Int, val query: Int, val icon: ImageVector)
+/** A topic tile on By meaning's empty screen (#440): its label, the search it runs, and its
+ *  color, one of the highlight swatches. */
+private class Topic(val label: Int, val query: Int, val icon: ImageVector, val swatch: Color)
 
+// Calm hues for worry and grief, warm ones for forgiveness and hope, green for strength. Blue
+// twice, never side by side: there are five swatches for six topics.
 private val TOPICS = listOf(
-    Topic(R.string.search_topic_anxious, R.string.search_topic_anxious_query, Icons.Outlined.Air),
-    Topic(R.string.search_topic_alone, R.string.search_topic_alone_query, Icons.Outlined.Person),
-    Topic(R.string.search_topic_forgiveness, R.string.search_topic_forgiveness_query, Icons.Outlined.FavoriteBorder),
-    Topic(R.string.search_topic_hope, R.string.search_topic_hope_query, Icons.Outlined.WbSunny),
-    Topic(R.string.search_topic_grief, R.string.search_topic_grief_query, Icons.Outlined.WaterDrop),
-    Topic(R.string.search_topic_strength, R.string.search_topic_strength_query, Icons.Outlined.Landscape)
+    Topic(R.string.search_topic_anxious, R.string.search_topic_anxious_query, Icons.Outlined.Air, HighlightColors.Blue),
+    Topic(R.string.search_topic_alone, R.string.search_topic_alone_query, Icons.Outlined.Person, HighlightColors.Purple),
+    Topic(R.string.search_topic_forgiveness, R.string.search_topic_forgiveness_query, Icons.Outlined.FavoriteBorder, HighlightColors.Pink),
+    Topic(R.string.search_topic_hope, R.string.search_topic_hope_query, Icons.Outlined.WbSunny, HighlightColors.Yellow),
+    Topic(R.string.search_topic_grief, R.string.search_topic_grief_query, Icons.Outlined.WaterDrop, HighlightColors.Blue),
+    Topic(R.string.search_topic_strength, R.string.search_topic_strength_query, Icons.Outlined.Landscape, HighlightColors.Green)
 )
 
 /**
@@ -630,8 +638,11 @@ private fun MeaningEmptyState(recent: RecentList, onTopic: (String) -> Unit) {
         )
         Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
             TOPICS.indices.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                    row.forEach { i -> TopicTile(TOPICS[i], onClick = { onTopic(queries[i]) }, modifier = Modifier.weight(1f)) }
+                // Tiles in a row share a height when one label wraps to two lines.
+                Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP), modifier = Modifier.height(IntrinsicSize.Min)) {
+                    row.forEach { i ->
+                        TopicTile(TOPICS[i], onClick = { onTopic(queries[i]) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                    }
                     // An unfilled last row keeps its tiles the width of the rest.
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -663,31 +674,36 @@ private val TILE_GAP = Spacing.sm
 private val TILE_HEIGHT = 84.dp
 private val TILE_ICON_SIZE = 32.dp
 
-/** One topic: a round icon on the second accent, the label under it. The border keeps the tile
- *  apart from the page where surfaceContainerLow is a shade away from it (Parchment, Ink). */
+/**
+ * One topic (#440, option C): centered, its highlight color as a soft tint behind it and solid in
+ * the round icon, so the six are told apart at a glance in every theme (Ink too, as highlights
+ * are). The label says what it is; the color only helps find it again.
+ */
 @Composable
 private fun TopicTile(topic: Topic, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = topicTileFill(topic.swatch, MaterialTheme.colorScheme, isSystemInDarkTheme()),
         modifier = modifier.heightIn(min = TILE_HEIGHT)
     ) {
         Column(
-            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(Spacing.md)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(TILE_ICON_SIZE).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                modifier = Modifier.size(TILE_ICON_SIZE).background(topic.swatch, CircleShape)
             ) {
-                Icon(topic.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(18.dp))
+                // Dark on every swatch, like the highlight picker's check mark (#248).
+                Icon(topic.icon, contentDescription = null, tint = HighlightColors.CheckMark, modifier = Modifier.size(18.dp))
             }
             Text(
                 text = stringResource(topic.label),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = Spacing.sm)
             )
         }

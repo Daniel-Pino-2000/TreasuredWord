@@ -24,6 +24,16 @@ val ColorScheme.searchMark: Color
 private const val MIN_MARK_CONTRAST = 1.12
 private const val MARK_DARKEN = 0.12f
 
+/**
+ * A By meaning topic tile's background (#440): its highlight [swatch] as a soft tint over the page,
+ * weaker in dark mode, as highlights are (#246). Text on it is onSurface.
+ */
+fun topicTileFill(swatch: Color, scheme: ColorScheme, isDark: Boolean): Color =
+    swatch.copy(alpha = if (isDark) TOPIC_TINT_DARK else TOPIC_TINT_LIGHT).compositeOver(scheme.background)
+
+private const val TOPIC_TINT_LIGHT = 0.20f
+private const val TOPIC_TINT_DARK = 0.14f
+
 private fun contrast(a: Color, b: Color): Double {
     val la = a.luminance() + 0.05
     val lb = b.luminance() + 0.05
