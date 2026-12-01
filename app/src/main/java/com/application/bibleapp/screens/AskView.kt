@@ -276,9 +276,9 @@ fun AskView(
     )
 }
 
-/** The chat without its view models, so previews can draw every state. */
+/** The chat without its view models, so previews can draw every state and tests can tap it (#468). */
 @Composable
-private fun AskChat(
+internal fun AskChat(
     state: AskUiState,
     draft: String,
     online: Boolean,

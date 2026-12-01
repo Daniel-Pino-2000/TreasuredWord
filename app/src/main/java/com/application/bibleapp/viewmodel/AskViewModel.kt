@@ -156,6 +156,13 @@ class AskViewModel(
     /** The question [startWithPassage] wrote in the field, to clear if it goes unsent with its passage (#212). */
     private var passageQuestion: String? = null
 
+    /**
+     * Conversations whose passage the person took off before asking again (#468). Reopening one
+     * would otherwise put back the passage of its last question (#281), so the X seemed to do
+     * nothing. A question sent without the passage makes this unneeded, so it's forgotten then.
+     */
+    private val passageRemovedIn = mutableSetOf<Long>()
+
     private val _conversations = MutableStateFlow<List<AiConversation>>(emptyList())
     val conversations: StateFlow<List<AiConversation>> = _conversations.asStateFlow()
 
@@ -187,6 +194,7 @@ class AskViewModel(
         _draft.value = ""
         passageQuestion = null
         val conversationId = _state.value.conversationId
+        conversationId?.let(passageRemovedIn::remove)
         // Shown straight away; the saved copy replaces it once the repository has stored it.
         val passage = _state.value.passage
         val pending = AiMessage(PENDING_ID, conversationId ?: PENDING_ID, AiRole.USER, question, createdAt = "", passage = passage)
@@ -233,9 +241,15 @@ class AskViewModel(
         passageQuestion = null
     }
 
-    /** Takes the attached passage off, so the next questions go without it. */
+    /**
+     * Takes the attached passage off, so the next questions go without it, even after the
+     * conversation is left and reopened (#468). Its untouched default question goes with it, as
+     * it would no longer say which passage; a question the person wrote stays.
+     */
     fun removePassage() {
+        _state.value.conversationId?.let(passageRemovedIn::add)
         _state.update { it.copy(passage = null) }
+        dropPassageQuestion()
     }
 
     /** Sends the conversation's unanswered last question again. */
@@ -288,8 +302,9 @@ class AskViewModel(
                 conversationId = id,
                 messages = messages,
                 // The passage the last question was asked about stays on for follow-ups, as it was
-                // before the conversation was closed (#281). Removed partway, it stays removed.
-                passage = messages.lastOrNull { it.role == AiRole.USER }?.passage,
+                // before the conversation was closed (#281). Removed partway, it stays removed,
+                // also before the next question is sent (#468).
+                passage = messages.lastOrNull { it.role == AiRole.USER }?.passage?.takeUnless { id in passageRemovedIn },
                 // A question left without an answer says why again (#271): the daily limit until
                 // it resets, otherwise Retry.
                 failure = repository.unansweredFailure(id, now()),
@@ -332,6 +347,7 @@ class AskViewModel(
             _state.value = AskUiState()
             _draft.value = ""
             _conversations.value = emptyList()
+            passageRemovedIn.clear()
             // The limit and the count were the account's: another one may sign in next.
             limitReset?.cancel()
             settings.limit = null
@@ -413,6 +429,11 @@ class AskViewModel(
         rememberLimits(result, fromStarter)
         val messages = repository.messages(conversationId)
         _conversations.value = repository.conversations()
+        // Taken off while a new conversation's first question waited, before it had an id (#468).
+        val open = _state.value
+        if (open.conversationId == null && open.passage == null && messages.lastOrNull { it.role == AiRole.USER }?.passage != null) {
+            passageRemovedIn += conversationId
+        }
         _state.update { current ->
             // The person may have opened another conversation meanwhile; this one is saved anyway.
             if (current.conversationId != null && current.conversationId != conversationId) {

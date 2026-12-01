@@ -651,6 +651,66 @@ class AskViewModelTest {
         assertEquals(listOf(passage, null), questions.map { it.passage })
     }
 
+    @Test
+    fun `a passage removed in a reopened conversation stays removed before the next question (#468)`() = runTest {
+        viewModel.startWithPassage(passage, "What does this passage mean?")
+        ask("What does this passage mean?")
+        viewModel.newConversation()
+        viewModel.openConversation(1L)
+        assertEquals(passage, viewModel.state.value.passage)
+
+        viewModel.removePassage()
+        viewModel.newConversation()
+        viewModel.openConversation(1L)
+
+        assertNull(viewModel.state.value.passage)
+        ask("Who said it?")
+        assertEquals(listOf(passage.dto, null), sentPassages())
+    }
+
+    @Test
+    fun `a passage removed right after its answer stays removed after reopening (#468)`() = runTest {
+        viewModel.startWithPassage(passage, "What does this passage mean?")
+        ask("What does this passage mean?")
+
+        viewModel.removePassage()
+        viewModel.newConversation()
+        viewModel.openConversation(1L)
+
+        assertNull(viewModel.state.value.passage)
+    }
+
+    @Test
+    fun `a passage removed while the first question waits stays removed after reopening (#468)`() = runTest {
+        contentType = "text/event-stream"
+        val stream = ByteChannel().also { streamedBody = it }
+        viewModel.startWithPassage(passage, "What does this passage mean?")
+        viewModel.send("en")
+        assertNull("the conversation has no id yet", viewModel.state.value.conversationId)
+
+        viewModel.removePassage()
+        stream.writeStringUtf8(streamOf("done" to """{"answer":"Love [[JHN 13:34]]","crisis":false,"remainingToday":3,"promptVersion":"1"}"""))
+        stream.close()
+        awaitAnswer()
+        viewModel.newConversation()
+        viewModel.openConversation(1L)
+
+        assertNull(viewModel.state.value.passage)
+        assertEquals("the question that went keeps its passage", passage, viewModel.state.value.messages.first().passage)
+    }
+
+    @Test
+    fun `removing the passage clears its untouched question and keeps one the person wrote (#468)`() = runTest {
+        viewModel.startWithPassage(passage, "What does this passage mean?")
+        viewModel.removePassage()
+        assertEquals("", viewModel.draft.value)
+
+        viewModel.startWithPassage(passage, "What does this passage mean?")
+        viewModel.onDraftChange("Who is speaking here?")
+        viewModel.removePassage()
+        assertEquals("Who is speaking here?", viewModel.draft.value)
+    }
+
     private fun sentStarters() = sent.filter { it.first.endsWith("/ai/ask/stream") }
         .map { HttpClientProvider.json.decodeFromString(AiAskRequestDto.serializer(), it.second).starter }
 
