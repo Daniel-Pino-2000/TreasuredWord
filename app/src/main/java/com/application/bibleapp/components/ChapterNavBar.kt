@@ -1,68 +1,102 @@
 package com.application.bibleapp.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.application.bibleapp.ui.theme.Spacing
-import com.application.bibleapp.R
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.application.bibleapp.R
+import com.application.bibleapp.ui.theme.Spacing
 
-/** Quick, subtle — reads as a nudge in the direction of travel, not a distraction. */
-private const val CHAPTER_LABEL_ANIM_MS = 180
+/** A place the reader can go: a book and one of its chapters. */
+data class ChapterStop(val book: Int, val chapter: Int)
+
+/** Where the previous arrow goes: the chapter before, or the last chapter of the book before
+ *  (as [com.application.bibleapp.viewmodel.BibleViewModel.previousChapter] does). Null on Genesis 1. */
+fun previousStop(book: Int, chapter: Int, chapterCount: (Int) -> Int): ChapterStop? = when {
+    chapter > 1 -> ChapterStop(book, chapter - 1)
+    book > 1 -> ChapterStop(book - 1, chapterCount(book - 1))
+    else -> null
+}
+
+/** Where the next arrow goes: the chapter after, or chapter 1 of the next book. Null at the end. */
+fun nextStop(book: Int, chapter: Int, chapterCount: (Int) -> Int, bookCount: Int): ChapterStop? = when {
+    chapter < chapterCount(book) -> ChapterStop(book, chapter + 1)
+    book < bookCount -> ChapterStop(book + 1, 1)
+    else -> null
+}
+
+/** What an arrow's pill says (#440): just the chapter number inside the same book ("2"), the
+ *  other book's name at a book's edge ("Luke"), so the arrows say where they go. */
+fun stopLabel(currentBook: Int, stop: ChapterStop, bookName: (Int) -> String): String =
+    if (stop.book == currentBook) stop.chapter.toString() else bookName(stop.book)
 
 /**
- * The bottom chrome's one navigation row: previous-chapter arrow, the "you are here"
- * book/chapter pill, next-chapter arrow — arrows sit at the row's edges for one-handed
- * thumb reach, the pill stays centered and is the visually heavier of the two pieces
- * (filled with [MaterialTheme.colorScheme.primaryContainer] vs. the arrows' quieter
- * [MaterialTheme.colorScheme.surfaceVariant]) so the group reads as "arrows act on the
- * label between them," not three independent controls.
+ * The reader's chapter row (#440, "Bar 2"): a pill on each side that says where it goes
+ * ("‹ 2", "4 ›"), and between them the book name, small and uppercase, over the chapter number,
+ * large in the reading serif. Tapping the middle opens the book picker.
  *
- * The label cross-fades and slides a short distance on every chapter change — direction
- * follows the book/chapter delta (forward navigation slides left, matching how the arrow
- * that was tapped points), not just whichever arrow was tapped, so a jump from the
- * book/chapter picker still animates sensibly.
+ * The number rolls like an odometer on every change: up when moving forward, down when moving
+ * back, by the book/chapter order rather than which arrow was tapped, so a swipe or a jump from
+ * the picker rolls the right way too. A light spring gives it a small settle at the end. Compose
+ * scales these with the system animation setting, so "Remove animations" makes them instant.
  *
- * [compact] is the landscape variant that lives in the top app bar's title slot (see
- * MainActivity): the three pieces sit snugly together at the start instead of spreading across
- * the full width, with smaller arrow buttons so it fits the bar's height.
+ * [compact] is the landscape variant in the top app bar's title slot (see MainActivity): the
+ * pieces sit snugly at the start, with shorter pills and a smaller number to fit the bar.
  */
 @Composable
 fun ChapterNavBar(
     currentBook: Int,
     bookName: (Int) -> String,
     currentChapter: Int,
-    canGoPrevious: Boolean,
-    canGoNext: Boolean,
+    previous: ChapterStop?,
+    next: ChapterStop?,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSelectBook: () -> Unit,
     compact: Boolean = false
 ) {
-    val arrowSize = if (compact) 40.dp else 48.dp
     Row(
         modifier = if (compact) {
             Modifier
@@ -74,57 +108,170 @@ fun ChapterNavBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (compact) Arrangement.spacedBy(Spacing.sm) else Arrangement.SpaceBetween
     ) {
-        FilledTonalIconButton(
+        DestinationPill(
+            forward = false,
+            label = previous?.let { stopLabel(currentBook, it, bookName) },
+            description = previous?.let {
+                stringResource(R.string.chapter_go_previous, "${bookName(it.book)} ${it.chapter}")
+            } ?: stringResource(R.string.chapter_previous),
             onClick = onPrevious,
-            enabled = canGoPrevious,
-            modifier = Modifier.size(arrowSize),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.primary
+            compact = compact
+        )
+        ChapterLabel(
+            position = ChapterStop(currentBook, currentChapter),
+            bookName = bookName,
+            onClick = onSelectBook,
+            compact = compact
+        )
+        DestinationPill(
+            forward = true,
+            label = next?.let { stopLabel(currentBook, it, bookName) },
+            description = next?.let {
+                stringResource(R.string.chapter_go_next, "${bookName(it.book)} ${it.chapter}")
+            } ?: stringResource(R.string.chapter_next),
+            onClick = onNext,
+            compact = compact
+        )
+    }
+}
+
+/** An arrow with where it goes beside it. [label] null means there's nowhere to go: the pill
+ *  stays (so the row doesn't shift on Genesis 1 or Revelation 22) but is dimmed and inert. */
+@Composable
+private fun DestinationPill(
+    forward: Boolean,
+    label: String?,
+    description: String,
+    onClick: () -> Unit,
+    compact: Boolean
+) {
+    val enabled = label != null
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        // A step darker than the bottom bar's surfaceContainer in light mode and lighter in
+        // dark, so the pill always shows (ThemePaletteContrastTest: "chapter pill").
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .height(if (compact) 40.dp else 48.dp)
+            .widthIn(min = if (compact) 48.dp else 76.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .semantics { contentDescription = description }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(
+                start = if (forward) Spacing.lg else Spacing.sm,
+                end = if (forward) Spacing.sm else Spacing.lg
             )
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.chapter_previous))
-        }
-
-        AnimatedContent(
-            targetState = currentBook to currentChapter,
-            transitionSpec = {
-                val forward = ordinal(targetState) >= ordinal(initialState)
-                val slideDistance = if (forward) 1 else -1
-                (slideInHorizontally(tween(CHAPTER_LABEL_ANIM_MS)) { width -> slideDistance * width / 3 } +
-                    fadeIn(tween(CHAPTER_LABEL_ANIM_MS))) togetherWith
-                    (slideOutHorizontally(tween(CHAPTER_LABEL_ANIM_MS)) { width -> -slideDistance * width / 3 } +
-                        fadeOut(tween(CHAPTER_LABEL_ANIM_MS)))
-            },
-            label = "chapterLabel"
-        ) { (book, chapter) ->
-            FilledTonalButton(
-                onClick = onSelectBook,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
+            if (!forward) ArrowIcon(forward = false)
+            if (label != null) {
                 Text(
-                    text = "${bookName(book)} $chapter",
-                    style = MaterialTheme.typography.titleMedium
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // A neighbouring book's name ("1 Thessalonians") shouldn't squeeze the middle.
+                    modifier = Modifier
+                        .widthIn(max = if (compact) 72.dp else 96.dp)
+                        .clearAndSetSemantics { }
                 )
             }
-        }
-
-        FilledTonalIconButton(
-            onClick = onNext,
-            enabled = canGoNext,
-            modifier = Modifier.size(arrowSize),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.primary
-            )
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.chapter_next))
+            if (forward) ArrowIcon(forward = true)
         }
     }
 }
 
-/** A monotonic-enough sort key for (book, chapter) to tell which of two states comes later. */
-private fun ordinal(position: Pair<Int, Int>): Int = position.first * 1000 + position.second
+@Composable
+private fun ArrowIcon(forward: Boolean) {
+    Icon(
+        imageVector = if (forward) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(24.dp)
+    )
+}
+
+/** The "you are here" label: book name over a rolling chapter number. One button for TalkBack
+ *  ("John 3, choose book and chapter"), not two pieces of text. */
+@Composable
+private fun ChapterLabel(
+    position: ChapterStop,
+    bookName: (Int) -> String,
+    onClick: () -> Unit,
+    compact: Boolean
+) {
+    val current = "${bookName(position.book)} ${position.chapter}"
+    val description = stringResource(R.string.chapter_choose, current)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .padding(horizontal = Spacing.lg, vertical = if (compact) 0.dp else Spacing.xs)
+    ) {
+        AnimatedContent(
+            targetState = position.book,
+            transitionSpec = { fadeIn(tween(LABEL_FADE_MS)) togetherWith fadeOut(tween(LABEL_FADE_MS)) },
+            label = "chapterBook"
+        ) { book ->
+            Text(
+                text = bookName(book).uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    letterSpacing = 1.5.sp,
+                    fontSize = if (compact) 10.sp else 11.sp,
+                    lineHeight = if (compact) 12.sp else 16.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = if (compact) 120.dp else 160.dp)
+            )
+        }
+        AnimatedContent(
+            targetState = position,
+            transitionSpec = {
+                val forward = ordinal(targetState) >= ordinal(initialState)
+                val roll = spring(
+                    dampingRatio = 0.72f,
+                    stiffness = Spring.StiffnessMediumLow,
+                    visibilityThreshold = IntOffset.VisibilityThreshold
+                )
+                (slideInVertically(roll) { height -> if (forward) height else -height } +
+                    fadeIn(tween(ROLL_FADE_MS))) togetherWith
+                    (slideOutVertically(roll) { height -> if (forward) -height else height } +
+                        fadeOut(tween(ROLL_FADE_MS))) using
+                    // Clipped to the number's own box, so the digits roll through a window
+                    // instead of sliding over the book name.
+                    SizeTransform(clip = true)
+            },
+            contentAlignment = Alignment.Center,
+            label = "chapterNumber"
+        ) { stop ->
+            Text(
+                text = stop.chapter.toString(),
+                style = TextStyle(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = if (compact) 22.sp else 30.sp,
+                    lineHeight = if (compact) 26.sp else 36.sp
+                ),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+private const val LABEL_FADE_MS = 180
+private const val ROLL_FADE_MS = 160
+
+/** A monotonic-enough sort key for a place, to tell which of two comes later. */
+private fun ordinal(position: ChapterStop): Int = position.book * 1000 + position.chapter

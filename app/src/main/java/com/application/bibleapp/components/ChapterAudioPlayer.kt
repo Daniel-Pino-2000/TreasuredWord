@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,8 +79,8 @@ fun ChapterAudioPlayer(
     val item = state.item ?: return
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = NavigationBarDefaults.Elevation
+        // The bottom bar's color (#440), so the player and the tabs read as one piece.
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
             // Indeterminate while it loads, so a slow connection doesn't look like a stuck player.

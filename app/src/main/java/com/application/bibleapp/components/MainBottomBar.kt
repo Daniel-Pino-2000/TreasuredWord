@@ -11,18 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,14 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 /**
  * The whole bottom-of-screen chrome — the chapter nav row and the tab navigation row —
  * reads as one cohesive group rather than two stacked strips:
- * - A single outer [Surface] supplies one background color and one base tonal elevation
- *   for the entire group (nav row, tab row, and the gap the system nav bar shows through
- *   via [navigationBarsPadding]), so there's no color or shadow seam between them.
+ * - A single outer [Surface] supplies one background color, surfaceContainer, for the entire
+ *   group (nav row, tab row, and the gap the system nav bar shows through via
+ *   [navigationBarsPadding]), so there's no color or shadow seam between them.
  *   [NavigationBar] below no longer paints its own container color for the same reason.
- * - [ChapterNavBar] — arrows plus the "you are here" book/chapter pill in one row — stays
- *   visible even once the tab row recedes on scroll, sitting at a slightly higher tonal
- *   elevation than its surroundings so it reads as the anchor the rest of the chrome is
- *   arranged around, with a hairline divider marking it off from the tab row below.
+ * - [ChapterNavBar] — the arrow pills and the "you are here" book and chapter in one row —
+ *   stays visible even once the tab row recedes on scroll.
  * - [chromeHiddenFraction] — a single, already-smoothed and debounced 0..1 value (see
  *   MainActivity) — drives the tab row through [CollapsingSection]; [ChapterNavBar] never
  *   collapses, so chapter navigation stays reachable through the whole scroll gesture.
@@ -84,27 +79,17 @@ fun MainBottomBar(
     onBookPickerClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // surfaceContainer, not surface tinted by tonal elevation (#440): the tint came out as dark
+    // as surfaceVariant, so nothing drawn on it could stand out, such as the chapter row's
+    // pills (surfaceContainerHighest). The chapter row shares this color with no divider, so
+    // the arrows and pills read as one group with the tabs, as in the chosen design.
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = NavigationBarDefaults.Elevation
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
             if (currentRoute == Screen.Bible.route) {
-                // A touch more tonal elevation than its surroundings — the row reads as
-                // slightly "raised" relative to the tab row around it, the same system M3
-                // already uses to signal elevation, no new color introduced.
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = NavigationBarDefaults.Elevation + 2.dp
-                ) {
-                    BibleChapterNav(bibleViewModel = bibleViewModel, onSelectBook = onBookPickerClicked)
-                }
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    thickness = 0.5.dp
-                )
+                BibleChapterNav(bibleViewModel = bibleViewModel, onSelectBook = onBookPickerClicked)
             }
 
             CollapsingSection(collapsedFraction = chromeHiddenFraction) {
@@ -157,16 +142,14 @@ fun BibleChapterNav(
     val currentChapter by bibleViewModel.currentChapter.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val chapterStructure by bibleViewModel.chapterStructure.collectAsState()
-    val canGoPrevious = currentBook > 1 || currentChapter > 1
-    val canGoNext = currentChapter < chapterStructure.chapterCount(currentBook) ||
-        currentBook < BibleBooks.allBooks.size
+    val chapterCount: (Int) -> Int = { bookId -> chapterStructure.chapterCount(bookId) }
 
     ChapterNavBar(
         currentBook = currentBook,
         bookName = { bookId -> bookNames[bookId] ?: BibleBooks.getBookById(bookId)?.name ?: "Unknown" },
         currentChapter = currentChapter,
-        canGoPrevious = canGoPrevious,
-        canGoNext = canGoNext,
+        previous = previousStop(currentBook, currentChapter, chapterCount),
+        next = nextStop(currentBook, currentChapter, chapterCount, BibleBooks.allBooks.size),
         onPrevious = { bibleViewModel.previousChapter() },
         onNext = { bibleViewModel.nextChapter() },
         onSelectBook = onSelectBook,
@@ -192,7 +175,8 @@ fun MainNavigationRail(
     NavigationRail(
         modifier = modifier,
         windowInsets = NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start),
-        containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(NavigationBarDefaults.Elevation)
+        // The same color as the bottom bar it replaces in landscape (#440).
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
         // Five tabs (with the Bible Helper) at the rail's own 4 dp spacing don't fit a landscape
         // phone with a tall status bar, and the rail squeezed the last one (#209): no gaps here,

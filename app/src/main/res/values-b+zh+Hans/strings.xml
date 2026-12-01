@@ -117,6 +117,10 @@
 
     <string name="chapter_previous">上一章</string>
     <string name="chapter_next">下一章</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">上一章，%1$s</string>
+    <string name="chapter_go_next">下一章，%1$s</string>
+    <string name="chapter_choose">%1$s，选择书卷和章</string>
 
     <string name="message_copied">已复制到剪贴板</string>
     <string name="message_highlight_removed">已删除标记</string>

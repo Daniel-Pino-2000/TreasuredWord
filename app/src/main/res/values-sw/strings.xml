@@ -118,6 +118,10 @@
 
     <string name="chapter_previous">Sura iliyotangulia</string>
     <string name="chapter_next">Sura inayofuata</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">Sura iliyotangulia, %1$s</string>
+    <string name="chapter_go_next">Sura inayofuata, %1$s</string>
+    <string name="chapter_choose">%1$s, chagua kitabu na sura</string>
 
     <string name="message_copied">Imenakiliwa kwenye ubao wa kunakili</string>
     <string name="message_highlight_removed">Kiangazio kimeondolewa</string>

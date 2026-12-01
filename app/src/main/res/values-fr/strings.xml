@@ -118,6 +118,10 @@
 
     <string name="chapter_previous">Chapitre précédent</string>
     <string name="chapter_next">Chapitre suivant</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">Chapitre précédent, %1$s</string>
+    <string name="chapter_go_next">Chapitre suivant, %1$s</string>
+    <string name="chapter_choose">%1$s, choisir le livre et le chapitre</string>
 
     <string name="message_copied">Copié dans le presse-papiers</string>
     <string name="message_highlight_removed">Surlignage retiré</string>

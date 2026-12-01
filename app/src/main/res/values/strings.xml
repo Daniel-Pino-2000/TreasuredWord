@@ -125,6 +125,10 @@
     <!-- Chapter navigation -->
     <string name="chapter_previous">Previous Chapter</string>
     <string name="chapter_next">Next Chapter</string>
+    <!-- Chapter row arrows and label, read by TalkBack (#440). %1$s is a book and chapter, e.g. "John 2". -->
+    <string name="chapter_go_previous">Previous chapter, %1$s</string>
+    <string name="chapter_go_next">Next chapter, %1$s</string>
+    <string name="chapter_choose">%1$s, choose book and chapter</string>
 
     <!-- Snackbar messages -->
     <string name="message_copied">Copied to clipboard</string>
