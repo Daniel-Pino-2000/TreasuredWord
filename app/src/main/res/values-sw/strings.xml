@@ -279,7 +279,14 @@
     <string name="version_download_failed">Upakuaji umeshindwa: %1$s</string>
     <string name="version_download_retry_hint">Gusa tafsiri hapa chini ili ujaribu tena</string>
     <string name="version_no_match">Hakuna tafsiri inayolingana na \"%1$s\"</string>
-    <string name="version_section_downloaded">Zilizopakuliwa</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">Tafsiri zangu</string>
+    <string name="version_filter_all_languages">Lugha zote</string>
+    <string name="version_filter_audio">Sauti</string>
+    <string name="version_filter_offline">Bila intaneti</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">Ina sauti</string>
+    <string name="version_no_match_filters">Hakuna tafsiri inayolingana na vichujio hivi</string>
     <string name="version_status_downloaded">Imepakuliwa</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">Imejumuishwa kwenye programu</string>
@@ -615,8 +622,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">Matoleo yenye leseni</string>
-    <string name="version_section_licensed_hint">Husomwa mtandaoni. Sura unazofungua hubaki kwenye kifaa chako.</string>
     <string name="version_status_online">Toleo la mtandaoni</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">Toleo la mtandaoni. Mistari 500 ya mwisho uliyosoma tu ndiyo hubaki kwenye kifaa chako.</string>

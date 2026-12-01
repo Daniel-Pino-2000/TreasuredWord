@@ -275,7 +275,14 @@
     <string name="version_download_failed">下载失败：%1$s</string>
     <string name="version_download_retry_hint">点按下方的译本重试</string>
     <string name="version_no_match">没有与“%1$s”匹配的译本</string>
-    <string name="version_section_downloaded">已下载</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">我的译本</string>
+    <string name="version_filter_all_languages">所有语言</string>
+    <string name="version_filter_audio">音频</string>
+    <string name="version_filter_offline">可离线使用</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">有音频</string>
+    <string name="version_no_match_filters">没有符合这些筛选条件的译本</string>
     <string name="version_status_downloaded">已下载</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">应用内置</string>
@@ -601,8 +608,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">授权译本</string>
-    <string name="version_section_licensed_hint">在线阅读。打开过的章节会保留在设备上。</string>
     <string name="version_status_online">在线译本</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">在线译本。只有你最近读过的 500 节经文会保留在设备上。</string>

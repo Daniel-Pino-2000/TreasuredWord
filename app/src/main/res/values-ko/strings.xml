@@ -276,7 +276,14 @@
     <string name="version_download_failed">다운로드 실패: %1$s</string>
     <string name="version_download_retry_hint">아래 번역본을 탭하여 다시 시도하세요</string>
     <string name="version_no_match">\'%1$s\'과(와) 일치하는 번역본이 없어요</string>
-    <string name="version_section_downloaded">다운로드됨</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">내 번역본</string>
+    <string name="version_filter_all_languages">모든 언어</string>
+    <string name="version_filter_audio">오디오</string>
+    <string name="version_filter_offline">오프라인 사용</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">오디오 있음</string>
+    <string name="version_no_match_filters">이 필터와 일치하는 번역본이 없어요</string>
     <string name="version_status_downloaded">다운로드됨</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">앱에 기본 포함</string>
@@ -602,8 +609,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">라이선스 역본</string>
-    <string name="version_section_licensed_hint">온라인으로 읽습니다. 연 장은 기기에 남습니다.</string>
     <string name="version_status_online">온라인 역본</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">온라인 역본. 마지막으로 읽은 500절만 기기에 남습니다.</string>

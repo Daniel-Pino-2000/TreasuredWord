@@ -280,7 +280,14 @@
     <string name="version_download_failed">Hindi na-download: %1$s</string>
     <string name="version_download_retry_hint">I-tap ang isang bersyon sa ibaba para subukan ulit</string>
     <string name="version_no_match">Walang bersyong tugma sa \"%1$s\"</string>
-    <string name="version_section_downloaded">Na-download</string>
+    <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
+    <string name="version_section_mine">Aking mga bersyon</string>
+    <string name="version_filter_all_languages">Lahat ng wika</string>
+    <string name="version_filter_audio">Audio</string>
+    <string name="version_filter_offline">Gumagana offline</string>
+    <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
+    <string name="version_has_audio">May audio</string>
+    <string name="version_no_match_filters">Walang bersyong tugma sa mga filter na ito</string>
     <string name="version_status_downloaded">Na-download</string>
     <!-- Status under the KJV that ships inside the app, in the version picker -->
     <string name="version_status_built_in">Kasama na sa app</string>
@@ -616,8 +623,6 @@
     </plurals>
 
     <!-- Licensed Bibles read online through YouVersion (#366) -->
-    <string name="version_section_licensed">Mga lisensyadong bersyon</string>
-    <string name="version_section_licensed_hint">Binabasa online. Nananatili sa iyong device ang mga kabanatang binuksan mo.</string>
     <string name="version_status_online">Online na bersyon</string>
     <!-- The ESV in the version list (#377): Crossway lets the phone keep at most 500 of its verses. -->
     <string name="version_status_esv">Online na bersyon. Ang huling 500 talatang nabasa mo lang ang nananatili sa iyong device.</string>
