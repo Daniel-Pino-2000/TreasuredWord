@@ -675,6 +675,8 @@
     <string name="ai_version_kjv_note">Hindi pinapayagan ng publisher ng %1$s ang teksto nito sa mga AI feature, kaya mula sa KJV ang mga talatang ito.</string>
     <string name="youversion_chapter_offline">Wala pa sa iyong device ang kabanatang ito, at kailangan ng bersyong ito ng internet para buksan ito. Kumonekta, o pumili ng na-download na bersyon.</string>
     <string name="youversion_chapter_failed">Hindi ma-load ang kabanatang ito. Pakisubukan ulit.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">Nilo-load ang %1$s…</string>
     <string name="youversion_busy">Maraming tao ang nagbabasa ng bersyong ito ngayon. Pakisubukan ulit pagkalipas ng isang minuto.</string>
     <string name="youversion_unavailable">Hindi available ang bersyong ito ngayon. Pakisubukan ulit mamaya.</string>
     <string name="youversion_choose_downloaded">Pumili ng na-download na bersyon</string>

@@ -118,7 +118,7 @@ fun Navigation(
             // Back on Home after reading a while: a good moment for Play's rating card (#426).
             // Runs each time Home comes back on screen, not on a rotation (configChanges).
             val review = LocalInAppReview.current
-            LaunchedEffect(Unit) { review?.onHomeShown(chapterLoadedFine = bibleViewModel.chapterProblem.value == null) }
+            LaunchedEffect(Unit) { review?.onHomeShown(chapterLoadedFine = bibleViewModel.chapterContent.value.problem == null) }
             HomeView(
                 bibleViewModel = bibleViewModel,
                 // Home picks its own max width — wider in landscape, where it goes two-column.

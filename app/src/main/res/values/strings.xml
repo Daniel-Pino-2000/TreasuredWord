@@ -763,6 +763,8 @@
     <string name="ai_version_kjv_note">%1$s\'s publisher doesn\'t allow its text in AI features, so these verses are from the KJV.</string>
     <string name="youversion_chapter_offline">This chapter isn\'t on your device yet, and this version needs an internet connection to open it. Connect, or choose a downloaded version.</string>
     <string name="youversion_chapter_failed">This chapter couldn\'t be loaded. Please try again.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">Loading %1$s…</string>
     <string name="youversion_busy">Many people are reading this version right now. Please try again in a minute.</string>
     <string name="youversion_unavailable">This version isn\'t available right now. Please try again later.</string>
     <string name="youversion_choose_downloaded">Choose a downloaded version</string>

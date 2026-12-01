@@ -674,6 +674,8 @@
     <string name="ai_version_kjv_note">Mchapishaji wa %1$s haruhusu maandishi yake katika vipengele vya AI, kwa hiyo mistari hii ni ya KJV.</string>
     <string name="youversion_chapter_offline">Sura hii bado haipo kwenye kifaa chako, na toleo hili linahitaji intaneti ili kuifungua. Unganisha, au chagua toleo lililopakuliwa.</string>
     <string name="youversion_chapter_failed">Imeshindikana kupakia sura hii. Tafadhali jaribu tena.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">Inapakia %1$s…</string>
     <string name="youversion_busy">Watu wengi wanasoma toleo hili sasa hivi. Tafadhali jaribu tena baada ya dakika moja.</string>
     <string name="youversion_unavailable">Toleo hili halipatikani kwa sasa. Tafadhali jaribu tena baadaye.</string>
     <string name="youversion_choose_downloaded">Chagua toleo lililopakuliwa</string>
