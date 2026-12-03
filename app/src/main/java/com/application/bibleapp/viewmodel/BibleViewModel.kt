@@ -37,6 +37,8 @@ import com.application.bibleapp.data.model.TranslationLicense
 import com.application.bibleapp.data.model.VerseOfTheDay
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.model.chapterCount
+import com.application.bibleapp.components.nextStop
+import com.application.bibleapp.components.previousStop
 import com.application.bibleapp.data.model.resolveDailyVerseUI
 import com.application.bibleapp.data.remote.LanguageGroup
 import com.application.bibleapp.data.remote.SearchReportResult
@@ -250,20 +252,15 @@ class BibleViewModel(
     serverWake: ServerWake? = null
 ) : ViewModel() {
 
-    private val _verses = MutableStateFlow<List<VerseUI>>(emptyList())
-    val verses: StateFlow<List<VerseUI>> = _verses.asStateFlow()
-
-    private val _footnotes = MutableStateFlow<List<Footnote>>(emptyList())
-    val footnotes: StateFlow<List<Footnote>> = _footnotes.asStateFlow()
+    // The chapter on screen: its text, footnotes, highlights and notes, published together once
+    // all of it is ready (#466) — see [ChapterContent] and [loadChapter]. Highlights and notes are
+    // reloaded into it after any create/recolor/delete (see data/local/BibleDatabaseManager.kt).
+    private val _chapterContent = MutableStateFlow(ChapterContent(bookId = 1, chapter = 1))
+    val chapterContent: StateFlow<ChapterContent> = _chapterContent.asStateFlow()
 
     // The footnote currently shown in a bottom sheet, or null when none is open.
     private val _selectedFootnote = MutableStateFlow<Footnote?>(null)
     val selectedFootnote: StateFlow<Footnote?> = _selectedFootnote.asStateFlow()
-
-    // Active highlights covering the chapter currently on screen — reloaded on every
-    // loadChapter() and after any create/recolor/delete (see data/local/BibleDatabaseManager.kt).
-    private val _highlightsInChapter = MutableStateFlow<List<Highlight>>(emptyList())
-    val highlightsInChapter: StateFlow<List<Highlight>> = _highlightsInChapter.asStateFlow()
 
     // Verses the user has long-pressed/tapped into selection, before choosing a highlight color.
     // Non-empty means "selection mode" is active — see onVerseTap/onVerseLongPress.
@@ -281,11 +278,6 @@ class BibleViewModel(
     // shown when tapping (not long-pressing) an already-highlighted verse outside selection mode.
     private val _highlightPopup = MutableStateFlow<Highlight?>(null)
     val highlightPopup: StateFlow<Highlight?> = _highlightPopup.asStateFlow()
-
-    // Active notes covering the chapter currently on screen — same reload points as
-    // _highlightsInChapter (loadChapter, and after any create/update/delete).
-    private val _notesInChapter = MutableStateFlow<List<Note>>(emptyList())
-    val notesInChapter: StateFlow<List<Note>> = _notesInChapter.asStateFlow()
 
     // The open note editor sheet's state, or null when it's closed — see [NoteEditorState].
     private val _noteEditor = MutableStateFlow<NoteEditorState?>(null)
@@ -310,7 +302,7 @@ class BibleViewModel(
     val noteListVerse: StateFlow<VerseLocationDto?> = _noteListVerse.asStateFlow()
 
     // Every active highlight/note across all chapters — the Library screen's data, loaded on
-    // demand (not kept live like _highlightsInChapter/_notesInChapter, since it's only ever
+    // demand (not kept live like the chapter's highlights and notes, since it's only ever
     // shown on its own screen) via [loadLibrary].
     private val _libraryHighlights = MutableStateFlow<List<Highlight>>(emptyList())
     val libraryHighlights: StateFlow<List<Highlight>> = _libraryHighlights.asStateFlow()
@@ -799,12 +791,34 @@ class BibleViewModel(
     fun versionLabel(versionId: String): String =
         versionLabelFor(versionId, _availableVersions.value, _downloadedVersions.value)
 
-    private val _chapterProblem = MutableStateFlow<ChapterProblem?>(null)
-    /** Why the chapter on screen is empty, for a YouVersion version's chapter that couldn't be fetched (#366). */
-    val chapterProblem: StateFlow<ChapterProblem?> = _chapterProblem.asStateFlow()
-
-    /** The reader's "Try again" after [chapterProblem]. */
+    /** The reader's "Try again" after [ChapterContent.problem]. */
     fun retryChapter() = loadChapter(_currentBook.value, _currentChapter.value, _currentVerse.value)
+
+    // Every chapter opens through this, one at a time (#466): see [ChapterLoader].
+    private val chapterLoader = ChapterLoader(viewModelScope, ::readChapter, ::showChapter)
+
+    /** Everything the reader shows for [ref], in the selected version. */
+    private suspend fun readChapter(ref: ChapterRef): ChapterContent {
+        val versionId = _selectedVersion.value.id
+        val load = repository.loadChapter(bookId = ref.bookId, chapter = ref.chapter, versionId = versionId)
+        return ChapterContent(
+            bookId = ref.bookId,
+            chapter = ref.chapter,
+            verses = load.verses,
+            footnotes = repository.getFootnotes(bookId = ref.bookId, chapter = ref.chapter, versionId = versionId),
+            highlights = repository.getHighlightsForChapter(ref.bookId, ref.chapter),
+            notes = repository.getNotesForChapter(ref.bookId, ref.chapter),
+            // Only a YouVersion chapter not read yet can fail to load (#366); the reader says why.
+            problem = load.problem.takeIf { load.verses.isEmpty() }
+        )
+    }
+
+    /** Puts [content] on screen; the book and chapter everything else reads change with it. */
+    private fun showChapter(content: ChapterContent) {
+        _chapterContent.value = content
+        _currentBook.value = content.bookId
+        _currentChapter.value = content.chapter
+    }
 
     fun loadChapter(bookId: Int, chapterId: Int, verseId: Int = 1) {
         // A new chapter means any in-progress selection or open popup belongs to verses that
@@ -813,30 +827,27 @@ class BibleViewModel(
         activeSelectionHighlightId = null
         _highlightPopup.value = null
         _noteEditor.value = null
-        viewModelScope.launch {
-            val versionId = _selectedVersion.value.id
-            val load = repository.loadChapter(bookId = bookId, chapter = chapterId, versionId = versionId)
-            val chapterData = load.verses
-            _verses.value = chapterData
-            // Only a YouVersion chapter not read yet can fail to load (#366); the reader says why.
-            _chapterProblem.value = load.problem.takeIf { chapterData.isEmpty() }
-            // A licensed version's next chapters are saved in the background, for offline (#384).
-            if (chapterData.isNotEmpty()) repository.readAheadFrom(versionId, bookId, chapterId)
-            _footnotes.value = repository.getFootnotes(bookId = bookId, chapter = chapterId, versionId = versionId)
-            _currentBook.value = bookId
-            _currentChapter.value = chapterId
-            if (chapterData.isNotEmpty()) _recentPlaces.value = repository.addRecentPlace(bookId, chapterId)
-            val verse = verseId.coerceIn(1, chapterData.size.coerceAtLeast(1))
+        val versionId = _selectedVersion.value.id
+        chapterLoader.open(ChapterRef(bookId, chapterId)) { content ->
+            val verses = content.verses
+            val verse = verseId.coerceIn(1, verses.size.coerceAtLeast(1))
+            // Scrolled to only now that the new chapter is in, never on the one it replaces (#466).
             _currentVerse.value = verse
+            _scrollRequest.update { it + 1 }
+            _startupChapterLoaded.value = true
+            // A licensed version's next chapters are saved in the background, for offline (#384).
+            if (verses.isNotEmpty()) repository.readAheadFrom(versionId, bookId, chapterId)
+            if (verses.isNotEmpty()) _recentPlaces.value = repository.addRecentPlace(bookId, chapterId)
             // Reopening the stored position on launch isn't a move, so it's not pushed as new (#82).
             repository.saveReadingPosition(bookId, chapterId, verse, versionId)?.let { changedAt ->
                 syncReadingProgressToServer(versionId, bookId, chapterId, verse, changedAt)
             }
-            _highlightsInChapter.value = repository.getHighlightsForChapter(bookId, chapterId)
-            _notesInChapter.value = repository.getNotesForChapter(bookId, chapterId)
-            _startupChapterLoaded.value = true
         }
     }
+
+    /** The chapter asked for last, even if it's still loading: Next and Previous move from here (#466). */
+    private fun requestedChapter(): ChapterRef =
+        chapterLoader.requested ?: ChapterRef(_currentBook.value, _currentChapter.value)
 
     /** Reloads everything showing highlights or notes — after a sync changed them (#79) or
      *  sign-out removed them (#81). */
@@ -857,14 +868,19 @@ class BibleViewModel(
     }
 
     private fun reloadHighlightsInChapter() {
+        val ref = _chapterContent.value.ref
         viewModelScope.launch {
-            _highlightsInChapter.value = repository.getHighlightsForChapter(_currentBook.value, _currentChapter.value)
+            val highlights = repository.getHighlightsForChapter(ref.bookId, ref.chapter)
+            // Not if another chapter replaced it meanwhile: that one read its own.
+            _chapterContent.update { if (it.ref == ref && !it.isLoading) it.copy(highlights = highlights) else it }
         }
     }
 
     private fun reloadNotesInChapter() {
+        val ref = _chapterContent.value.ref
         viewModelScope.launch {
-            _notesInChapter.value = repository.getNotesForChapter(_currentBook.value, _currentChapter.value)
+            val notes = repository.getNotesForChapter(ref.bookId, ref.chapter)
+            _chapterContent.update { if (it.ref == ref && !it.isLoading) it.copy(notes = notes) else it }
         }
     }
 
@@ -884,7 +900,7 @@ class BibleViewModel(
         }
         // Most recent wins if an overlap from before decision 19 (or another client) survives —
         // the same one BibleView paints, so the sheet matches the color on screen.
-        val highlight = _highlightsInChapter.value.filter { location in it.verses }.maxByOrNull { it.createdAt }
+        val highlight = _chapterContent.value.highlights.filter { location in it.verses }.maxByOrNull { it.createdAt }
         if (highlight != null) {
             _highlightPopup.value = highlight
         } else {
@@ -906,7 +922,7 @@ class BibleViewModel(
     fun takeSelectionShareText(): String? {
         val selection = _selectedVerses.value.toList()
         if (selection.isEmpty()) return null
-        val textByLocation = _verses.value.mapNotNull { verse ->
+        val textByLocation = _chapterContent.value.verses.mapNotNull { verse ->
             val bookId = verse.bookId ?: return@mapNotNull null
             val chapter = verse.chapter ?: return@mapNotNull null
             val number = verse.verse ?: return@mapNotNull null
@@ -934,7 +950,7 @@ class BibleViewModel(
         // (#383, docs/bible-licensing.md): the passage says which version, and the server quotes the BSB.
         val versionId = _selectedVersion.value.id
         val licensedVersionId = versionId.takeIf { LicensedBibles.isLicensed(it) }
-        val textByLocation = _verses.value
+        val textByLocation = _chapterContent.value.verses
             .filter { it.bookId != null && it.chapter != null && it.verse != null }
             .groupBy { VerseLocationDto(it.bookId!!, it.chapter!!, it.verse!!) }
             .mapValues { (_, rows) -> rows.joinToString(" ") { it.text.removePrefix(LEGACY_PARAGRAPH_MARKER).trim() } }
@@ -962,7 +978,7 @@ class BibleViewModel(
         val selection = _selectedVerses.value
         if (selection.isEmpty()) return
         val sorted = selection.distinct().sortedWith(compareBy({ it.bookId }, { it.chapter }, { it.verse }))
-        val textByLocation = _verses.value
+        val textByLocation = _chapterContent.value.verses
             .filter { it.bookId != null && it.chapter != null && it.verse != null }
             .groupBy { VerseLocationDto(it.bookId!!, it.chapter!!, it.verse!!) }
             .mapValues { (_, rows) -> rows.joinToString(" ") { it.text.removePrefix(LEGACY_PARAGRAPH_MARKER).trim() } }
@@ -1195,7 +1211,7 @@ class BibleViewModel(
             if (existingId != null) {
                 repository.recolorHighlight(existingId, colorArgb)
             } else {
-                val overlapped = _highlightsInChapter.value.filter { h -> h.verses.any { it in selection } }
+                val overlapped = _chapterContent.value.highlights.filter { h -> h.verses.any { it in selection } }
                 val exactMatch = overlapped.singleOrNull()?.takeIf { it.verses.toSet() == selection }
                 if (exactMatch != null) {
                     repository.recolorHighlight(exactMatch.localId, colorArgb)
@@ -1315,7 +1331,7 @@ class BibleViewModel(
     /** A verse's note badge was tapped: one note opens straight into the editor; several open
      *  the list sheet so every one of them is reachable, not just whichever came first. */
     fun onNoteBadgeTap(location: VerseLocationDto) {
-        val notes = _notesInChapter.value.filter { location in it.verses }
+        val notes = _chapterContent.value.notes.filter { location in it.verses }
         when {
             notes.size == 1 -> openNoteEditorForNote(notes.first())
             notes.size > 1 -> _noteListVerse.value = location
@@ -1347,8 +1363,6 @@ class BibleViewModel(
         setBook(first.bookId, first.chapter, first.verse)
         _selectedVerses.value = highlight.verses.toSet()
         activeSelectionHighlightId = highlight.localId
-        // Scroll even when that chapter is already open, where reloading it alone doesn't move.
-        _scrollRequest.update { it + 1 }
     }
 
     /** Reached from Home's Verse of the Day card (#181): opens the reader at that verse in the
@@ -1359,8 +1373,6 @@ class BibleViewModel(
         val shown = _verseOfTheDay.value ?: return
         setBook(ref.bookId, ref.chapter, ref.startVerse)
         _selectedVerses.value = shown.verses.mapTo(mutableSetOf()) { VerseLocationDto(ref.bookId, ref.chapter, it.number) }
-        // Scroll even when that chapter is already open, where reloading it alone doesn't move.
-        _scrollRequest.update { it + 1 }
     }
 
     /** Reached from a Library note card: jumps to its chapter and opens the note straight into
@@ -1371,7 +1383,6 @@ class BibleViewModel(
         val first = note.verses.minWithOrNull(compareBy({ it.bookId }, { it.chapter }, { it.verse })) ?: return
         setBook(first.bookId, first.chapter, first.verse)
         openNoteEditorForNote(note)
-        _scrollRequest.update { it + 1 }
     }
 
     fun updateNoteEditorText(text: String) {
@@ -1549,7 +1560,6 @@ class BibleViewModel(
         setBook(bookId, chapter, verseStart)
         _selectedVerses.value = (verseStart..verseEnd).map { VerseLocationDto(bookId, chapter, it) }.toSet()
         activeSelectionHighlightId = null
-        _scrollRequest.update { it + 1 }
     }
 
     fun deleteLibraryNote(note: Note) {
@@ -1623,18 +1633,17 @@ class BibleViewModel(
     /** Opens the reader at the bookmark — scrolling to it even within the chapter already on screen. */
     fun goToBookmark() {
         val bookmark = _bookmark.value ?: return
-        if (bookmark.bookId == _currentBook.value && bookmark.chapter == _currentChapter.value && _verses.value.isNotEmpty()) {
-            _currentVerse.value = bookmark.verse
+        if (bookmark.bookId == _currentBook.value && bookmark.chapter == _currentChapter.value && _chapterContent.value.verses.isNotEmpty()) {
+            scrollToVerse(bookmark.verse)
             repository.saveReadingPosition(bookmark.bookId, bookmark.chapter, bookmark.verse, _selectedVersion.value.id)
         } else {
             loadChapter(bookmark.bookId, bookmark.chapter, bookmark.verse)
         }
-        _scrollRequest.update { it + 1 }
     }
 
     /** Opens the footnote bottom sheet for [noteId] in the chapter currently on screen, if found. */
     fun selectFootnote(noteId: Int) {
-        _selectedFootnote.value = _footnotes.value.firstOrNull { it.noteId == noteId }
+        _selectedFootnote.value = _chapterContent.value.footnotes.firstOrNull { it.noteId == noteId }
     }
 
     fun dismissFootnote() {
@@ -1642,32 +1651,21 @@ class BibleViewModel(
     }
 
     fun previousChapter() {
-        if (_currentChapter.value > 1) {
-            loadChapter(_currentBook.value, _currentChapter.value - 1)
-        } else if (_currentBook.value > 1) {
-            val previousBookId = _currentBook.value - 1
-            loadChapter(previousBookId, _chapterStructure.value.chapterCount(previousBookId))
-        }
+        val from = requestedChapter()
+        previousStop(from.bookId, from.chapter, _chapterStructure.value::chapterCount)
+            ?.let { loadChapter(it.book, it.chapter) }
     }
 
     fun nextChapter() {
-        if (_currentChapter.value < _chapterStructure.value.chapterCount(_currentBook.value)) {
-            loadChapter(_currentBook.value, _currentChapter.value + 1)
-        } else if (_currentBook.value < BibleBooks.allBooks.size) {
-            loadChapter(_currentBook.value + 1, 1)
-        }
+        val from = requestedChapter()
+        nextStop(from.bookId, from.chapter, _chapterStructure.value::chapterCount, BibleBooks.allBooks.size)
+            ?.let { loadChapter(it.book, it.chapter) }
     }
 
-    fun setBook(bookId: Int, chapter: Int = 1, verse: Int = 1) {
-        _currentBook.value = bookId
-        _currentChapter.value = chapter
-        loadChapter(bookId, chapter, verse)
-    }
+    // The title and book change with the chapter's text when it's shown, not before (#466).
+    fun setBook(bookId: Int, chapter: Int = 1, verse: Int = 1) = loadChapter(bookId, chapter, verse)
 
-    fun setChapter(chapterId: Int) {
-        _currentChapter.value = chapterId
-        loadChapter(_currentBook.value, chapterId)
-    }
+    fun setChapter(chapterId: Int) = loadChapter(requestedChapter().bookId, chapterId)
 
     fun onSearchQueryChange(newQuery: String) {
         // Clearing the field (the X, or deleting it all) starts over with the app's guess (#435).
@@ -1875,7 +1873,7 @@ class BibleViewModel(
                     if (_selectedVersion.value.id == versionId) {
                         _bookNames.value = repository.getBookNames(versionId)
                         _chapterStructure.value = repository.getChapterStructure(versionId)
-                        loadChapter(_currentBook.value, _currentChapter.value)
+                        requestedChapter().let { loadChapter(it.bookId, it.chapter) }
                     }
                 },
                 onFailure = { _downloadError.value = downloadErrorText(it) }
@@ -1922,9 +1920,7 @@ class BibleViewModel(
         repository.saveSelectedVersion(versionId)
         _bookNames.value = repository.getBookNames(versionId)
         _chapterStructure.value = repository.getChapterStructure(versionId)
-        loadChapter(_currentBook.value, _currentChapter.value, verse)
-        // The verse already scrolled to doesn't move the reader by itself (Compare, #436).
-        if (verse != 1) _scrollRequest.update { it + 1 }
+        requestedChapter().let { loadChapter(it.bookId, it.chapter, verse) }
         verseSearch.onVersionChange()
         meaningSearch.onVersionChange()
         prepareSearch(versionId)

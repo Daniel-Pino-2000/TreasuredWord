@@ -687,6 +687,8 @@
     <string name="ai_version_kjv_note">A editora da %1$s não permite seu texto em recursos de IA, por isso estes versículos são da KJV.</string>
     <string name="youversion_chapter_offline">Este capítulo ainda não está no seu dispositivo, e esta versão precisa de internet para abri-lo. Conecte-se ou escolha uma versão baixada.</string>
     <string name="youversion_chapter_failed">Não foi possível carregar este capítulo. Tente novamente.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">Carregando %1$s…</string>
     <string name="youversion_busy">Muitas pessoas estão lendo esta versão agora. Tente novamente em um minuto.</string>
     <string name="youversion_unavailable">Esta versão não está disponível agora. Tente novamente mais tarde.</string>
     <string name="youversion_choose_downloaded">Escolher uma versão baixada</string>

@@ -673,6 +673,8 @@
     <string name="ai_version_kjv_note">Der Herausgeber der %1$s erlaubt ihren Text nicht in KI-Funktionen, daher stammen diese Verse aus der KJV.</string>
     <string name="youversion_chapter_offline">Dieses Kapitel ist noch nicht auf deinem Gerät, und diese Übersetzung braucht zum Öffnen eine Internetverbindung. Verbinde dich oder wähle eine heruntergeladene Übersetzung.</string>
     <string name="youversion_chapter_failed">Dieses Kapitel konnte nicht geladen werden. Bitte versuche es erneut.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">%1$s wird geladen…</string>
     <string name="youversion_busy">Gerade lesen sehr viele diese Übersetzung. Bitte versuche es in einer Minute erneut.</string>
     <string name="youversion_unavailable">Diese Übersetzung ist gerade nicht verfügbar. Bitte versuche es später erneut.</string>
     <string name="youversion_choose_downloaded">Heruntergeladene Übersetzung wählen</string>

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.application.bibleapp.ui.theme.highlightFill
 import com.application.bibleapp.components.BibleText
+import com.application.bibleapp.components.ChapterLoadingMessage
 import com.application.bibleapp.components.ChapterUnavailableMessage
 import com.application.bibleapp.components.HighlightActionSheet
 import com.application.bibleapp.components.NoteEditorSheet
@@ -50,22 +51,22 @@ fun BibleView(
 ) {
 
     val currentVerse by bibleViewModel.currentVerse.collectAsState()
-    val currentBookName by bibleViewModel.currentBookName.collectAsState()
-    val currentChapter by bibleViewModel.currentChapter.collectAsState()
-    val verses by bibleViewModel.verses.collectAsState()
+    // The chapter's title, text, highlights and notes come from this one value, so they always
+    // belong to the same chapter (#466).
+    val content by bibleViewModel.chapterContent.collectAsState()
+    val verses = content.verses
     val selectedFootnote by bibleViewModel.selectedFootnote.collectAsState()
     val readingSettings by bibleViewModel.readingSettings.collectAsState()
     val versionLanguage by bibleViewModel.currentVersionLanguage.collectAsState()
     val textLocale = remember(versionLanguage) { localeForLanguageCode(versionLanguage) }
-    val highlightsInChapter by bibleViewModel.highlightsInChapter.collectAsState()
+    val highlightsInChapter = content.highlights
     val selectedVerses by bibleViewModel.selectedVerses.collectAsState()
     val highlightPopup by bibleViewModel.highlightPopup.collectAsState()
-    val notesInChapter by bibleViewModel.notesInChapter.collectAsState()
+    val notesInChapter = content.notes
     val noteEditor by bibleViewModel.noteEditor.collectAsState()
     val noteListVerse by bibleViewModel.noteListVerse.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val translationCredit by bibleViewModel.currentTranslationCredit.collectAsState()
-    val chapterProblem by bibleViewModel.chapterProblem.collectAsState()
     val links = rememberExternalLinks { bibleViewModel.showMessage(it) }
 
     // Back cancels a verse selection first, like the toolbar's X, instead of leaving the reader
@@ -75,8 +76,8 @@ fun BibleView(
     BackHandler(enabled = selectedVerses.isNotEmpty()) { bibleViewModel.clearSelection() }
     val showSignInNudge by bibleViewModel.showSignInNudge.collectAsState()
     val scrollRequest by bibleViewModel.scrollRequest.collectAsState()
-    val chapterTitle = "$currentBookName $currentChapter"
     val bookName = { bookId: Int -> bookNames[bookId] ?: BibleBooks.getBookById(bookId)?.name ?: "Unknown" }
+    val chapterTitle = "${bookName(content.bookId)} ${content.chapter}"
 
     // Flattened lookup for BibleText's per-verse background rendering — one entry per verse a
     // highlight covers, not per highlight. New overlaps can't be created (api_contract.md decision
@@ -130,8 +131,13 @@ fun BibleView(
             )
         }
 
-        val problem = chapterProblem
-        if (problem != null && verses.isEmpty()) {
+        val problem = content.problem
+        if (content.isLoading) {
+            ChapterLoadingMessage(
+                chapterTitle = chapterTitle,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+        } else if (problem != null && verses.isEmpty()) {
             ChapterUnavailableMessage(
                 problem = problem,
                 onRetry = bibleViewModel::retryChapter,

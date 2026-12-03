@@ -659,6 +659,8 @@
     <string name="ai_version_kjv_note">Penerbit %1$s tidak mengizinkan teksnya dipakai di fitur AI, jadi ayat-ayat ini dari KJV.</string>
     <string name="youversion_chapter_offline">Pasal ini belum ada di perangkat Anda, dan versi ini memerlukan koneksi internet untuk membukanya. Sambungkan ke internet, atau pilih versi yang sudah diunduh.</string>
     <string name="youversion_chapter_failed">Pasal ini tidak dapat dimuat. Silakan coba lagi.</string>
+    <!-- Shown while a chapter is fetched (#466). %1$s = the chapter, e.g. "John 3" -->
+    <string name="reader_chapter_loading">Memuat %1$s…</string>
     <string name="youversion_busy">Banyak orang sedang membaca versi ini. Silakan coba lagi dalam satu menit.</string>
     <string name="youversion_unavailable">Versi ini sedang tidak tersedia. Silakan coba lagi nanti.</string>
     <string name="youversion_choose_downloaded">Pilih versi yang sudah diunduh</string>
