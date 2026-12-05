@@ -5,7 +5,8 @@ licenses behind it, and the duties those licenses bring. **Read it before adding
 changing a Bible version, adding AI or sharing features that touch Bible text, or adding anything
 that costs money (donations, ads, purchases).** Issue #366 has the history.
 
-Last reviewed: 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
+Last reviewed: 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376).
+Before that: 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
 
 ## Where the text comes from
 
@@ -197,11 +198,44 @@ Before accepting any of them, know what it asks:
   deselecting it in the portal, which the portal doesn't offer for an accepted license).
   Oklahoma law. They may receive aggregate, de-identified usage statistics.
 
+## Pending requests
+
+### American Bible Society: RVR1960, CEV, GNT and audio (#376)
+
+- **Sent 2026-12-05** by the developer, from their own email, to licensing@americanbible.org: ABS's
+  Permission Request Form (the 2015 PDF linked from
+  [ABS's rights and permissions page](https://bibles.com/pages/american-bible-society-rights-and-permissions))
+  and a cover email. ABS has no online application.
+- **Asked for:** the RVR1960, the CEV and the GNT (the three versions ABS manages), their audio
+  recordings, and any other Spanish Bible Society version ABS can license (DHH, TLA, RVC, RVR1995),
+  or who to ask for them.
+- **Uses described, for each version:** the complete text with headings and footnotes, kept on the
+  phone for offline reading in private storage with no export of whole books; search, highlights and
+  notes; copying or sharing single verses with the notice; the notice on every chapter; and verses
+  shown word for word next to Bible Helper's answers, never sent to an AI model or used for
+  training. It asks whether ABS would allow the text in the AI's prompt, and under which conditions.
+  If not, these become no-AI versions (`LicensedBibles.allowsAi`), like the ESV.
+- **Money:** the request says the app earns nothing and can't pay royalties or an advance, and asks
+  for a free non-commercial license. ABS says full-translation licenses may involve "royalties,
+  royalty advance, or other usage fees" and are weighed case by case on "ministry value". **A paid
+  offer can't be accepted** (everything must be free; see Donations below).
+- **The text would come from ABS:** its form says every licensee must use ABS's own databases, so
+  the email asks how ABS supplies text and audio (a file or an API) and in what format.
+- The form's projections: 0 dollars, about 200 / 500 / 1,000 installs over three years
+  (Play Console showed 11 new installs and 15 monthly active devices in the 28 days before).
+  One personal credit reference was given, with "further references available on request".
+- **When ABS answers:** record the reply and date here and in #376. If it's a license, read it before
+  building anything: AI use, offline storage, display limits, notices, reporting duties, how it ends.
+  Then add the version through the app's licensed-Bible path, with its notice and `allowsAi` set from
+  the license. The privacy policy needs updating only if the text comes from a new server.
+- Public fair use without permission (up to 500 verses, under half of any book) doesn't cover a
+  phone app: ABS lists phone apps as needing written permission.
+
 ## Decided against, or deferred
 
 | Version(s) | Decision (2026-11-21) | Why | What it would take |
 |---|---|---|---|
-| **RVR1960** (Sociedades Bíblicas Unidas) | Not offered | Not on the YouVersion Platform for other apps, only in YouVersion's own Bible App | A direct license from the Bible Societies (American Bible Society in the US), usually paid. Must be free. **The developer decided on 2026-11-21 not to write to publishers for now** (#376, closed); the yearly recheck below covers whether any of these join the Platform |
+| **RVR1960** (Sociedades Bíblicas Unidas) | Not offered; **license requested 2026-12-05** | Not on the YouVersion Platform for other apps, only in YouVersion's own Bible App (rechecked 2026-12-05), and not on API.Bible | A direct license from American Bible Society. On 2026-11-21 the developer decided not to write to publishers; on 2026-12-05 they changed that for ABS's versions. See "Pending requests" below (#376) |
 | **NTV, NLT** (Tyndale) | Not offered | Not on the Platform | A direct license from Tyndale House. Not requested (#376) |
 | **NKJV** (Thomas Nelson / HarperCollins) | Not offered | Not on the Platform | A direct license from HarperCollins Christian Publishing. Not requested (#376) |
 | **NIV, NIrV, NVI** (Biblica) | Deferred | Biblica's agreement is heavy for a fast-changing app: Biblica's written approval before every new or enhanced version of the app, a display limit, footnotes, encryption, a yearly audit, shipping within 12 months, destroying copies within 72 hours if it ends, Colorado arbitration. **Its terms are confidential once accepted**, so they're not summarized here | **Not now** (developer, 2026-11-21; #375 closed). Accept it in the portal only after the app's pace slows, ideally after asking Biblica in writing how the approval clause applies |
@@ -262,7 +296,7 @@ as for bible.helloao.org, but recheck the form whenever this changes (as with th
 | When | What | Where |
 |---|---|---|
 | **By the end of February** | Lockman: report the number of copies distributed in the previous calendar year. Use Play Console → Statistics → new installs ("device acquisitions") for 1 January–31 December. Send it through Lockman's [Email Us form](https://www.lockman.org/email-us/), or by post to The Lockman Foundation, PO Box 2279, La Habra, CA 90632-2279. Note the date sent in the reminder issue | A workflow (`.github/workflows/lockman-annual-report.yml`) opens a reminder issue every 1 February |
-| Once a year (with the report) | Recheck this file: Platform terms, each license's text (links above), whether RVR1960/NTV/NLT/NKJV became available on the Platform, whether Wycliffe or SIL now have complete Bibles in the app's languages (`GET /v1/licenses`, #379), the notices in `YouVersionBibles.kt`, and Crossway's ESV API conditions, permissions page and notice (`EsvBible.NOTICE`, the "ESV Text Edition" year) | — |
+| Once a year (with the report) | Recheck this file: Platform terms, each license's text (links above), whether RVR1960/NTV/NLT/NKJV became available on the Platform (and any reply from ABS, above), whether Wycliffe or SIL now have complete Bibles in the app's languages (`GET /v1/licenses`, #379), the notices in `YouVersionBibles.kt`, and Crossway's ESV API conditions, permissions page and notice (`EsvBible.NOTICE`, the "ESV Text Edition" year) | — |
 | When YouVersion or a publisher writes | Apply notice changes or security updates; answer termination notices by removing the version | — |
 
 ## Technical notes
