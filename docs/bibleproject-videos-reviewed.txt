@@ -192,6 +192,7 @@ psalm-148
 psalm-8
 psalms
 public-reading-scripture
+read-with-us-this-year  # 2026-12-21: general Bible-reading-plan video, names no passage or book, so not in the app
 reading-biblical-law
 redemption
 revelation-1-11
