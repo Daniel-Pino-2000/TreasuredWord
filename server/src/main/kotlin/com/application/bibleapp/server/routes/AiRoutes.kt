@@ -58,6 +58,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import org.slf4j.LoggerFactory
 
 /** Answers a user can get per UTC day. */
 internal const val AI_DAILY_LIMIT = 15
@@ -66,6 +67,7 @@ internal const val AI_DAILY_LIMIT = 15
 internal const val AI_MAX_TOKENS = 700
 
 private const val MAX_MESSAGES = 10
+private val aiLog = LoggerFactory.getLogger("com.application.bibleapp.server.routes.AiRoutes")
 private const val MAX_USER_CHARS = 1_000
 private const val MAX_ASSISTANT_CHARS = 4_000
 private const val MAX_TOTAL_CHARS = 8_000
@@ -291,6 +293,22 @@ private suspend fun ApplicationCall.respondReady(response: AiAskResponse, stream
  * gets the topic guides its latest message matches.
  */
 private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, clock: Clock, streaming: Boolean, guides: TopicGuideMatcher?) {
+    // Each step's time, one log line per question, to see where the wait goes (#494).
+    val timing = AskTiming().also { it.streaming = streaming }
+    try {
+        answerQuestion(aiProvider?.timedBy(timing), clock, streaming, guides, timing)
+    } finally {
+        aiLog.info(timing.summary())
+    }
+}
+
+private suspend fun ApplicationCall.answerQuestion(
+    aiProvider: AiProvider?,
+    clock: Clock,
+    streaming: Boolean,
+    guides: TopicGuideMatcher?,
+    timing: AskTiming
+) {
     val userId = currentUserId()
     val request = try {
         receive<AiAskRequest>()
@@ -307,14 +325,16 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
     }
 
     request.starter?.let { starter ->
+        timing.kind = "starter"
         // A starter question (#284): the same ready answer for everyone, which doesn't use a
         // daily question, so it works after the day's 15 too.
         val remaining = AI_DAILY_LIMIT - aiAnswersUsedToday(userId, clock)
         // Asked in the server's own words, so only these questions are ever stored.
         val question = StarterQuestions.question(starter, request.language)!!
-        val matched = guides?.matchStarter("$starter/${request.language}", question).orEmpty()
+        val matched = guides?.let { timing.guides { it.matchStarter("$starter/${request.language}", question) } }.orEmpty()
         val version = SystemPrompt.versionFor(matched)
         readyStarterAnswer(starter, request.language, version)?.let { ready ->
+            timing.outcome = "ready"
             respondReady(AiAskResponse(ready, crisis = false, remainingToday = remaining, promptVersion = version), streaming)
             return
         }
@@ -331,6 +351,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
                 storeStarterAnswer(starter, request.language, version, text, clock.instant())
             }
             val answer = if (completion.cutOff) "$text …" else text
+            timing.outcome = "answered"
             AiAskResponse(answer, crisis, remaining, version)
         }
         return
@@ -345,6 +366,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
     // taken (#347), and cancelled, never used, when the question is refused. A question about a
     // selected passage has its passage instead.
     val passage = request.passage
+    if (passage != null) timing.kind = "passage"
     // A licensed version's passage comes without its text (#383): quote the BSB instead, before
     // the question is counted. With no BSB verse there, it may be one of the verses the BSB leaves
     // out (John 5:4…, #496), quoted from the KJV; otherwise the reference names verses that don't exist.
@@ -363,8 +385,9 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
             }
     }
     val reserved = coroutineScope {
-        val matching = if (guides != null && passage == null) async { guides.match(request.messages.last().content) } else null
+        val matching = if (guides != null && passage == null) async { timing.guides { guides.match(request.messages.last().content) } } else null
         val used = reserveAnswer(userId, today)
+        timing.reserved()
         if (used == null) {
             matching?.cancel()
             null
@@ -373,6 +396,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
         }
     }
     if (reserved == null) {
+        timing.outcome = "daily limit"
         respond(HttpStatusCode.TooManyRequests, ErrorResponse("AI_DAILY_LIMIT", "Today's $AI_DAILY_LIMIT questions are used up"))
         return
     }
@@ -389,7 +413,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
         request.messages.map { AiMessage(if (it.role == "user") AiRole.USER else AiRole.ASSISTANT, it.content) }
     // No answer, no count: every failure gives the reserved answer back, and so does a stream
     // that broke partway (#285).
-    respondAnswer(aiProvider, conversation, streaming, onNoAnswer = { releaseAnswer(userId, today) }) { completion ->
+    respondAnswer(aiProvider, conversation, streaming, onNoAnswer = { timing.outcome = "no answer"; releaseAnswer(userId, today) }) { completion ->
         var (answer, crisis) = splitCrisis(completion.text)
         var counted = used
         if (answer.isBlank()) {
@@ -400,6 +424,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
             // It ran out of tokens mid-sentence; the ellipsis shows the person it's unfinished.
             answer = "$answer …"
         }
+        timing.outcome = "answered"
         AiAskResponse(answer = answer, crisis = crisis, remainingToday = AI_DAILY_LIMIT - counted, promptVersion = version)
     }
 }
