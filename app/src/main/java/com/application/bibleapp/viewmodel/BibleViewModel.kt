@@ -1227,6 +1227,8 @@ class BibleViewModel(
                 }
             }
             reloadHighlightsInChapter()
+            // Library and an item's page on the back stack show these too (#509).
+            loadLibrary()
         }
     }
 
@@ -1235,11 +1237,15 @@ class BibleViewModel(
         viewModelScope.launch {
             repository.recolorHighlight(highlight.localId, colorArgb)
             reloadHighlightsInChapter()
+            loadLibrary()
         }
     }
 
     fun removeHighlight(highlight: Highlight) {
         _highlightPopup.value = null
+        // Out of Library's list at once, so its page, if open behind the reader, shows the
+        // "no longer available" state on Back instead of the deleted highlight (#509, #492).
+        _libraryHighlights.update { it.filterNot { h -> h.localId == highlight.localId } }
         viewModelScope.launch {
             repository.deleteHighlight(highlight.localId)
             reloadHighlightsInChapter()
@@ -1417,12 +1423,16 @@ class BibleViewModel(
                 repository.updateNote(existing.localId, state.verses, state.text)
             }
             reloadNotesInChapter()
+            // Library and an item's page on the back stack show the note too (#509).
+            loadLibrary()
         }
     }
 
     fun deleteNoteEditor() {
         val existing = _noteEditor.value?.existingNote ?: return
         _noteEditor.value = null
+        // Out of Library's list at once, as in [removeHighlight] (#509).
+        _libraryNotes.update { it.filterNot { n -> n.localId == existing.localId } }
         _userMessages.tryEmit(UserMessage(UiText.Res(R.string.message_note_deleted), UndoableDeletion.OfNote(existing)))
         viewModelScope.launch {
             repository.deleteNote(existing.localId)
