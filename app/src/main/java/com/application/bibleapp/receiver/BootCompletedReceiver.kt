@@ -17,8 +17,8 @@ import com.application.bibleapp.ensureDailyVerseJobsScheduled
  * (not just a runtime-registered receiver) is what lets the OS start this app's
  * process for these broadcasts even though the user hasn't opened it.
  *
- * [ensureDailyVerseJobsScheduled] is idempotent (KEEP policy), so this is safe to
- * call unconditionally without checking whether a schedule already exists.
+ * [ensureDailyVerseJobsScheduled] is idempotent (it leaves a healthy job alone and only
+ * replaces a missing or stuck one, #493), so this is safe to call unconditionally.
  */
 class BootCompletedReceiver : BroadcastReceiver() {
 
