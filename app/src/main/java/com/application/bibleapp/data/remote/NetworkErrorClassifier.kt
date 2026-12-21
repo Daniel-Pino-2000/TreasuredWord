@@ -32,3 +32,13 @@ fun isRetriableNetworkError(e: Throwable): Boolean = when (e) {
  */
 fun isServerResponseTimeout(e: Throwable): Boolean =
     e is HttpRequestTimeoutException || (e is java.net.SocketTimeoutException && e !is ConnectTimeoutException)
+
+/**
+ * True when a connection was open but nothing came through in time: the socket timeout, not the
+ * whole request's. On the Bible Helper's stream, which the server pings, that means the
+ * connection died quietly (#495).
+ */
+fun isSilentConnection(e: Throwable): Boolean =
+    generateSequence(e) { it.cause }.take(4).any {
+        it is java.net.SocketTimeoutException && it !is ConnectTimeoutException
+    }

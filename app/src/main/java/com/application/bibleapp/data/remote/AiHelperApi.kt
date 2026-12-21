@@ -3,6 +3,9 @@ package com.application.bibleapp.data.remote
 import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.pluginOrNull
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
@@ -69,13 +72,15 @@ sealed interface AiReportResult {
  * by itself — so a 401 that still reaches us means the session is gone. [client] and [now] are
  * swappable for tests (MockEngine, a fixed clock). [phoneIsOnline], when given, tells a phone
  * that's really offline from a connection that dropped while the server was slow (#280).
+ * [dropConnections] closes the pooled connections before a stream is asked again (#495).
  */
 class AiHelperApi(
     private val client: () -> HttpClient = { HttpClientProvider.client },
     private val baseUrl: String = HttpClientProvider.BASE_URL,
     private val now: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = { Log.w(TAG, it) },
-    private val phoneIsOnline: (() -> Boolean)? = null
+    private val phoneIsOnline: (() -> Boolean)? = null,
+    private val dropConnections: () -> Unit = HttpClientProvider::dropPooledConnections
 ) {
 
     suspend fun ask(request: AiAskRequestDto): AiAskResult = try {
@@ -99,28 +104,71 @@ class AiHelperApi(
      * A stream that stops partway is [AiAskResult.Unavailable] (or [AiAskResult.Offline]), and the
      * server gives the daily question back. A server without the endpoint (404) is asked through
      * [ask]; one that answers all at once is read the same way.
+     *
+     * The server pings a quiet stream every 10 s (#495), so [STREAM_SILENCE_MILLIS] without any
+     * data means the connection died, as mobile networks do silently with quiet ones. Such a
+     * stream, or one that broke after it started, is asked once more on a fresh connection, with
+     * the usual long timeout, before the failure is shown. [onPartial] then starts over.
      */
-    suspend fun askStreaming(request: AiAskRequestDto, onPartial: (AiPartialAnswer) -> Unit): AiAskResult = try {
-        client().preparePost("$baseUrl/ai/ask/stream") {
-            contentType(ContentType.Application.Json)
-            setBody(request)
-        }.execute { response ->
-            when {
-                response.status == HttpStatusCode.NotFound -> null
-                !response.status.isSuccess() -> failureFor(response)
-                response.contentType()?.match(ContentType.Text.EventStream) != true -> {
-                    val body = response.body<AiAskResponseDto>()
-                    AiAskResult.Answer(body.answer, body.crisis, body.remainingToday, body.promptVersion)
-                }
-                else -> readStream(response.bodyAsChannel(), onPartial)
-            }
-        } ?: ask(request)
-    } catch (e: Exception) {
-        failureFor(e, "ask")
+    suspend fun askStreaming(request: AiAskRequestDto, onPartial: (AiPartialAnswer) -> Unit): AiAskResult {
+        var shown = false
+        val first = streamOnce(request, silenceMillis = STREAM_SILENCE_MILLIS) { shown = true; onPartial(it) }
+        if (first !is StreamAttempt.Broke || phoneIsOnline?.invoke() == false) return first.result
+        log("AI stream went quiet or broke; asking again on a fresh connection")
+        dropConnections()
+        if (shown) onPartial(AiPartialAnswer("", false))
+        return streamOnce(request, silenceMillis = null, onPartial).result
     }
 
-    /** Reads `/ai/ask/stream`'s events (docs/api_contract.md) until `done` or `error`. */
-    private suspend fun readStream(channel: ByteReadChannel, onPartial: (AiPartialAnswer) -> Unit): AiAskResult {
+    /** How one try of [askStreaming] ended: with its [result], or [Broke] and worth one more try. */
+    private sealed interface StreamAttempt {
+        val result: AiAskResult
+        data class Finished(override val result: AiAskResult) : StreamAttempt
+        data class Broke(override val result: AiAskResult) : StreamAttempt
+    }
+
+    /** One request to `/ai/ask/stream`; [silenceMillis], when given, replaces the socket timeout. */
+    private suspend fun streamOnce(
+        request: AiAskRequestDto,
+        silenceMillis: Long?,
+        onPartial: (AiPartialAnswer) -> Unit
+    ): StreamAttempt {
+        var streaming = false
+        return try {
+            val client = client()
+            client.preparePost("$baseUrl/ai/ask/stream") {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+                // A client without the HttpTimeout plugin (some tests) refuses a timeout setting.
+                if (silenceMillis != null && client.pluginOrNull(HttpTimeout) != null) {
+                    timeout { socketTimeoutMillis = silenceMillis }
+                }
+            }.execute { response ->
+                when {
+                    response.status == HttpStatusCode.NotFound -> null
+                    !response.status.isSuccess() -> StreamAttempt.Finished(failureFor(response))
+                    response.contentType()?.match(ContentType.Text.EventStream) != true -> {
+                        val body = response.body<AiAskResponseDto>()
+                        StreamAttempt.Finished(AiAskResult.Answer(body.answer, body.crisis, body.remainingToday, body.promptVersion))
+                    }
+                    else -> {
+                        streaming = true
+                        readStream(response.bodyAsChannel(), onPartial)
+                    }
+                }
+            } ?: StreamAttempt.Finished(ask(request))
+        } catch (e: Exception) {
+            val failure = failureFor(e, "ask")
+            // Silence (no headers or no data in time), or a connection that dropped mid-stream:
+            // a fresh connection may well work. A request that never got through doesn't retry.
+            if (isSilentConnection(e) || (streaming && isRetriableNetworkError(e))) StreamAttempt.Broke(failure)
+            else StreamAttempt.Finished(failure)
+        }
+    }
+
+    /** Reads `/ai/ask/stream`'s events (docs/api_contract.md) until `done` or `error`. Lines that
+     *  are neither `event:` nor `data:`, like the server's `: ping` (#495), are skipped. */
+    private suspend fun readStream(channel: ByteReadChannel, onPartial: (AiPartialAnswer) -> Unit): StreamAttempt {
         val text = StringBuilder()
         var crisis = false
         var event = ""
@@ -141,17 +189,19 @@ class AiHelperApi(
                         }
                         "done" -> {
                             val body = HttpClientProvider.json.decodeFromString(AiAskResponseDto.serializer(), data)
-                            return AiAskResult.Answer(body.answer, body.crisis, body.remainingToday, body.promptVersion)
+                            return StreamAttempt.Finished(AiAskResult.Answer(body.answer, body.crisis, body.remainingToday, body.promptVersion))
                         }
                         "error" -> {
                             val code = runCatching { HttpClientProvider.json.decodeFromString(BackendErrorDto.serializer(), data).code }.getOrNull()
                             log("AI stream stopped: $code")
-                            return when (code) {
-                                CODE_RESTING -> AiAskResult.Resting(nextUtcMidnight())
-                                // Cloudflare's API rate limit (#344): over in minutes, like too many questions at once.
-                                CODE_BUSY -> AiAskResult.RateLimited
-                                else -> AiAskResult.Unavailable
-                            }
+                            return StreamAttempt.Finished(
+                                when (code) {
+                                    CODE_RESTING -> AiAskResult.Resting(nextUtcMidnight())
+                                    // Cloudflare's API rate limit (#344): over in minutes, like too many questions at once.
+                                    CODE_BUSY -> AiAskResult.RateLimited
+                                    else -> AiAskResult.Unavailable
+                                }
+                            )
                         }
                     }
                 }
@@ -159,7 +209,7 @@ class AiHelperApi(
         }
         // The connection closed before the end: the server counts it as no answer too.
         log("AI stream ended without an answer")
-        return AiAskResult.Unavailable
+        return StreamAttempt.Broke(AiAskResult.Unavailable)
     }
 
     suspend fun report(request: AiReportRequestDto): AiReportResult = try {
@@ -222,6 +272,10 @@ class AiHelperApi(
         const val CODE_DAILY_LIMIT = "AI_DAILY_LIMIT"
         const val CODE_RESTING = "AI_RESTING"
         const val CODE_BUSY = "AI_BUSY"
+
+        /** No data for this long on the answer stream means a dead connection (#495): the server
+         *  pings every 10 s, so this allows two lost pings and some slow network on top. */
+        const val STREAM_SILENCE_MILLIS = 30_000L
     }
 }
 

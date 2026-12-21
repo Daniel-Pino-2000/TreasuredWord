@@ -737,11 +737,19 @@ server-sent events. Each event's `data` is one line of JSON:
 | `error` | `ErrorResponse` (`AI_UNAVAILABLE`, `AI_RESTING` or `AI_BUSY`) | The AI stopped partway. Not counted |
 
 The stream ends after `done` or `error`. A stream that closes without either also means no answer.
+
+**Ping lines (#495).** While the AI is silent, before its first piece or between pieces, the
+server sends an SSE comment every 10 seconds: the line `: ping` followed by a blank line. It keeps
+mobile networks from dropping a quiet connection, and lets the app tell a slow answer from a dead
+one (the app gives up on a stream after 30 seconds with no data). Readers ignore every line that
+isn't `event:` or `data:`, as SSE says, so older apps skip them.
 The crisis marker never appears in `text`: a piece that could be its start is held back until it's
 clear. Verse markers come through as written, so a piece can end inside one (`[[JHN 3:`).
 
 Anything that goes wrong **before** the first piece (validation, sign-in, the daily limit, the
-rate limit, the AI failing or resting) is the same status and JSON `ErrorResponse` as `/ai/ask`.
+rate limit, the AI failing or resting) is the same status and JSON `ErrorResponse` as `/ai/ask`,
+except that once the first ping has gone out (the AI silent for 10 s), the stream has started: an
+AI failure after that is an `error` event with the same `code` (#495).
 A ready starter answer is a single `done` event.
 
 **Counting.** As with `/ai/ask`, the question is counted when it's sent and given back if no

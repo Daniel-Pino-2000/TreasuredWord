@@ -1005,6 +1005,27 @@ private fun AskChatPreview(@PreviewParameter(ThemePalettePreviewProvider::class)
     }
 }
 
+/** A question the server refused (#496): the "can't answer this" card, with no Retry, in every
+ *  color theme at once, since PreviewActivity on a device shows only a provider's first value. */
+@Preview(name = "Light", widthDp = 360, heightDp = 900)
+@Preview(name = "Dark", widthDp = 360, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Landscape", widthDp = 780, heightDp = 900)
+@Composable
+private fun AskUnanswerablePreview() {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        ThemePalette.entries.forEach { palette ->
+            BibleAppTheme(palette = palette) {
+                Surface {
+                    Column(modifier = Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Text(stringResource(palette.labelRes), style = MaterialTheme.typography.labelMedium)
+                        FailureCard(AiAskResult.Unanswerable, online = true, onRetry = {}, onSignInClick = {})
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A new conversation while today's questions are used up (#271): the banner, the starters and
  *  Send disabled, and a draft waiting in the field for the reset. */
 @Preview(name = "Light", widthDp = 360, heightDp = 720)

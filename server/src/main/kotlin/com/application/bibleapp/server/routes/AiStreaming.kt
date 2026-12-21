@@ -21,6 +21,11 @@ import kotlinx.coroutines.channels.produce
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -87,6 +92,8 @@ private val eventJson = Json { encodeDefaults = true }
  * [onNoAnswer] runs once, when the question ends without an answer: the AI failed, partway or
  * not, or the app hung up before the end. That's where the daily question is given back.
  * [respondError] sends the plain error for a failure before anything was written.
+ * While the AI is silent, before its first piece or between pieces, a `: ping` comment goes out
+ * every [pingEvery] (#495).
  */
 internal suspend fun ApplicationCall.respondAnswerStream(
     provider: AiProvider,
@@ -94,7 +101,8 @@ internal suspend fun ApplicationCall.respondAnswerStream(
     maxTokens: Int,
     onNoAnswer: suspend () -> Unit,
     respondError: suspend (AiProviderException) -> Unit,
-    finish: suspend (AiCompletion) -> AiAskResponse
+    finish: suspend (AiCompletion) -> AiAskResponse,
+    pingEvery: Duration = STREAM_PING_EVERY
 ) = coroutineScope {
     var settled = false
     // NonCancellable: when the app hung up, this coroutine is cancelled, and giving the daily
@@ -105,7 +113,10 @@ internal suspend fun ApplicationCall.respondAnswerStream(
     }
     val events = answerEvents(provider, conversation, maxTokens)
     try {
-        val first = events.receive()
+        // The first event decides the response: a failure before anything is the plain JSON
+        // error. But if the AI is still silent after [pingEvery], the stream starts anyway with a
+        // ping (#495), and a later failure goes as an `error` event, which the app reads the same.
+        val first = events.nextWithin(pingEvery)
         if (first is AnswerEvent.Failed) {
             noAnswer()
             respondError(first.error)
@@ -119,6 +130,10 @@ internal suspend fun ApplicationCall.respondAnswerStream(
             var event = first
             while (true) {
                 when (event) {
+                    // Nothing new for [pingEvery]: an SSE comment, so mobile networks see traffic
+                    // and don't drop the quiet connection, and the app can tell a slow answer from
+                    // a dead one (#495). Readers skip lines that aren't `event:` or `data:`.
+                    null -> writePing()
                     is AnswerEvent.Text -> writeEvent("text", eventJson.encodeToString(AiStreamText(event.text)))
                     AnswerEvent.Crisis -> writeEvent("crisis", "{}")
                     is AnswerEvent.Failed -> {
@@ -133,7 +148,7 @@ internal suspend fun ApplicationCall.respondAnswerStream(
                         return@respondBytesWriter
                     }
                 }
-                event = events.receive()
+                event = events.nextWithin(pingEvery)
             }
         }
     } finally {
@@ -164,6 +179,25 @@ private fun kotlinx.coroutines.CoroutineScope.answerEvents(
     } catch (e: AiProviderException) {
         send(AnswerEvent.Failed(e))
     }
+}
+
+/** How long the stream stays silent before a ping (#495): well under the app's 30 s "no data" timeout. */
+internal val STREAM_PING_EVERY: Duration = 10.seconds
+
+/**
+ * The next event, or null if none comes within [timeout]. A select, not withTimeoutOrNull around
+ * receive(): a receive cancelled by the timeout just as an event arrives would lose that event.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+private suspend fun ReceiveChannel<AnswerEvent>.nextWithin(timeout: Duration): AnswerEvent? = select {
+    onReceive { it }
+    onTimeout(timeout) { null }
+}
+
+/** An SSE comment line: keeps a quiet stream's connection alive (#495). */
+private suspend fun ByteWriteChannel.writePing() {
+    writeStringUtf8(": ping\n\n")
+    flush()
 }
 
 /** One server-sent event. [data] is one line of JSON, so a line break in the answer can't end it. */
