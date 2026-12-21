@@ -1977,13 +1977,9 @@ class BibleViewModel(
         _downloadInfo.value = null
     }
 
-    /** The two failures a reader can act on get their own message; anything else (a server or
-     *  parsing error) shows its technical detail, as before. */
-    private fun downloadErrorText(error: Throwable): UiText = when (error) {
-        is NoInternetException -> UiText.Res(R.string.download_error_offline)
-        is NoContentException -> UiText.Res(R.string.download_error_no_content)
-        is YouVersionBusyException -> UiText.Res(R.string.youversion_busy)
-        is YouVersionNotLicensedException -> UiText.Res(R.string.youversion_unavailable)
-        else -> error.message?.let { UiText.Raw(it) } ?: UiText.Res(R.string.download_failed)
+    /** The mapping lives in DownloadErrors.kt; the raw exception goes to the log, not the screen (#489). */
+    private fun downloadErrorText(error: Throwable): UiText {
+        android.util.Log.w("BibleViewModel", "Download failed", error)
+        return com.application.bibleapp.viewmodel.downloadErrorText(error)
     }
 }

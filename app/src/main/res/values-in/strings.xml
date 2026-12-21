@@ -340,6 +340,8 @@
     <string name="download_failed">Unduhan gagal</string>
     <string name="download_error_offline">Tidak ada koneksi internet. Sambungkan ke internet, lalu coba lagi.</string>
     <string name="download_error_no_content">Tidak ada konten yang tersedia untuk versi ini.</string>
+    <string name="download_error_timeout">Ini terlalu lama. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="download_error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
     <string name="download_partial_summary">Berhasil mengunduh %1$s dalam %2$s — beberapa kitab tidak tersedia dalam versi ini.</string>
     <plurals name="download_verse_count">
         <item quantity="other">%d ayat</item>

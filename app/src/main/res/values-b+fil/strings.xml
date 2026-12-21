@@ -346,6 +346,8 @@
     <string name="download_failed">Hindi na-download</string>
     <string name="download_error_offline">Walang koneksyon sa internet. Kumonekta sa internet at subukan ulit.</string>
     <string name="download_error_no_content">Walang available na nilalaman para sa bersyong ito.</string>
+    <string name="download_error_timeout">Masyadong matagal ito. Suriin ang iyong koneksyon at subukan muli.</string>
+    <string name="download_error_unknown">May nangyaring mali. Pakisubukan muli.</string>
     <string name="download_partial_summary">Na-download ang %1$s sa %2$s — may ilang aklat na wala sa bersyong ito.</string>
     <plurals name="download_verse_count">
         <item quantity="one">%d talata</item>

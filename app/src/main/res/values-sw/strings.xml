@@ -345,6 +345,8 @@
     <string name="download_failed">Upakuaji umeshindwa</string>
     <string name="download_error_offline">Hakuna muunganisho wa intaneti. Unganisha kwenye intaneti kisha ujaribu tena.</string>
     <string name="download_error_no_content">Hakuna maudhui yanayopatikana kwa tafsiri hii.</string>
+    <string name="download_error_timeout">Inachukua muda mrefu sana. Angalia muunganisho wako kisha ujaribu tena.</string>
+    <string name="download_error_unknown">Hitilafu imetokea. Tafadhali jaribu tena.</string>
     <string name="download_partial_summary">Imepakua %1$s katika %2$s — baadhi ya vitabu havipatikani katika tafsiri hii.</string>
     <plurals name="download_verse_count">
         <item quantity="one">mstari %d</item>
