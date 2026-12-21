@@ -384,6 +384,8 @@
     <string name="download_failed">Download failed</string>
     <string name="download_error_offline">No internet connection. Connect to the internet and try again.</string>
     <string name="download_error_no_content">No content is available for this translation.</string>
+    <string name="download_error_timeout">This is taking too long. Check your connection and try again.</string>
+    <string name="download_error_unknown">Something went wrong. Please try again.</string>
     <!-- %1$s is download_verse_count, %2$s is download_chapter_count -->
     <string name="download_partial_summary">Downloaded %1$s across %2$s — some books aren\'t available in this translation.</string>
     <plurals name="download_verse_count">

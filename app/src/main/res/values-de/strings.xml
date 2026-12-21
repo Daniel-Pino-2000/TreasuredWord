@@ -344,6 +344,8 @@
     <string name="download_failed">Download fehlgeschlagen</string>
     <string name="download_error_offline">Keine Internetverbindung. Verbinde dich mit dem Internet und versuche es erneut.</string>
     <string name="download_error_no_content">Für diese Übersetzung sind keine Inhalte verfügbar.</string>
+    <string name="download_error_timeout">Das dauert zu lange. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="download_error_unknown">Etwas ist schiefgelaufen. Bitte versuche es erneut.</string>
     <string name="download_partial_summary">%1$s in %2$s heruntergeladen – einige Bücher gibt es in dieser Übersetzung nicht.</string>
     <plurals name="download_verse_count">
         <item quantity="one">%d Vers</item>

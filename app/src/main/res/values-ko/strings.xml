@@ -340,6 +340,8 @@
     <string name="download_failed">다운로드 실패</string>
     <string name="download_error_offline">인터넷에 연결되어 있지 않아요. 인터넷에 연결한 뒤 다시 시도하세요.</string>
     <string name="download_error_no_content">이 번역본에는 사용할 수 있는 내용이 없어요.</string>
+    <string name="download_error_timeout">시간이 너무 오래 걸려요. 연결 상태를 확인하고 다시 시도해 주세요.</string>
+    <string name="download_error_unknown">문제가 생겼어요. 다시 시도해 주세요.</string>
     <string name="download_partial_summary">%2$s에서 %1$s을(를) 다운로드했어요. 일부 책은 이 번역본에 없어요.</string>
     <plurals name="download_verse_count">
         <item quantity="other">%d개 절</item>

@@ -365,6 +365,8 @@
     <string name="download_failed">Error en la descarga</string>
     <string name="download_error_offline">No hay conexión a internet. Conéctate y vuelve a intentarlo.</string>
     <string name="download_error_no_content">Esta versión no tiene contenido disponible.</string>
+    <string name="download_error_timeout">Está tardando demasiado. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="download_error_unknown">Algo salió mal. Inténtalo de nuevo.</string>
     <string name="download_partial_summary">Se descargaron %1$s en %2$s; algunos libros no están disponibles en esta versión.</string>
     <plurals name="download_verse_count">
         <item quantity="one">%d versículo</item>
