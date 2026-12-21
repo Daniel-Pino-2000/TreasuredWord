@@ -1,15 +1,18 @@
 package com.application.bibleapp.worker
 
 import android.content.Context
+import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /**
  * Schedules both background jobs as self-rescheduling one-time work requests anchored
@@ -30,6 +33,12 @@ object DailyVerseScheduler {
 
     private const val FETCH_WORK_NAME = "daily_verse_fetch"
     private const val NOTIFICATION_WORK_NAME = "daily_verse_notification"
+    private const val TAG = "DailyVerseScheduler"
+
+    // The "is the reminder job stuck?" limits (#493), see reminderJobRepair.
+    internal val OVERDUE_GRACE_MILLIS = TimeUnit.MINUTES.toMillis(15)
+    internal val CATCH_UP_WINDOW_MILLIS = TimeUnit.HOURS.toMillis(12)
+    internal val TIME_MATCH_TOLERANCE_MILLIS = TimeUnit.MINUTES.toMillis(5)
 
     // A few minutes after midnight, not exactly 00:00 — gives the day boundary a
     // moment to settle, and comfortably precedes the earliest notification time any
@@ -60,22 +69,113 @@ object DailyVerseScheduler {
      * [policy] defaults to REPLACE: used both when the user changes their reminder time
      * in Settings (must supersede the old schedule) and by the worker re-enqueueing
      * itself for tomorrow (same reasoning as [scheduleDailyFetch]'s REPLACE case). The
-     * app-startup safety net (see [com.application.bibleapp.BibleApplication]) passes
-     * KEEP instead, for the same reason [scheduleDailyFetch] does: re-arm the job if
-     * it's gone missing (an OEM battery manager or Doze-restricted standby bucket can
-     * silently drop a pending WorkManager job) without disturbing one already pending.
+     * app-startup safety net goes through [ensureNotificationScheduled] instead, which
+     * replaces the job only when it's missing or stuck (#493).
      */
     fun scheduleNotification(
         context: Context,
         hour: Int,
         minute: Int,
-        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        runNow: Boolean = false
     ) {
+        // runNow: a stuck reminder that was due a little while ago runs at once instead of
+        // waiting a day (#493); the worker then schedules tomorrow's as usual.
+        val delay = if (runNow) 0L else delayUntilNext(hour, minute)
         val request = OneTimeWorkRequestBuilder<DailyVerseNotificationWorker>()
-            .setInitialDelay(delayUntilNext(hour, minute), TimeUnit.MILLISECONDS)
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(NOTIFICATION_WORK_NAME, policy, request)
+    }
+
+    /**
+     * The startup safety net for the reminder (#493). KEEP alone trusted WorkManager's word
+     * that a job was pending: a job still listed as ENQUEUED but never run (the 1.9 reports)
+     * was kept forever, and only turning the reminder off and on replaced it. This reads the
+     * job first and replaces it only when [reminderJobRepair] says it's missing or stuck.
+     *
+     * Asynchronous: the lookup reads WorkManager's database, which must not block
+     * Application.onCreate or the boot receiver on the main thread.
+     */
+    fun ensureNotificationScheduled(context: Context, hour: Int, minute: Int) {
+        val appContext = context.applicationContext
+        val future = WorkManager.getInstance(appContext).getWorkInfosForUniqueWork(NOTIFICATION_WORK_NAME)
+        future.addListener({
+            val jobs = runCatching { future.get() }.getOrElse {
+                Log.w(TAG, "Couldn't read the reminder job; re-arming it with KEEP", it)
+                scheduleNotification(appContext, hour, minute, ExistingWorkPolicy.KEEP)
+                return@addListener
+            }
+            val repair = reminderJobRepair(
+                jobs = jobs.map { ReminderJob(it.state, it.nextScheduleTimeMillis) },
+                hour = hour,
+                minute = minute
+            )
+            if (repair != ReminderJobRepair.NONE) {
+                Log.i(TAG, "Reminder job needs repair: $repair (jobs=${jobs.map { it.state to it.nextScheduleTimeMillis }})")
+                scheduleNotification(
+                    appContext, hour, minute, ExistingWorkPolicy.REPLACE,
+                    runNow = repair == ReminderJobRepair.RUN_NOW
+                )
+            }
+        }, Runnable::run)
+    }
+
+    /** What [ensureNotificationScheduled] should do with the reminder job. */
+    internal enum class ReminderJobRepair {
+        /** The job is running, or pending at the user's time: leave it alone. */
+        NONE,
+        /** Missing, finished without a next one, or pending at the wrong time: schedule the next one. */
+        SCHEDULE,
+        /** Pending but overdue by more than a few minutes, recently: run it now. */
+        RUN_NOW
+    }
+
+    /** One entry of `getWorkInfosForUniqueWork`, as plain values so the check is unit-testable. */
+    internal data class ReminderJob(val state: WorkInfo.State, val nextRunMillis: Long)
+
+    /**
+     * The "is the job stuck?" check (#493). [jobs] is everything WorkManager lists under the
+     * reminder's unique name. A healthy chain has exactly one ENQUEUED job whose next run is
+     * the next [hour]:[minute] (WorkManager computes it as enqueue time + initial delay, so it
+     * matches to the second), or a RUNNING one that's about to enqueue tomorrow's.
+     *
+     * Overdue jobs get [OVERDUE_GRACE_MILLIS] before counting as stuck: one due a moment ago
+     * may simply not have been started by the system yet. A stuck job due within the last
+     * [CATCH_UP_WINDOW_MILLIS] runs now (after a reboot WorkManager would have run it late
+     * too); older than that, today's reminder is skipped and the next one is scheduled.
+     */
+    internal fun reminderJobRepair(
+        jobs: List<ReminderJob>,
+        hour: Int,
+        minute: Int,
+        now: Calendar = Calendar.getInstance()
+    ): ReminderJobRepair {
+        if (jobs.any { it.state == WorkInfo.State.RUNNING }) return ReminderJobRepair.NONE
+        val pending = jobs.filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+        // None pending (never enqueued, cancelled, or a run that ended without enqueuing the next).
+        if (pending.size != 1) return ReminderJobRepair.SCHEDULE
+        val nextRun = pending.single().nextRunMillis
+        val nowMillis = now.timeInMillis
+        // WorkManager reports Long.MAX_VALUE when it doesn't know the next run.
+        if (nextRun == Long.MAX_VALUE) return ReminderJobRepair.SCHEDULE
+        if (nextRun < nowMillis) {
+            val overdue = nowMillis - nextRun
+            return when {
+                overdue <= OVERDUE_GRACE_MILLIS -> ReminderJobRepair.NONE
+                overdue <= CATCH_UP_WINDOW_MILLIS -> ReminderJobRepair.RUN_NOW
+                else -> ReminderJobRepair.SCHEDULE
+            }
+        }
+        // Pending in the future, but not at the user's time: an old run time (a time zone or
+        // clock change, a daylight-saving switch) or one more than a day away.
+        val expected = nowMillis + delayUntilNext(hour, minute, now)
+        return if (abs(nextRun - expected) > TIME_MATCH_TOLERANCE_MILLIS) {
+            ReminderJobRepair.SCHEDULE
+        } else {
+            ReminderJobRepair.NONE
+        }
     }
 
     fun cancelNotification(context: Context) {

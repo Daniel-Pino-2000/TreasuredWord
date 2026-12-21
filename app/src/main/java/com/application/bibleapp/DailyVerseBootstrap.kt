@@ -17,10 +17,10 @@ import com.application.bibleapp.widget.DailyVerseWidgetUpdates
  * low-battery power saving), and without the boot receiver nothing would re-arm them
  * until the user happened to open the app again.
  *
- * Both call sites end up using [ExistingWorkPolicy.KEEP] for the notification job
- * (the default inside [DailyVerseScheduler.scheduleDailyFetch], and explicitly here
- * for the notification), so this is a no-op whenever a job is already pending — it
- * only fills in a schedule that's gone missing.
+ * The fetch job uses [ExistingWorkPolicy.KEEP], a no-op whenever a job is already pending.
+ * The reminder used KEEP too, until a job left ENQUEUED but never run kept it from ever
+ * arriving again (#493): [DailyVerseScheduler.ensureNotificationScheduled] now reads the
+ * job and replaces it when it's missing or stuck.
  */
 fun ensureDailyVerseJobsScheduled(context: Context) {
     DailyVerseScheduler.scheduleDailyFetch(context)
@@ -34,6 +34,6 @@ fun ensureDailyVerseJobsScheduled(context: Context) {
     )
     if (repository.isNotificationEnabled()) {
         val time = repository.loadNotificationTime()
-        DailyVerseScheduler.scheduleNotification(context, time.hour, time.minute, ExistingWorkPolicy.KEEP)
+        DailyVerseScheduler.ensureNotificationScheduled(context, time.hour, time.minute)
     }
 }
