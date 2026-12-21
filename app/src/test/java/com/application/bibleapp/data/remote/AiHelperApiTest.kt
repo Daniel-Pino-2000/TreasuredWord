@@ -5,6 +5,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -33,13 +34,18 @@ class AiHelperApiTest {
             handler(request)
         }) {
             install(ContentNegotiation) { json(HttpClientProvider.json) }
+            install(HttpTimeout)
         }
         val online = phoneOnline
         return AiHelperApi(
             client = { client }, baseUrl = "https://backend.test/api/v1", now = { NOW }, log = {},
-            phoneIsOnline = online?.let { value -> { value } }
+            phoneIsOnline = online?.let { value -> { value } },
+            dropConnections = { dropped++ }
         )
     }
+
+    /** How often the pooled connections were dropped before a stream was asked again (#495). */
+    private var dropped = 0
 
     private fun MockRequestHandleScope.json(status: HttpStatusCode, body: String) =
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -236,8 +242,91 @@ class AiHelperApiTest {
     }
 
     @Test
-    fun `a stream that closes without its end is unavailable`() = runTest {
+    fun `a stream that closes without its end is asked once more, then unavailable`() = runTest {
         assertEquals(AiAskResult.Unavailable, askStreaming { events("text" to """{"text":"Grace is "}""") })
+        assertEquals(2, sent.size)
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun `the server's ping lines are skipped (#495)`() = runTest {
+        val result = askStreaming {
+            respond(
+                ": ping\n\nevent: text\ndata: {\"text\":\"Yes.\"}\n\n: ping\n\n" +
+                    "event: done\ndata: {\"answer\":\"Yes.\",\"crisis\":false,\"remainingToday\":3,\"promptVersion\":\"5\"}\n\n",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "text/event-stream")
+            )
+        }
+
+        assertEquals(AiAskResult.Answer("Yes.", false, 3, "5"), result)
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun `the stream waits 30 s for data, and its second try the usual 90 s (#495)`() = runTest {
+        askStreaming { throw java.net.SocketTimeoutException("Read timed out") }
+
+        assertEquals(30_000L, sent[0].getCapabilityOrNull(HttpTimeout)?.socketTimeoutMillis)
+        assertEquals(null, sent[1].getCapabilityOrNull(HttpTimeout)?.socketTimeoutMillis)
+    }
+
+    @Test
+    fun `a silent stream is asked again on a fresh connection, and the answer comes (#495)`() = runTest {
+        var tries = 0
+        val result = askStreaming {
+            if (tries++ == 0) throw java.net.SocketTimeoutException("Read timed out")
+            events("done" to """{"answer":"Yes.","crisis":false,"remainingToday":3,"promptVersion":"5"}""")
+        }
+
+        assertEquals(AiAskResult.Answer("Yes.", false, 3, "5"), result)
+        assertEquals(2, sent.size)
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun `a silent stream is asked again only once (#495)`() = runTest {
+        val result = askStreaming { throw java.net.SocketTimeoutException("Read timed out") }
+
+        assertEquals(AiAskResult.Unavailable, result)
+        assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun `the answer starts over when the second try begins (#495)`() = runTest {
+        var tries = 0
+        askStreaming {
+            if (tries++ == 0) events("text" to """{"text":"Grace is "}""")
+            else events("text" to """{"text":"Grace "}""", "done" to """{"answer":"Grace.","crisis":false,"remainingToday":3,"promptVersion":"5"}""")
+        }
+
+        assertEquals(
+            listOf(AiPartialAnswer("Grace is ", false), AiPartialAnswer("", false), AiPartialAnswer("Grace ", false)),
+            partials
+        )
+    }
+
+    @Test
+    fun `an error event isn't asked again`() = runTest {
+        askStreaming { events("error" to """{"code":"AI_UNAVAILABLE","message":"…"}""") }
+
+        assertEquals(1, sent.size)
+        assertEquals(0, dropped)
+    }
+
+    @Test
+    fun `a request that never got through isn't asked again`() = runTest {
+        phoneOnline = true
+        askStreaming { throw IOException("Connection refused") }
+
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun `a stream that breaks while the phone is offline isn't asked again`() = runTest {
+        phoneOnline = false
+        assertEquals(AiAskResult.Unavailable, askStreaming { events("text" to """{"text":"Grace is "}""") })
+        assertEquals(1, sent.size)
     }
 
     @Test

@@ -2,6 +2,9 @@ package com.application.bibleapp.data.remote
 
 import com.application.bibleapp.utils.ProfilePicture
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.util.Log
 import com.application.bibleapp.data.local.TokenStore
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -26,6 +29,7 @@ import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.util.AttributeKey
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
 
 /**
  * Provides a single shared HttpClient instance for the whole app.
@@ -73,12 +77,15 @@ object HttpClientProvider {
         val backendHost = Url(BASE_URL).host
         onRequest { request, _ ->
             if (request.url.host == backendHost) {
+                // A request's own setting wins, like the Bible Helper stream's shorter "no data"
+                // timeout (#495).
+                val own = request.getCapabilityOrNull(HttpTimeout)
                 request.timeout {
-                    requestTimeoutMillis = BACKEND_TIMEOUT_MILLIS
-                    socketTimeoutMillis = BACKEND_TIMEOUT_MILLIS
+                    requestTimeoutMillis = own?.requestTimeoutMillis ?: BACKEND_TIMEOUT_MILLIS
+                    socketTimeoutMillis = own?.socketTimeoutMillis ?: BACKEND_TIMEOUT_MILLIS
                     // Render's edge accepts the connection straight away and holds the request
                     // while the server starts, so connecting itself needs no extra time.
-                    connectTimeoutMillis = 30_000
+                    connectTimeoutMillis = own?.connectTimeoutMillis ?: 30_000
                 }
             }
         }
@@ -99,6 +106,41 @@ object HttpClientProvider {
     fun init(context: Context) {
         appContext = context.applicationContext
         tokenStore = TokenStore(appContext)
+        dropConnectionsOnNetworkChange(appContext)
+    }
+
+    /**
+     * The client's OkHttp connections, kept to drop them: a connection opened on Wi-Fi can be
+     * reused after the phone moved to mobile data, and then hangs until its timeout (#495).
+     */
+    private val connectionPool = ConnectionPool()
+
+    /** Closes every pooled connection, so the next request opens a fresh one (#495). */
+    fun dropPooledConnections() {
+        connectionPool.evictAll()
+    }
+
+    /**
+     * Drops the pooled connections whenever the phone's default network changes (Wi-Fi to mobile
+     * data or back), since those were opened on the old one (#495). The first callback is the
+     * network the phone is on now, so it's only remembered.
+     */
+    private fun dropConnectionsOnNetworkChange(context: Context) {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return
+        try {
+            connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                private var current: Network? = null
+
+                override fun onAvailable(network: Network) {
+                    val previous = current
+                    current = network
+                    if (previous != null && previous != network) dropPooledConnections()
+                }
+            })
+        } catch (e: RuntimeException) {
+            // Some phones limit how many callbacks an app may register; this is only a speed-up.
+            Log.w("HttpClientProvider", "Couldn't watch network changes: ${e.message}")
+        }
     }
 
     /**
@@ -129,6 +171,9 @@ object HttpClientProvider {
         // config has a <domain-config> block, which ours does (see src/debug's
         // network_security_config.xml).
         HttpClient(OkHttp) {
+            engine {
+                config { connectionPool(connectionPool) }
+            }
 
             // Install automatic content negotiation
             install(ContentNegotiation) {
