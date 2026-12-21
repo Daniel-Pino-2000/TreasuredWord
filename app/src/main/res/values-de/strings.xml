@@ -592,11 +592,14 @@
     <string name="ai_failure_offline_title">Du bist offline</string>
     <string name="ai_failure_rate_limited_title">Zu viele Fragen auf einmal</string>
     <string name="ai_failure_signed_out_title">Du wurdest abgemeldet</string>
+    <string name="ai_failure_unanswerable_title">Darauf gibt es keine Antwort</string>
     <string name="ai_offline_banner">Du bist offline. Deine Gespräche sind noch da; zum Fragen brauchst du Internet.</string>
     <string name="ai_failure_offline">Deine Frage ist gespeichert. Sende sie noch einmal, sobald du wieder online bist.</string>
     <string name="ai_failure_unavailable">Deine Frage ist gespeichert. Versuch es gleich noch einmal.</string>
     <string name="ai_failure_rate_limited">Warte kurz und versuch es dann noch einmal.</string>
     <string name="ai_failure_signed_out">Melde dich wieder an, um weiter zu fragen.</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">Der Bibelhelfer kann zu dieser Stelle oder Frage nichts sagen. Frag etwas anderes.</string>
     <string name="ai_failure_daily_limit">Du hast alle Fragen für heute gestellt. Ab %1$s kannst du wieder fragen.</string>
     <string name="ai_failure_resting">Der Bibelhelfer ruht sich aus: Der kostenlose Dienst, auf dem er läuft, hat sein Limit für heute erreicht. Ab %1$s ist er wieder da.</string>
     <plurals name="ai_remaining_today">

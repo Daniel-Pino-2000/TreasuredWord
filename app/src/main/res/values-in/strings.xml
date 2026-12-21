@@ -580,11 +580,14 @@
     <string name="ai_failure_offline_title">Anda sedang offline</string>
     <string name="ai_failure_rate_limited_title">Terlalu banyak pertanyaan sekaligus</string>
     <string name="ai_failure_signed_out_title">Anda telah keluar</string>
+    <string name="ai_failure_unanswerable_title">Tidak bisa dijawab</string>
     <string name="ai_offline_banner">Anda sedang offline. Percakapan Anda masih ada; untuk bertanya perlu internet.</string>
     <string name="ai_failure_offline">Pertanyaan Anda tersimpan. Kirim lagi saat Anda kembali online.</string>
     <string name="ai_failure_unavailable">Pertanyaan Anda tersimpan. Coba lagi sebentar lagi.</string>
     <string name="ai_failure_rate_limited">Tunggu sebentar, lalu coba lagi.</string>
     <string name="ai_failure_signed_out">Masuk lagi untuk terus bertanya.</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">Asisten Alkitab tidak bisa menjawab tentang bagian atau pertanyaan ini. Coba tanyakan hal lain.</string>
     <string name="ai_failure_daily_limit">Anda sudah mengajukan semua pertanyaan hari ini. Anda bisa bertanya lagi mulai %1$s.</string>
     <string name="ai_failure_resting">Asisten Alkitab sedang beristirahat: layanan gratis yang digunakannya sudah mencapai batas hari ini. Asisten kembali mulai %1$s.</string>
     <plurals name="ai_remaining_today">

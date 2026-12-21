@@ -84,6 +84,7 @@ internal val AiAskResult.Failure.storedKind: String
         AiAskResult.Offline -> "OFFLINE"
         AiAskResult.SignedOut -> "SIGNED_OUT"
         AiAskResult.Unavailable -> "UNAVAILABLE"
+        AiAskResult.Unanswerable -> "UNANSWERABLE"
     }
 
 internal val AiAskResult.Failure.resetsAtMillis: Long?
@@ -100,6 +101,7 @@ internal fun failureFromStored(kind: String, resetsAtMillis: Long?): AiAskResult
     "RATE_LIMITED" -> AiAskResult.RateLimited
     "OFFLINE" -> AiAskResult.Offline
     "SIGNED_OUT" -> AiAskResult.SignedOut
+    "UNANSWERABLE" -> AiAskResult.Unanswerable
     else -> AiAskResult.Unavailable
 }
 

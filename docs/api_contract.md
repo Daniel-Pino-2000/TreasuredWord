@@ -657,8 +657,12 @@ Rules for `AiAskRequest` (any broken one is `400 VALIDATION_ERROR`, with `fieldE
     an AI (`docs/bible-licensing.md`). The server quotes the same verses from the public-domain BSB
     it keeps for search by meaning (`search_verses`, cut at a word to 2,000 characters) and tells
     the model the person reads `version` (`ai/passage_other_version.md`), so it explains the passage
-    and cites it rather than quoting the BSB as their wording. A reference with no BSB verses is
-    `400 VALIDATION_ERROR` keyed `passage`, before anything is counted. `promptVersion` is unchanged. The app sends it with each question of a conversation that
+    and cites it rather than quoting the BSB as their wording. The 16 New Testament verses the BSB
+    leaves out (John 5:4, Acts 8:37…, #496) are quoted from the public-domain KJV instead
+    (`ai/bsb_omitted_verses.tsv`, `ai/passage_omitted_verse.md`), and the model is asked to say
+    briefly why modern translations leave them out. A reference with neither is
+    `400 VALIDATION_ERROR` keyed `passage`, before anything is counted; the app shows that as
+    "can't answer" with no Retry, since it would be refused again. `promptVersion` is unchanged. The app sends it with each question of a conversation that
   started from the reader, so follow-ups keep it; it isn't part of `messages` or their size limits.
 - `starter` (optional, #284): `saved`, `baptism`, `trinity`, `prayer`, `start_reading` or `death`,
   only with a single message and no `passage` (a new conversation's first question, from a starter

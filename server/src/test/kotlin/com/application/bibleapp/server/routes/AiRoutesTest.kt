@@ -442,6 +442,33 @@ class AiRoutesTest {
     }
 
     @Test
+    fun aVerseTheBsbLeavesOutIsAnsweredFromTheKjv() = testApplication {
+        val ai = FakeAiProvider()
+        val client = startWithFakeAi(ai)
+        val messages = listOf(AiMessageDto("user", "What does this verse mean?"))
+        // The 16 verses the BSB leaves out (#496), which the licensed versions keep. A user asks 5
+        // a minute, so four users ask four each.
+        val references = listOf(
+            "MAT 17:21", "MAT 18:11", "MAT 23:14", "MRK 7:16", "MRK 9:44", "MRK 9:46", "MRK 11:26", "MRK 15:28",
+            "LUK 17:36", "LUK 23:17", "JHN 5:4", "ACT 8:37", "ACT 15:34", "ACT 24:7", "ACT 28:29", "ROM 16:24"
+        )
+        val users = List(4) { client.registerTestUser() }
+        references.forEachIndexed { index, reference ->
+            val version = listOf("NBLA", "LBLA", "NASB 2020", "AMP")[index % 4]
+            val response = client.ask(users[index / 4], AiAskRequest(messages, "es", AiPassage(reference, version = version)))
+
+            assertEquals(HttpStatusCode.OK, response.status, reference)
+            val instructions = ai.calls.last().messages.first().content
+            assertTrue("King James Version (KJV)" in instructions, reference)
+            assertTrue("oldest Greek manuscripts" in instructions, reference)
+            assertTrue("while reading $version" in instructions, reference)
+            assertTrue("[[$reference]]" in instructions, reference)
+        }
+        assertTrue("For an angel went down at a certain season" in ai.calls[10].messages.first().content)
+        assertEquals(16, ai.calls.size)
+    }
+
+    @Test
     fun aPassageIsAddedToTheInstructionsAndAnInvalidOneAsksNothing() = testApplication {
         val ai = FakeAiProvider()
         val client = startWithFakeAi(ai)

@@ -56,6 +56,35 @@ object PassageText {
         return wanted.takeIf { it.isNotEmpty() }?.let { join(it, maxChars) }
     }
 
+    /**
+     * The verses the BSB leaves out because the oldest Greek manuscripts don't have them (John 5:4
+     * and 15 more, #496), in the public-domain KJV, keyed by book number, chapter and verse. The
+     * licensed versions keep them, so without these a question about one had no text to explain.
+     */
+    val omittedFromBsb: Map<Triple<Int, Int, Int>, String> by lazy {
+        val stream = PassageText::class.java.classLoader.getResourceAsStream("ai/bsb_omitted_verses.tsv")
+            ?: error("Missing resource ai/bsb_omitted_verses.tsv")
+        stream.use { it.readBytes().decodeToString() }.lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { line ->
+                val (code, chapter, verse, text) = line.split('\t')
+                val book = UsfmBookCodes.codes.indexOf(code) + 1
+                require(book > 0) { "Unknown book $code in ai/bsb_omitted_verses.tsv" }
+                Triple(book, chapter.toInt(), verse.toInt()) to text.trim()
+            }
+    }
+
+    /** [reference]'s verses that the BSB leaves out, in the KJV ([omittedFromBsb]), or null when
+     *  it names none of them. A whole chapter never counts: the BSB always has some of it. */
+    fun omittedVerses(reference: String, maxChars: Int): String? {
+        val parsed = parse(reference) ?: return null
+        val verses = parsed.verses ?: return null
+        val found = verses.sorted().mapNotNull { verse ->
+            omittedFromBsb[Triple(parsed.book, parsed.chapter, verse)]?.let { verse to it }
+        }
+        return found.takeIf { it.isNotEmpty() }?.let { join(it, maxChars) }
+    }
+
     private fun versesOf(connection: Connection, translation: String, book: Int, chapter: Int): List<Pair<Int, String>> =
         connection.prepareStatement(
             "SELECT verse, text FROM search_verses WHERE translation = ? AND book = ? AND chapter = ? ORDER BY verse"

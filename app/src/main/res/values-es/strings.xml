@@ -621,11 +621,14 @@
     <string name="ai_failure_offline_title">Estás sin conexión</string>
     <string name="ai_failure_rate_limited_title">Demasiadas preguntas a la vez</string>
     <string name="ai_failure_signed_out_title">Se cerró tu sesión</string>
+    <string name="ai_failure_unanswerable_title">No se puede responder</string>
     <string name="ai_offline_banner">Estás sin conexión. Tus conversaciones siguen aquí; para preguntar necesitas internet.</string>
     <string name="ai_failure_offline">Tu pregunta está guardada. Envíala de nuevo cuando vuelvas a tener conexión.</string>
     <string name="ai_failure_unavailable">Tu pregunta está guardada. Vuelve a intentarlo en un momento.</string>
     <string name="ai_failure_rate_limited">Espera un momento y vuelve a intentarlo.</string>
     <string name="ai_failure_signed_out">Vuelve a iniciar sesión para seguir preguntando.</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">El Ayudante bíblico no puede responder sobre este pasaje o pregunta. Prueba a preguntar otra cosa.</string>
     <string name="ai_failure_daily_limit">Ya hiciste todas las preguntas de hoy. Podrás volver a preguntar desde: %1$s.</string>
     <string name="ai_failure_resting">El Ayudante bíblico está descansando: el servicio gratuito que usa llegó a su límite de hoy. Vuelve desde: %1$s.</string>
     <plurals name="ai_remaining_today">
