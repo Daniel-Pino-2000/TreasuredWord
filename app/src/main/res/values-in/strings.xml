@@ -363,6 +363,9 @@
     <string name="library_noted_on">Dicatat pada %1$s</string>
     <string name="library_delete_note">Hapus catatan</string>
     <string name="library_item_unavailable">Item ini sudah tidak tersedia.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Mungkin sudah dihapus di perangkat lain.</string>
+    <string name="library_back_to_library">Kembali ke Pustaka</string>
     <string name="library_missing_version">Beberapa sorotan dan catatan ada di %1$s, yang belum diunduh. Semuanya ditampilkan dalam KJV sampai Anda mengunduhnya.</string>
     <string name="library_shown_in_kjv">Ditampilkan dalam KJV</string>
     <string name="library_open_in_bible">Buka di Alkitab</string>

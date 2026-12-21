@@ -369,6 +369,9 @@
     <string name="library_noted_on">Notiert am %1$s</string>
     <string name="library_delete_note">Notiz löschen</string>
     <string name="library_item_unavailable">Dieser Eintrag ist nicht mehr verfügbar.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Er wurde vielleicht auf einem anderen Gerät gelöscht.</string>
+    <string name="library_back_to_library">Zurück zur Bibliothek</string>
     <string name="library_missing_version">Einige Markierungen und Notizen sind in %1$s, das nicht heruntergeladen ist. Bis du es herunterlädst, werden sie in der KJV angezeigt.</string>
     <string name="library_shown_in_kjv">In der KJV angezeigt</string>
     <string name="library_open_in_bible">In der Bibel öffnen</string>

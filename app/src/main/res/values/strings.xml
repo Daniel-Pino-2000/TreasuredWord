@@ -413,6 +413,9 @@
     <string name="library_noted_on">Noted %1$s</string>
     <string name="library_delete_note">Delete note</string>
     <string name="library_item_unavailable">This item is no longer available.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">It may have been deleted on another device.</string>
+    <string name="library_back_to_library">Back to Library</string>
     <!-- %1$s is a translation name, e.g. "Reina-Valera 1909". Shown when highlights or notes were made in a translation that isn't downloaded -->
     <string name="library_missing_version">Some highlights and notes are in %1$s, which isn\'t downloaded. They\'re shown in KJV until you download it.</string>
     <!-- Under a verse shown in KJV in place of a translation that isn't downloaded -->

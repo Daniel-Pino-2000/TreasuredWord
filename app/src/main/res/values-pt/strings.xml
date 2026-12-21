@@ -375,6 +375,9 @@
     <string name="library_noted_on">Anotado em %1$s</string>
     <string name="library_delete_note">Excluir nota</string>
     <string name="library_item_unavailable">Este item não está mais disponível.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Ele pode ter sido excluído em outro dispositivo.</string>
+    <string name="library_back_to_library">Voltar para a Biblioteca</string>
     <string name="library_missing_version">Alguns destaques e notas estão em %1$s, que não foi baixada. Eles aparecem na KJV até você baixá-la.</string>
     <string name="library_shown_in_kjv">Exibido na KJV</string>
     <string name="library_open_in_bible">Abrir na Bíblia</string>
