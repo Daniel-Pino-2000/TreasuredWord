@@ -107,9 +107,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.navigation.Screen
 import com.application.bibleapp.ui.theme.Spacing
-import com.application.bibleapp.ui.theme.collapseUpward
 import com.application.bibleapp.ui.theme.isCompactHeight
-import com.application.bibleapp.ui.theme.rememberKeyboardOpenFraction
 import com.application.bibleapp.utils.bookNameInVersion
 import com.application.bibleapp.utils.displayDate
 import com.application.bibleapp.utils.verseRefsText
@@ -166,20 +164,14 @@ fun LibraryView(
     var practiceSetupOpen by rememberSaveable { mutableStateOf(false) }
     val streakDays by bibleViewModel.practiceStreakDays.collectAsState()
 
-    // A landscape phone with the keyboard up leaves ~110 dp: the tab row stacked on the search
-    // field doesn't fit, so the tabs step aside while typing, like the top bar (#215, #228).
-    // They collapse with the keyboard's own animation rather than popping out and back (#239).
+    // A landscape phone has ~360 dp under the status bar: the tabs, search field and color filter
+    // stacked on top left the list almost no room (#508). There the tabs sit beside the search
+    // field in one row, which also fits the ~110 dp left above the keyboard (#215, #228), and
+    // the color filter scrolls away with the cards.
     val compactHeight = isCompactHeight()
-    val keyboardOpen = rememberKeyboardOpenFraction()
 
-    // The window resizes for the keyboard (manifest): only the list gets shorter (#228).
-    Column(modifier = modifier.fillMaxSize().imePadding()) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .collapseUpward { if (compactHeight) keyboardOpen.value else 0f }
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-        ) {
+    val tabs: @Composable (Modifier) -> Unit = { tabsModifier ->
+        SingleChoiceSegmentedButtonRow(modifier = tabsModifier) {
             LibraryTab.entries.forEachIndexed { index, tab ->
                 SegmentedButton(
                     selected = selectedTab == tab,
@@ -192,7 +184,8 @@ fun LibraryView(
                 }
             }
         }
-
+    }
+    val searchField: @Composable (Modifier) -> Unit = { fieldModifier ->
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -204,26 +197,57 @@ fun LibraryView(
                             LibraryTab.NOTES -> R.string.library_search_notes
                             LibraryTab.MEMORIZE -> R.string.library_search_memorize
                         }
-                    )
+                    ),
+                    // Beside the tabs on a landscape phone the field is half as wide: one line,
+                    // cut short, rather than a field two lines tall (#508).
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             shape = MaterialTheme.shapes.large,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg)
+            modifier = fieldModifier
         )
+    }
+
+    // The window resizes for the keyboard (manifest): only the list gets shorter (#228).
+    Column(modifier = modifier.fillMaxSize().imePadding()) {
+        if (compactHeight) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The tabs get the larger share: three labels, and the selected one also
+                // carries a check mark.
+                tabs(Modifier.weight(1.4f))
+                searchField(Modifier.weight(1f))
+            }
+        } else {
+            tabs(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            )
+            searchField(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.lg)
+            )
+        }
 
         when (selectedTab) {
             LibraryTab.HIGHLIGHTS -> {
-                if (highlights.isNotEmpty()) {
+                val colorFilterRow: @Composable (Modifier) -> Unit = { rowModifier ->
                     HighlightColorFilterRow(
                         selected = colorFilter,
                         onToggle = { argb ->
                             colorFilter = if (argb in colorFilter) colorFilter - argb else colorFilter + argb
                         },
-                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)
+                        modifier = rowModifier
                     )
                 }
                 val filtered = remember(highlights, query, bookNamesByVersion, colorFilter) {
@@ -231,6 +255,12 @@ fun LibraryView(
                         (colorFilter.isEmpty() || h.color in colorFilter) &&
                             (query.isBlank() || h.verses.any { bookName(h.versionId, it.bookId).contains(query, ignoreCase = true) })
                     }
+                }
+                // Above the list, except on a landscape phone with cards to show, where it scrolls
+                // with them (#508). With no cards it stays here, so a filter can still be undone.
+                val filterInList = compactHeight && filtered.isNotEmpty()
+                if (highlights.isNotEmpty() && !filterInList) {
+                    colorFilterRow(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md))
                 }
                 if (filtered.isEmpty()) {
                     EmptyLibraryState(
@@ -247,6 +277,9 @@ fun LibraryView(
                         contentPadding = PaddingValues(Spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
+                        if (filterInList) {
+                            item(key = COLOR_FILTER_KEY) { colorFilterRow(Modifier) }
+                        }
                         item(key = MISSING_VERSIONS_KEY) {
                             MissingVersionBanners(bibleViewModel, versionIds = filtered.mapTo(mutableSetOf()) { it.versionId })
                         }
@@ -397,6 +430,9 @@ fun LibraryView(
         )
     }
 }
+
+/** LazyColumn key of the Highlights tab's color filter on a landscape phone (#508). */
+private const val COLOR_FILTER_KEY = "color_filter"
 
 /** LazyColumn key of the Practice row on the Memorize tab (#363). */
 private const val PRACTICE_KEY = "practice"
