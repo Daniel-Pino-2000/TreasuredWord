@@ -43,6 +43,10 @@ sealed interface AiAskResult {
     /** The AI failed or took too long, or something else went wrong on the way ("Try again"). */
     data object Unavailable : Failure
 
+    /** The server refused the question itself (a 400): asking it again can't help (#496), so
+     *  there's no Retry, only "The Bible Helper can't answer this". */
+    data object Unanswerable : Failure
+
     /** The phone couldn't reach the server. */
     data object Offline : Failure
 
@@ -177,10 +181,13 @@ class AiHelperApi(
                 if (code == CODE_DAILY_LIMIT) AiAskResult.DailyLimit(nextUtcMidnight()) else AiAskResult.RateLimited
             HttpStatusCode.ServiceUnavailable ->
                 if (code == CODE_RESTING) AiAskResult.Resting(nextUtcMidnight()) else AiAskResult.Unavailable
-            else -> {
-                // A 400 VALIDATION_ERROR is our own bug (the app trims to the contract's sizes), not
-                // something the person can fix, so it gets the same "Try again" as any other.
+            HttpStatusCode.BadRequest -> {
+                // The same question is refused the same way every time (#496), so Retry can't help.
                 log("AI request rejected: ${response.status.value} $code")
+                AiAskResult.Unanswerable
+            }
+            else -> {
+                log("AI request failed: ${response.status.value} $code")
                 AiAskResult.Unavailable
             }
         }

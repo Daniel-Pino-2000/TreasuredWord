@@ -604,11 +604,14 @@
     <string name="ai_failure_offline_title">Tu es hors ligne</string>
     <string name="ai_failure_rate_limited_title">Trop de questions à la fois</string>
     <string name="ai_failure_signed_out_title">Tu as été déconnecté</string>
+    <string name="ai_failure_unanswerable_title">Impossible de répondre</string>
     <string name="ai_offline_banner">Tu es hors ligne. Tes conversations sont toujours là ; pour poser une question, il faut Internet.</string>
     <string name="ai_failure_offline">Ta question est enregistrée. Renvoie-la quand tu seras de nouveau en ligne.</string>
     <string name="ai_failure_unavailable">Ta question est enregistrée. Réessaie dans un instant.</string>
     <string name="ai_failure_rate_limited">Attends un instant, puis réessaie.</string>
     <string name="ai_failure_signed_out">Reconnecte-toi pour continuer à poser des questions.</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">L\'Assistant biblique ne peut pas répondre sur ce passage ou cette question. Essaie de demander autre chose.</string>
     <string name="ai_failure_daily_limit">Tu as posé toutes tes questions pour aujourd\'hui. Tu pourras en poser d\'autres à partir de : %1$s.</string>
     <string name="ai_failure_resting">L\'Assistant biblique se repose : le service gratuit qu\'il utilise a atteint sa limite pour aujourd\'hui. Il revient à partir de : %1$s.</string>
     <plurals name="ai_remaining_today">

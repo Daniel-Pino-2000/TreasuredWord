@@ -346,17 +346,21 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
     // selected passage has its passage instead.
     val passage = request.passage
     // A licensed version's passage comes without its text (#383): quote the BSB instead, before
-    // the question is counted. No BSB verse there means the reference names verses that don't exist.
+    // the question is counted. With no BSB verse there, it may be one of the verses the BSB leaves
+    // out (John 5:4…, #496), quoted from the KJV; otherwise the reference names verses that don't exist.
+    var omittedFromBsb = false
     val passageText = when {
         passage == null -> null
         passage.text != null -> passage.text
-        else -> PassageText.bsb(passage.reference, MAX_PASSAGE_CHARS) ?: run {
-            respond(
-                HttpStatusCode.BadRequest,
-                ErrorResponse("VALIDATION_ERROR", "Invalid question", mapOf("passage" to "passage reference names no verses"))
-            )
-            return
-        }
+        else -> PassageText.bsb(passage.reference, MAX_PASSAGE_CHARS)
+            ?: PassageText.omittedVerses(passage.reference, MAX_PASSAGE_CHARS)?.also { omittedFromBsb = true }
+            ?: run {
+                respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("VALIDATION_ERROR", "Invalid question", mapOf("passage" to "passage reference names no verses"))
+                )
+                return
+            }
     }
     val reserved = coroutineScope {
         val matching = if (guides != null && passage == null) async { guides.match(request.messages.last().content) } else null
@@ -377,7 +381,7 @@ private suspend fun ApplicationCall.answerQuestion(aiProvider: AiProvider?, cloc
     val instructions = if (passage != null && passageText != null) {
         // A version is named only for a quoted BSB, so the model knows the reader's wording differs.
         val otherVersion = if (passage.text == null) passage.version ?: "" else null
-        SystemPrompt.forLanguage(request.language, passage.reference, passageText, otherVersion)
+        SystemPrompt.forLanguage(request.language, passage.reference, passageText, otherVersion, omittedFromBsb)
     } else {
         SystemPrompt.withGuides(request.language, matched)
     }

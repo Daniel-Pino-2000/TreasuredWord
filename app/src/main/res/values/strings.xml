@@ -666,11 +666,14 @@
     <string name="ai_failure_offline_title">You\'re offline</string>
     <string name="ai_failure_rate_limited_title">Too many questions at once</string>
     <string name="ai_failure_signed_out_title">You\'ve been signed out</string>
+    <string name="ai_failure_unanswerable_title">Can\'t answer this</string>
     <string name="ai_offline_banner">You\'re offline. Your conversations are still here; asking needs the internet.</string>
     <string name="ai_failure_offline">Your question is saved. Send it again when you\'re back online.</string>
     <string name="ai_failure_unavailable">Your question is saved. Try again in a moment.</string>
     <string name="ai_failure_rate_limited">Wait a moment, then try again.</string>
     <string name="ai_failure_signed_out">Sign in again to keep asking.</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">The Bible Helper can\'t answer about this passage or question. Try asking something else.</string>
     <!-- %1$s: when the daily limit resets, a weekday and time such as "Tue 7:00 PM" -->
     <string name="ai_failure_daily_limit">You\'ve asked all of today\'s questions. You can ask again from %1$s.</string>
     <!-- %1$s: when the daily limit resets, a weekday and time such as "Tue 7:00 PM" -->

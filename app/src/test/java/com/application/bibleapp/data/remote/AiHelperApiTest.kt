@@ -109,11 +109,16 @@ class AiHelperApiTest {
     }
 
     @Test
-    fun `a validation error or a server error is unavailable`() = runTest {
+    fun `a validation error is unanswerable, so it offers no Retry`() = runTest {
+        // Asking the same question again is refused the same way every time (#496).
         assertEquals(
-            AiAskResult.Unavailable,
-            ask { json(HttpStatusCode.BadRequest, """{"code":"VALIDATION_ERROR","message":"…","fieldErrors":{"language":"…"}}""") }
+            AiAskResult.Unanswerable,
+            ask { json(HttpStatusCode.BadRequest, """{"code":"VALIDATION_ERROR","message":"…","fieldErrors":{"passage":"…"}}""") }
         )
+    }
+
+    @Test
+    fun `a server error is unavailable`() = runTest {
         assertEquals(AiAskResult.Unavailable, ask { respond("", HttpStatusCode.InternalServerError) })
     }
 

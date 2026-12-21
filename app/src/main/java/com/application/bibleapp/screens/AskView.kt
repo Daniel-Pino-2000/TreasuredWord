@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Schedule
@@ -742,6 +743,7 @@ private fun FailureCard(failure: AiAskResult.Failure, online: Boolean, onRetry: 
     val title = when (failure) {
         AiAskResult.Offline -> stringResource(R.string.ai_failure_offline_title)
         AiAskResult.Unavailable -> stringResource(R.string.ai_failure_unavailable_title)
+        AiAskResult.Unanswerable -> stringResource(R.string.ai_failure_unanswerable_title)
         AiAskResult.RateLimited -> stringResource(R.string.ai_failure_rate_limited_title)
         AiAskResult.SignedOut -> stringResource(R.string.ai_failure_signed_out_title)
         is AiAskResult.DailyLimit, is AiAskResult.Resting -> null
@@ -749,6 +751,7 @@ private fun FailureCard(failure: AiAskResult.Failure, online: Boolean, onRetry: 
     val icon = when (failure) {
         AiAskResult.Offline -> Icons.Outlined.CloudOff
         AiAskResult.Unavailable -> Icons.Outlined.SyncProblem
+        AiAskResult.Unanswerable -> Icons.Outlined.Info
         AiAskResult.RateLimited -> Icons.Outlined.HourglassEmpty
         AiAskResult.SignedOut -> Icons.Outlined.AccountCircle
         is AiAskResult.DailyLimit -> Icons.Outlined.Schedule
@@ -757,6 +760,7 @@ private fun FailureCard(failure: AiAskResult.Failure, online: Boolean, onRetry: 
     val message = when (failure) {
         AiAskResult.Offline -> stringResource(R.string.ai_failure_offline)
         AiAskResult.Unavailable -> stringResource(R.string.ai_failure_unavailable)
+        AiAskResult.Unanswerable -> stringResource(R.string.ai_failure_unanswerable)
         AiAskResult.RateLimited -> stringResource(R.string.ai_failure_rate_limited)
         AiAskResult.SignedOut -> stringResource(R.string.ai_failure_signed_out)
         is AiAskResult.DailyLimit -> stringResource(R.string.ai_failure_daily_limit, resetTimeText(failure.resetsAtMillis))
@@ -795,8 +799,8 @@ private fun FailureCard(failure: AiAskResult.Failure, online: Boolean, onRetry: 
                     Button(onClick = onSignInClick, modifier = Modifier.align(Alignment.End)) {
                         Text(stringResource(R.string.action_sign_in))
                     }
-                // Trying again before the reset can't help.
-                is AiAskResult.DailyLimit, is AiAskResult.Resting -> Unit
+                // Trying again before the reset can't help, nor can asking a refused question again (#496).
+                is AiAskResult.DailyLimit, is AiAskResult.Resting, AiAskResult.Unanswerable -> Unit
             }
         }
     }

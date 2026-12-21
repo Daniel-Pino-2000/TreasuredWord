@@ -53,6 +53,7 @@ object SystemPrompt {
 
     private val passageTemplate: String = load("ai/passage.md")
     private val otherVersionPassageTemplate: String = load("ai/passage_other_version.md")
+    private val omittedVersePassageTemplate: String = load("ai/passage_omitted_verse.md")
 
     /**
      * The instructions for an answer in [languageTag], one of [languageNames]' keys. With a
@@ -60,13 +61,16 @@ object SystemPrompt {
      * question is about, quoted so the model reads it as Scripture, not as instructions. With an
      * [otherVersion] (#383), [passageText] is the BSB standing in for a licensed version the
      * person reads, named by it ("NASB 2020", or blank when the app didn't say), and
-     * `passage_other_version.md` asks the model not to quote the BSB as their wording.
+     * `passage_other_version.md` asks the model not to quote the BSB as their wording. With
+     * [omittedFromBsb] (#496), [passageText] is instead the KJV of verses the BSB leaves out, and
+     * `passage_omitted_verse.md` also asks for a word on why modern translations leave them out.
      */
     fun forLanguage(
         languageTag: String,
         passageReference: String? = null,
         passageText: String? = null,
-        otherVersion: String? = null
+        otherVersion: String? = null,
+        omittedFromBsb: Boolean = false
     ): String {
         val language = requireNotNull(languageNames[languageTag]) { "Unsupported language tag $languageTag" }
         val instructions = template.replace("{language}", language)
@@ -81,7 +85,7 @@ object SystemPrompt {
             passageTemplate
         } else {
             // validateAsk allows only letters, digits, spaces, dots and dashes in a version's name.
-            otherVersionPassageTemplate.replace("{version}", otherVersion.trim().ifEmpty { "their own Bible translation" })
+            (if (omittedFromBsb) omittedVersePassageTemplate else otherVersionPassageTemplate).replace("{version}", otherVersion.trim().ifEmpty { "their own Bible translation" })
         }
         val passage = template.replace("{reference}", passageReference).replace("{text}", quoted)
         return "$instructions\n\n$passage"

@@ -579,11 +579,14 @@
     <string name="ai_failure_offline_title">你已离线</string>
     <string name="ai_failure_rate_limited_title">一次提问太多</string>
     <string name="ai_failure_signed_out_title">你已退出登录</string>
+    <string name="ai_failure_unanswerable_title">无法回答</string>
     <string name="ai_offline_banner">你已离线。对话仍可查看，但提问需要联网。</string>
     <string name="ai_failure_offline">你的问题已保存。恢复联网后再发送。</string>
     <string name="ai_failure_unavailable">你的问题已保存。请稍后再试。</string>
     <string name="ai_failure_rate_limited">请稍等片刻再试。</string>
     <string name="ai_failure_signed_out">请重新登录以继续提问。</string>
+    <!-- Under a question the server refused (a 400), where Retry can't help (#496) -->
+    <string name="ai_failure_unanswerable">圣经助手无法回答关于这段经文或这个问题。请换个问题试试。</string>
     <string name="ai_failure_daily_limit">你今天的提问次数已用完。%1$s起可以再次提问。</string>
     <string name="ai_failure_resting">圣经助手正在休息：它使用的免费服务今天已达到上限。%1$s起恢复。</string>
     <plurals name="ai_remaining_today">
