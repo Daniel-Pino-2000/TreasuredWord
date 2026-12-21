@@ -375,6 +375,9 @@
     <string name="library_noted_on">Noté le %1$s</string>
     <string name="library_delete_note">Supprimer la note</string>
     <string name="library_item_unavailable">Cet élément n’est plus disponible.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Il a peut-être été supprimé sur un autre appareil.</string>
+    <string name="library_back_to_library">Retour à la Bibliothèque</string>
     <string name="library_missing_version">Certains surlignages et notes sont en %1$s, qui n’est pas téléchargée. Ils s’affichent dans la KJV jusqu’à ce que tu la télécharges.</string>
     <string name="library_shown_in_kjv">Affiché dans la KJV</string>
     <string name="library_open_in_bible">Ouvrir dans la Bible</string>

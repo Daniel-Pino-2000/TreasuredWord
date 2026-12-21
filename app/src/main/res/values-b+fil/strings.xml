@@ -371,6 +371,9 @@
     <string name="library_noted_on">Naitala noong %1$s</string>
     <string name="library_delete_note">I-delete ang tala</string>
     <string name="library_item_unavailable">Hindi na available ang item na ito.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Baka nabura ito sa ibang device.</string>
+    <string name="library_back_to_library">Bumalik sa Library</string>
     <string name="library_missing_version">May mga highlight at tala sa %1$s, na hindi pa naka-download. Ipinapakita ang mga ito sa KJV hanggang i-download mo ito.</string>
     <string name="library_shown_in_kjv">Ipinapakita sa KJV</string>
     <string name="library_open_in_bible">Buksan sa Bibliya</string>

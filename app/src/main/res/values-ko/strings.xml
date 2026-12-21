@@ -363,6 +363,9 @@
     <string name="library_noted_on">%1$s에 메모함</string>
     <string name="library_delete_note">메모 삭제</string>
     <string name="library_item_unavailable">이 항목은 더 이상 사용할 수 없어요.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">다른 기기에서 삭제되었을 수 있어요.</string>
+    <string name="library_back_to_library">보관함으로 돌아가기</string>
     <string name="library_missing_version">일부 하이라이트와 메모는 다운로드하지 않은 %1$s 번역본이에요. 다운로드하기 전까지는 KJV로 표시돼요.</string>
     <string name="library_shown_in_kjv">KJV로 표시됨</string>
     <string name="library_open_in_bible">성경에서 열기</string>

@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigation.NavController
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -308,7 +309,11 @@ fun Navigation(
                             ?.let { bibleViewModel.openNoteFromLibrary(it) }
                     }
                     navController.navigate(Screen.Bible.route)
-                }
+                },
+                // Back to Library, whose snackbar's Undo puts the card back (#492). Only while
+                // this page is the one showing, so a late call can't pop Library itself.
+                onDeleted = { navController.popBackIfCurrent(backStackEntry) },
+                onBack = { navController.popBackIfCurrent(backStackEntry) }
             )
         }
 
@@ -411,4 +416,10 @@ private fun CloseWhenSignedIn(
     LaunchedEffect(isLoggedIn) {
         if (isLoggedIn && navController.currentBackStackEntry?.id == entry.id) close()
     }
+}
+
+/** Pops [entry] only while it's still the page on top, so a second tap during its exit animation
+ *  doesn't pop the page under it too (#492). */
+private fun NavController.popBackIfCurrent(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }

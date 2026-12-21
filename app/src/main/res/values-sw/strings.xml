@@ -370,6 +370,9 @@
     <string name="library_noted_on">Liliandikwa %1$s</string>
     <string name="library_delete_note">Futa dokezo</string>
     <string name="library_item_unavailable">Kipengee hiki hakipatikani tena.</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">Huenda kimefutwa kwenye kifaa kingine.</string>
+    <string name="library_back_to_library">Rudi kwenye Maktaba</string>
     <string name="library_missing_version">Baadhi ya viangazio na madokezo yako katika %1$s, ambayo haijapakuliwa. Yanaonyeshwa katika KJV hadi uipakue.</string>
     <string name="library_shown_in_kjv">Inaonyeshwa katika KJV</string>
     <string name="library_open_in_bible">Fungua katika Biblia</string>

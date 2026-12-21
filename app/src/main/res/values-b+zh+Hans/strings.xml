@@ -362,6 +362,9 @@
     <string name="library_noted_on">记录于 %1$s</string>
     <string name="library_delete_note">删除笔记</string>
     <string name="library_item_unavailable">此项目已不存在。</string>
+    <!-- Under "library_item_unavailable" when an open Library item was deleted elsewhere and synced (#492). -->
+    <string name="library_item_unavailable_detail">它可能已在其他设备上删除。</string>
+    <string name="library_back_to_library">返回我的收藏</string>
     <string name="library_missing_version">部分标记和笔记使用的是 %1$s，但它尚未下载。下载前，这些经文会以 KJV 显示。</string>
     <string name="library_shown_in_kjv">以 KJV 显示</string>
     <string name="library_open_in_bible">在圣经中打开</string>
