@@ -54,6 +54,15 @@ fun formatDisplayDate(iso: String, locale: Locale): String {
     return runCatching { display.format(parser.parse(iso)!!) }.getOrDefault(iso)
 }
 
+/** A review date short enough for the Memorize widget's chip (#463) and Home's tile (#525):
+ *  "Dec 24", "24. Dez.", in the phone's own calendar day. The review is never more than a few
+ *  months ahead, so no year. */
+fun shortReviewDate(iso: String, locale: Locale): String {
+    val millis = parseIsoTimestamp(iso) ?: return iso
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return SimpleDateFormat(pattern, locale).format(Date(millis))
+}
+
 /** [formatDisplayDate] in the app language. */
 @Composable
 fun displayDate(iso: String): String = formatDisplayDate(iso, LocalConfiguration.current.locales[0])

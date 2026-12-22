@@ -86,3 +86,36 @@ fun localEpochDay(millis: Long, timeZone: TimeZone = TimeZone.getDefault()): Lon
 }
 
 private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
+/**
+ * Today's passage and whether it's done for today, for whoever shows it: the Memorize tab's
+ * card (#502), the widget (#463) and Home's tile (#525), so all three show the same verse.
+ */
+data class TodaysMemoryVerse(val verse: MemoryVerse, val done: Boolean)
+
+/** [pick]'s passage from [verses]; null with no pick, or once its passage is off the list. */
+fun todaysMemoryVerse(verses: List<MemoryVerse>, pick: DailyMemoryPick?, today: String): TodaysMemoryVerse? {
+    pick ?: return null
+    val verse = verses.firstOrNull { it.localId == pick.localId } ?: return null
+    return TodaysMemoryVerse(verse, done = pick.day == today && pick.done)
+}
+
+/** Where today's passage stands, as the widget's chip (#463) and Home's tile (#525) say it. */
+enum class DailyVerseStatus { DONE, DUE, MEMORIZED, NEXT_REVIEW, NONE }
+
+/**
+ * Done for today once it has passed, else due today, Memorized, or the day of its next review;
+ * [DailyVerseStatus.NONE] for a passage with no review set that isn't due.
+ */
+fun dailyVerseStatus(
+    verse: MemoryVerse,
+    done: Boolean,
+    nowMillis: Long,
+    timeZone: TimeZone = TimeZone.getDefault()
+): DailyVerseStatus = when {
+    done -> DailyVerseStatus.DONE
+    isDueToday(verse, nowMillis, timeZone) -> DailyVerseStatus.DUE
+    verse.status == MemoryStatus.MEMORIZED -> DailyVerseStatus.MEMORIZED
+    verse.nextReviewAt != null -> DailyVerseStatus.NEXT_REVIEW
+    else -> DailyVerseStatus.NONE
+}

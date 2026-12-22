@@ -140,9 +140,9 @@ fun Navigation(
                 onSeeAllHighlightsClick = {
                     navController.navigate(Screen.Library.createRoute(Screen.Library.TAB_HIGHLIGHTS))
                 },
-                // Practice on that one passage, like a Memorize card in the Library (#363).
-                onMemoryVerseClick = { verse ->
-                    navController.navigate(Screen.MemorizePractice.createRoute(Screen.MemorizePractice.MIXED, listOf(verse.localId)))
+                // Today's practice, today's verse first, like the Memorize tab's Play (#502, #525).
+                onMemorizePracticeClick = { ids ->
+                    navController.navigate(Screen.MemorizePractice.createRoute(Screen.MemorizePractice.DAILY, ids))
                 }
             )
         }
