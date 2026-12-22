@@ -96,20 +96,24 @@ internal fun DailyVerseCard(
             }
             Text(text = "$reference · $versionLabel", style = MaterialTheme.typography.bodyMedium)
             Text(text = dailyLevelLine(verse, game), style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = when {
-                    done -> stringResource(R.string.memorize_daily_done)
-                    due -> stringResource(R.string.memorize_daily_due)
-                    else -> verse.nextReviewAt?.let { stringResource(R.string.memorize_daily_next_review, displayDate(it)) }.orEmpty()
-                },
-                style = MaterialTheme.typography.bodyMedium
-            )
+        }
+        val state: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                if (done) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                Text(
+                    text = when {
+                        done -> stringResource(R.string.memorize_daily_done)
+                        due -> stringResource(R.string.memorize_daily_due)
+                        else -> verse.nextReviewAt?.let { stringResource(R.string.memorize_daily_next_review, displayDate(it)) }.orEmpty()
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
         val play: @Composable () -> Unit = {
             if (done) {
                 // A primary border: outline is too faint on primaryContainer (ThemePaletteContrastTest).
                 OutlinedButton(onClick = onPlay, border = BorderStroke(1.dp, colors.primary)) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.padding(end = Spacing.sm).size(18.dp))
                     Text(stringResource(R.string.memorize_daily_play_again))
                 }
             } else {
@@ -125,17 +129,26 @@ internal fun DailyVerseCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs), content = details)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    details()
+                    state()
+                }
                 play()
             }
         } else {
             Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 details()
-                // A FlowRow, so a long translation's button drops below rather than squeezing.
+                // The due state beside Play; a FlowRow, so a long translation's button drops
+                // below rather than squeezing it.
                 FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
-                    horizontalArrangement = Arrangement.End
-                ) { play() }
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    state()
+                    play()
+                }
             }
         }
     }

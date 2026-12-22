@@ -379,7 +379,8 @@ fun MemorizePracticeView(
                                 }
                                 val bookName = { bookId: Int -> bookNameInVersion(verse.versionId, bookId, bookNames) }
                                 val roundOf = { g: PracticeGame -> retries["$index:${g.name}"] ?: 0 }
-                                val upNext = when (val next = currentPages.getOrNull(index + 1)) {
+                                // Past today's done page (#502): it names what the swipe goes on to.
+                                val upNext = when (val next = currentPages.drop(index + 1).firstOrNull { it != PracticePage.DailyDone }) {
                                     is PracticePage.Game -> if (next.bonus) UpNext.Bonus else {
                                         val nextVerse = verses.firstOrNull { it.localId == next.verseLocalId }
                                         UpNext.Verse(nextVerse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } })
