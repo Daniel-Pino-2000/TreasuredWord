@@ -796,6 +796,27 @@ before `done`. Once the AI has finished, the answer counts even if `done` doesn'
 `/ai/ask` stays for app versions without streaming (1.7 and earlier); the app falls back to it on a `404` from a server
 without the stream.
 
+### `GET /api/v1/ai/usage`
+Auth: required
+Success: `200 OK` with:
+
+```kotlin
+@Serializable
+data class AiUsageResponse(
+    val remainingToday: Int, // questions left today (UTC), 0–15; counts every device of the account
+    val limit: Int,          // the day's allowance, 15
+    val resetsAt: String     // the next 00:00 UTC, ISO-8601: "2026-12-23T00:00:00Z"
+)
+```
+
+The app shows its count before the first question of the day, and includes questions asked on
+another device (#465). One indexed read of `ai_daily_usage`, no AI. Not in the `ai` rate-limit
+zone, so it never uses up the 5 questions a minute, and it isn't counted. The app calls it only
+when the server answered it in the last 10 minutes, at most every 5 minutes, so it never wakes a
+sleeping server (Render free plan) just for the count; otherwise the app shows the last known value.
+Starter questions with a ready answer (#284) don't change it.
+Errors: `401 UNAUTHORIZED`
+
 ### `POST /api/v1/ai/reports`
 Auth: required
 Request:

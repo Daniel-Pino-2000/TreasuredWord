@@ -100,6 +100,7 @@ import com.application.bibleapp.data.model.AiMessage
 import com.application.bibleapp.data.model.AiQuestionPassage
 import com.application.bibleapp.data.model.AiRole
 import com.application.bibleapp.data.remote.AiAskResult
+import com.application.bibleapp.data.remote.nextUtcMidnight
 import com.application.bibleapp.data.remote.AiPartialAnswer
 import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.YouVersionBibles
@@ -176,7 +177,11 @@ fun AskView(
 ) {
     LaunchedEffect(isLoggedIn) {
         askViewModel.onSignInChanged(isLoggedIn)
-        if (isLoggedIn) onWakeServer()
+        if (isLoggedIn) {
+            // Before the wake-up's ping, so it reads the count only from a server already awake (#465).
+            askViewModel.refreshUsage()
+            onWakeServer()
+        }
     }
     if (!isLoggedIn) {
         AskSignedOut(onSignInClick = onSignInClick, modifier = modifier)
@@ -389,10 +394,15 @@ internal fun AskChat(
                 }
             }
         }
-        // Not while the limit's card or banner already says it.
+        // Not while the limit's card or banner already says it. With the reset in local time,
+        // since 00:00 UTC is a different hour in every time zone (#465).
         state.remainingToday?.takeIf { it <= REMAINING_SHOWN_FROM && limit == null && state.failure !is AiAskResult.DailyLimit }?.let { remaining ->
             Text(
-                text = pluralStringResource(R.plurals.ai_remaining_today, remaining, remaining),
+                text = stringResource(
+                    R.string.ai_remaining_with_reset,
+                    pluralStringResource(R.plurals.ai_remaining_today, remaining, remaining),
+                    resetTimeText(nextUtcMidnight(System.currentTimeMillis()))
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.lg)
@@ -453,8 +463,9 @@ private const val KEEP_END_MILLIS = 3_000L
 /** The id of an answer still being written, which has none yet (#285). */
 private const val STREAMING_ID = -2L
 
-/** "Questions left today" shows once this few remain (#128). */
-private const val REMAINING_SHOWN_FROM = 3
+/** "Questions left today" shows once this few remain (#128): from 5, early enough to plan the
+ *  last ones, without a count all the time that would make the limit feel tighter (#465). */
+private const val REMAINING_SHOWN_FROM = 5
 
 /** In landscape the passage chip shares the field's row; past this a long reference ellipsizes (#210). */
 private val PASSAGE_CHIP_MAX_WIDTH = 280.dp
@@ -840,7 +851,7 @@ private fun LimitBanner(limit: AiAskResult.Failure) {
 /** When the daily limits reset (00:00 UTC), as a weekday and time in the phone's time zone and
  *  12/24-hour setting: "Tue 7:00 PM". */
 @Composable
-private fun resetTimeText(epochMillis: Long): String {
+internal fun resetTimeText(epochMillis: Long): String {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val skeleton = if (DateFormat.is24HourFormat(context)) "EEEHm" else "EEEhm"

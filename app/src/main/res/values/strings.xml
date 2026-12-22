@@ -687,10 +687,17 @@
     <string name="ai_failure_daily_limit">You\'ve asked all of today\'s questions. You can ask again from %1$s.</string>
     <!-- %1$s: when the daily limit resets, a weekday and time such as "Tue 7:00 PM" -->
     <string name="ai_failure_resting">The Bible Helper is resting: the free service it runs on has reached its limit for today. It\'s back from %1$s.</string>
-    <!-- %1$d: how many questions are left today (shown from 3 down) -->
+    <!-- %1$d: how many questions are left today (shown from 5 down, #465) -->
     <plurals name="ai_remaining_today">
         <item quantity="one">%1$d question left today</item>
         <item quantity="other">%1$d questions left today</item>
+    </plurals>
+    <!-- %1$s: ai_remaining_today or ai_usage_today ("4 questions left today"); %2$s: when the count starts again, as a weekday and time in local time ("Tue 7:00 PM") (#465) -->
+    <string name="ai_remaining_with_reset">%1$s · resets %2$s</string>
+    <!-- On the conversations screen, any time (#465). %1$d: questions left today; %2$d: the day's allowance (15) -->
+    <plurals name="ai_usage_today">
+        <item quantity="one">%1$d of %2$d questions left today</item>
+        <item quantity="other">%1$d of %2$d questions left today</item>
     </plurals>
     <string name="ai_notice_title">Before you ask</string>
     <string name="ai_notice_ai">The Bible Helper is an AI. It can make mistakes.</string>

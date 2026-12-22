@@ -50,6 +50,18 @@ data class AiAskResponse(
     val promptVersion: String
 )
 
+/**
+ * `GET /api/v1/ai/usage` (#465): the day's questions left, so the app can show the count before
+ * the first question and include ones asked on another device. `resetsAt` is the next 00:00 UTC,
+ * as an ISO-8601 instant ("2026-12-23T00:00:00Z").
+ */
+@Serializable
+data class AiUsageResponse(
+    val remainingToday: Int,
+    val limit: Int,
+    val resetsAt: String
+)
+
 /** A `text` event of `POST /api/v1/ai/ask/stream` (#285): the next piece of the answer. */
 @Serializable
 data class AiStreamText(val text: String)

@@ -602,6 +602,10 @@
     <plurals name="ai_remaining_today">
         <item quantity="other">Sisa %1$d pertanyaan hari ini</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · direset mulai %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="other">Sisa %1$d dari %2$d pertanyaan hari ini</item>
+    </plurals>
     <string name="ai_notice_title">Sebelum bertanya</string>
     <string name="ai_notice_ai">Asisten Alkitab adalah AI. Asisten ini bisa keliru.</string>
     <string name="ai_notice_baptist">Asisten ini menjawab dari Alkitab, sejalan dengan Baptist Faith and Message 2000.</string>

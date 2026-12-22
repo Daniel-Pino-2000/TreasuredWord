@@ -77,6 +77,7 @@ class AskViewModelTest {
         override var noticeAccepted = false
         override var limit: AiAskResult.Failure? = null
         override var remainingToday: RemainingToday? = null
+        override var dailyLimit = DEFAULT_AI_DAILY_LIMIT
     }
 
     private val store = FakeStore()
@@ -100,7 +101,7 @@ class AskViewModelTest {
         api = AiHelperApi(
             client = {
                 HttpClient(MockEngine { request ->
-                    sent += request.url.encodedPath to (request.body as TextContent).text
+                    sent += request.url.encodedPath to ((request.body as? TextContent)?.text ?: "")
                     val streamed = streamedBody
                     if (streamed != null) {
                         respond(streamed, status, headersOf(HttpHeaders.ContentType, contentType))
@@ -807,5 +808,99 @@ class AskViewModelTest {
         viewModel.openConversation(1L)
 
         assertEquals(2, autoScroll())
+    }
+
+    // GET /ai/usage (#465)
+
+    private val usageBody = """{"remainingToday":12,"limit":15,"resetsAt":"1970-01-02T00:00:00Z"}"""
+
+    private fun usageReads() = sent.count { it.first.endsWith("/ai/usage") }
+
+    /** Opens the Ask tab signed in, with a server that's [awake] or asleep, and reads the count. */
+    private suspend fun openAskTab(awake: Boolean, expect: (AskUiState) -> Boolean = { true }) {
+        viewModelWith(FakeServerWake(awake))
+        viewModel.onSignInChanged(true)
+        viewModel.refreshUsage()
+        if (awake) viewModel.state.first(expect)
+    }
+
+    @Test
+    fun `opening the Ask tab reads the count before the first question (#465)`() = runTest {
+        body = usageBody
+        assertEquals(15, viewModel.state.value.questionsLeft(viewModel.dailyLimit.value))
+
+        openAskTab(awake = true) { it.remainingToday == 12 }
+
+        assertEquals(1, usageReads())
+        assertEquals(12, viewModel.state.value.questionsLeft(15))
+        assertEquals(RemainingToday(12, day), settings.remainingToday)
+    }
+
+    @Test
+    fun `a sleeping server isn't woken just for the count (#465)`() = runTest {
+        body = usageBody
+        settings.remainingToday = RemainingToday(7, day)
+
+        openAskTab(awake = false)
+
+        assertEquals(0, usageReads())
+        assertTrue(log.isEmpty())
+        // The last known count stays.
+        assertEquals(7, viewModel.state.value.remainingToday)
+    }
+
+    @Test
+    fun `the count is read at most every five minutes (#465)`() = runTest {
+        body = usageBody
+        openAskTab(awake = true) { it.remainingToday == 12 }
+
+        viewModel.refreshUsage()
+        assertEquals(1, usageReads())
+
+        clock += 5 * 60 * 1000L
+        body = """{"remainingToday":9,"limit":15}"""
+        viewModel.refreshUsage()
+        viewModel.state.first { it.remainingToday == 9 }
+        assertEquals(2, usageReads())
+    }
+
+    @Test
+    fun `signed out, the count isn't read (#465)`() = runTest {
+        body = usageBody
+        viewModelWith(FakeServerWake(true))
+        viewModel.onSignInChanged(false)
+
+        viewModel.refreshUsage()
+
+        assertEquals(0, usageReads())
+    }
+
+    @Test
+    fun `questions used up on another device show the daily limit (#465)`() = runTest {
+        body = """{"remainingToday":0,"limit":15}"""
+
+        openAskTab(awake = true) { it.limit != null }
+
+        assertEquals(AiAskResult.DailyLimit(day), viewModel.state.value.limit)
+        assertEquals(0, viewModel.state.value.questionsLeft(15))
+        assertEquals(AiAskResult.DailyLimit(day), settings.limit)
+    }
+
+    @Test
+    fun `a failed read keeps the last known count (#465)`() = runTest {
+        settings.remainingToday = RemainingToday(4, day)
+        status = HttpStatusCode.ServiceUnavailable
+        body = "{}"
+
+        openAskTab(awake = true)
+        awaitUsageRead()
+
+        assertEquals(4, viewModel.state.value.remainingToday)
+    }
+
+    private fun awaitUsageRead() {
+        val until = System.currentTimeMillis() + 5_000
+        while (usageReads() == 0 && System.currentTimeMillis() < until) Thread.sleep(10)
+        Thread.sleep(50)
     }
 }

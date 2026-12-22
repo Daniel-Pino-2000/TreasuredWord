@@ -645,6 +645,12 @@
         <item quantity="many">Te quedan %1$d preguntas hoy</item>
         <item quantity="other">Te quedan %1$d preguntas hoy</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · se renuevan desde: %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">Te queda %1$d de %2$d preguntas hoy</item>
+        <item quantity="many">Te quedan %1$d de %2$d preguntas hoy</item>
+        <item quantity="other">Te quedan %1$d de %2$d preguntas hoy</item>
+    </plurals>
     <string name="ai_notice_title">Antes de preguntar</string>
     <string name="ai_notice_ai">El Ayudante bíblico es una IA. Puede equivocarse.</string>
     <string name="ai_notice_baptist">Responde desde la Biblia, de acuerdo con la Fe y Mensaje Bautista 2000.</string>

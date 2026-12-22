@@ -617,6 +617,11 @@
         <item quantity="one">%1$d tanong na lang ngayong araw</item>
         <item quantity="other">%1$d tanong na lang ngayong araw</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · magre-reset simula %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">%1$d sa %2$d tanong na lang ngayong araw</item>
+        <item quantity="other">%1$d sa %2$d tanong na lang ngayong araw</item>
+    </plurals>
     <string name="ai_notice_title">Bago ka magtanong</string>
     <string name="ai_notice_ai">AI ang Katulong sa Bibliya. Puwede itong magkamali.</string>
     <string name="ai_notice_baptist">Sumasagot ito mula sa Bibliya, alinsunod sa Baptist Faith and Message 2000.</string>

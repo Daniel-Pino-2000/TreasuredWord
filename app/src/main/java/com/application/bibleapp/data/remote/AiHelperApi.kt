@@ -6,6 +6,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.pluginOrNull
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
@@ -56,6 +57,9 @@ sealed interface AiAskResult {
     /** Not signed in, or the session couldn't be refreshed: the sign-in nudge. */
     data object SignedOut : Failure
 }
+
+/** The day's questions: [remaining] of [limit] left until [resetsAtMillis] (00:00 UTC, #465). */
+data class AiUsage(val remaining: Int, val limit: Int, val resetsAtMillis: Long)
 
 /** An answer while it's being written (#285): the text so far, and whether the server has said
  *  it's a crisis answer, whose help card then shows first. */
@@ -210,6 +214,25 @@ class AiHelperApi(
         // The connection closed before the end: the server counts it as no answer too.
         log("AI stream ended without an answer")
         return StreamAttempt.Broke(AiAskResult.Unavailable)
+    }
+
+    /**
+     * `GET /ai/usage` (#465): the day's questions left and the allowance, or null when it couldn't
+     * be read (offline, signed out, a server without it). Never counts as a question.
+     */
+    suspend fun usage(): AiUsage? = try {
+        val response = client().get("$baseUrl/ai/usage")
+        if (response.status.isSuccess()) {
+            response.body<AiUsageResponseDto>().let { AiUsage(it.remainingToday, it.limit, nextUtcMidnight()) }
+        } else {
+            log("AI usage failed: ${response.status.value}")
+            null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log("AI usage failed: ${e.javaClass.simpleName}")
+        null
     }
 
     suspend fun report(request: AiReportRequestDto): AiReportResult = try {
