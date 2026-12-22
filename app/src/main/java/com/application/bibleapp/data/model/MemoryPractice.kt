@@ -284,6 +284,34 @@ data class PracticeStreak(val lastDay: String?, val days: Int) {
     }
 }
 
+/**
+ * The passages that began their first day ([startsFirstDay]) on [day], a day key (#481). A
+ * practice decides the first day when it starts, but its first game moves the passage off level 0,
+ * so a practice opened again later that day couldn't tell it from a passage that dropped a level
+ * after a failed review. Kept on the device for that one day; [applyPracticeResult] still checks
+ * the day and stops at [FIRST_DAY_MAX_LEVEL].
+ */
+data class FirstDayVerses(val day: String?, val ids: Set<Long>) {
+    /** The passages on their first day as of [today]: none once the day has changed. */
+    fun on(today: String): Set<Long> = if (day == today) ids else emptySet()
+
+    /**
+     * A practice starting [nowMillis] on [today] with [verses]: the ones on their first day
+     * (remembered, or [startsFirstDay] now), and this record with the new ones added.
+     */
+    fun starting(
+        verses: List<MemoryVerse>,
+        today: String,
+        nowMillis: Long,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Pair<Set<Long>, FirstDayVerses> {
+        val remembered = on(today)
+        val started = verses.filter { startsFirstDay(it, nowMillis, timeZone) }.map { it.localId }.toSet()
+        val now = verses.map { it.localId }.filter { it in remembered || it in started }.toSet()
+        return now to FirstDayVerses(today, remembered + started)
+    }
+}
+
 /** "Which reference?" asks one of two ways round. */
 enum class ReferenceQuestion { PICK_REFERENCE, PICK_TEXT }
 

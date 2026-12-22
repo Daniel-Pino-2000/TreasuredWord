@@ -199,6 +199,55 @@ class MemoryPracticeTest {
         assertEquals(2, nextDay.reviewInDays)
     }
 
+    // #481: a practice left after two games on a verse's first day and opened again that day.
+    private fun firstTwoGames(): Pair<MemoryVerse, FirstDayVerses> {
+        val (ids, remembered) = FirstDayVerses(null, emptySet()).starting(listOf(verse()), "2026-11-22", now, utc)
+        assertEquals(setOf(1L), ids)
+        var v = verse()
+        for (game in PRACTICE_LADDER.take(2)) {
+            v = v.withProgress(applyPracticeResult(v, game, true, now, utc, firstDay = 1L in ids).progress!!)
+        }
+        assertEquals(2, v.level)
+        return v to remembered
+    }
+
+    @Test
+    fun `a first day left and opened again that day keeps climbing to level 3`() {
+        val (v, remembered) = firstTwoGames()
+        // It's no longer at level 0 nor due, so only the remembered day says it's a first day.
+        assertFalse(startsFirstDay(v, now + 3_600_000, utc))
+        val (ids, _) = remembered.starting(listOf(v), "2026-11-22", now + 3_600_000, utc)
+        assertEquals(setOf(1L), ids)
+        val outcome = applyPracticeResult(v, PRACTICE_LADDER[2], true, now + 3_600_000, utc, firstDay = 1L in ids)
+        assertEquals(3, outcome.levelAfter)
+    }
+
+    @Test
+    fun `the next day a remembered first day is forgotten and the usual rules apply`() {
+        val (v, remembered) = firstTwoGames()
+        val tomorrow = startOfDay(now, 1, utc) + 60_000
+        val (ids, next) = remembered.starting(listOf(v), "2026-11-23", tomorrow, utc)
+        assertTrue(ids.isEmpty())
+        assertEquals(FirstDayVerses("2026-11-23", emptySet()), next)
+        // Due tomorrow: one level for the day, then extra practice.
+        val first = applyPracticeResult(v, PRACTICE_LADDER[2], true, tomorrow, utc, firstDay = false)
+        assertEquals(3, first.levelAfter)
+        val moved = v.withProgress(first.progress!!)
+        assertNull(applyPracticeResult(moved, PRACTICE_LADDER[3], true, tomorrow + 60_000, utc, firstDay = false).progress)
+    }
+
+    @Test
+    fun `a verse that dropped low after a failed review gets no first-day climb`() {
+        val due = verse(status = MemoryStatus.LEARNING, level = 2, nextReviewAt = formatIsoTimestamp(now - day),
+            lastPracticedAt = formatIsoTimestamp(now - 3 * day))
+        val dropped = due.withProgress(play(due, passed = false, at = now).progress!!)
+        assertEquals(1, dropped.level)
+        // Another verse's first day is remembered; this one isn't on the list.
+        val (ids, _) = FirstDayVerses("2026-11-22", setOf(7L)).starting(listOf(dropped), "2026-11-22", now + 60_000, utc)
+        assertTrue(ids.isEmpty())
+        assertNull(applyPracticeResult(dropped, PRACTICE_LADDER[1], true, now + 60_000, utc, firstDay = 1L in ids).progress)
+    }
+
     @Test
     fun `a first day can't make a verse Memorized, and a not-due one stays put`() {
         val memorized = verse(status = MemoryStatus.MEMORIZED, level = 5, correctStreak = 2, nextReviewAt = formatIsoTimestamp(now + 20 * day),
