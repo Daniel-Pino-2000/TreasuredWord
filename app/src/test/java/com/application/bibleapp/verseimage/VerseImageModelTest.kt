@@ -97,4 +97,13 @@ class VerseImageModelTest {
             assertEquals(VerseImageStyle.forPalette(palette).decoration, dark.decoration)
         }
     }
+
+    @Test
+    fun homeCardFollowsTheThemeWithTheFullLayout() {
+        // Home's card never takes the editor's saved choices (#480).
+        val home = VerseImageOptions.HOME_CARD
+        assertTrue(home.matchTheme)
+        assertEquals(VerseImageFormat.SQUARE, home.format)
+        assertTrue(home.showVerseNumbers && home.centered && home.showMark && home.showLabel)
+    }
 }

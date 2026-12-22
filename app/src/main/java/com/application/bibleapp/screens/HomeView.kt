@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -74,7 +73,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -125,7 +123,6 @@ import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberIsOnline
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.verseimage.VerseImageContent
-import com.application.bibleapp.verseimage.VerseImageFormat
 import com.application.bibleapp.verseimage.VerseImageOptions
 import com.application.bibleapp.verseimage.VerseImageRenderer
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -162,7 +159,6 @@ fun HomeView(
 
     val verseOfTheDay by bibleViewModel.verseOfTheDay.collectAsState()
     val versionLabel by bibleViewModel.currentVersionLabel.collectAsState()
-    val imageOptions by bibleViewModel.verseImageOptions.collectAsState()
     val selectedVersion by bibleViewModel.selectedVersion.collectAsState()
     val currentBook by bibleViewModel.currentBook.collectAsState()
     val currentBookName by bibleViewModel.currentBookName.collectAsState()
@@ -209,7 +205,6 @@ fun HomeView(
         if (verse != null && imageContent != null) {
             VerseOfTheDayImageCard(
                 content = if (licensedNotice != null) imageContent.copy(notice = null) else imageContent,
-                options = imageOptions,
                 imageSide = imageSide,
                 notice = licensedNotice?.let { notice ->
                     { LicensedTextCredit(versionLabel, publisherUrl!!, notice, externalLinks::openPage) }
@@ -438,17 +433,16 @@ private fun HomeGreeting() {
 }
 
 /**
- * Today's verse drawn as the very image Share image makes (#365): VerseImageRenderer, square,
- * in the image style saved in the editor, so Home shows what will be sent. "Match app theme",
- * the default, follows the color theme and light/dark as they change (#434); a fixed style keeps
- * its own colors in either mode, like a photo, and a light one on a dark Home gets a hairline so
- * its edge shows. [notice], when given, sits between the image and its buttons (under both when
+ * Today's verse drawn by the same renderer as Share image (#365), square, but always with
+ * [VerseImageOptions.HOME_CARD] ("Match app theme", centered, numbers, mark and label), never the
+ * editor's saved options (#480): a style picked for one share mustn't restyle Home. So the card
+ * follows the color theme and light/dark (#434); the editor, opened from Share image here or in
+ * the reader, still starts from the last share style. [notice], when given, sits between the image and its buttons (under both when
  * [imageSide] puts them side by side, in landscape). TalkBack reads [description].
  */
 @Composable
 private fun VerseOfTheDayImageCard(
     content: VerseImageContent,
-    options: VerseImageOptions,
     imageSide: Dp?,
     notice: (@Composable () -> Unit)?,
     description: String,
@@ -457,24 +451,18 @@ private fun VerseOfTheDayImageCard(
     onShareText: () -> Unit,
     onShareImage: () -> Unit
 ) {
-    val drawnOptions = options.withThemeLook()
+    val drawnOptions = VerseImageOptions.HOME_CARD.withThemeLook()
     val styleBackground = Color(drawnOptions.look.background)
-    val edge = if (isSystemInDarkTheme() && styleBackground.luminance() > 0.5f) {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
-    } else {
-        Modifier
-    }
     val image: @Composable () -> Unit = {
         BoxWithConstraints(
             modifier = (if (imageSide != null) Modifier.size(imageSide) else Modifier.fillMaxWidth().aspectRatio(1f))
                 .clip(MaterialTheme.shapes.large)
                 .background(styleBackground)
-                .then(edge)
                 .clickable(onClickLabel = stringResource(R.string.verse_of_the_day_open), onClick = onOpen)
                 .clearAndSetSemantics { contentDescription = description }
         ) {
             val side = constraints.maxWidth
-            val renderOptions = drawnOptions.copy(format = VerseImageFormat.SQUARE, showLabel = true)
+            val renderOptions = drawnOptions
             // Drawn off the main thread at the card's own pixel size; the style's background shows meanwhile.
             val bitmap by produceState<ImageBitmap?>(null, content, renderOptions, side) {
                 value = withContext(Dispatchers.Default) {
