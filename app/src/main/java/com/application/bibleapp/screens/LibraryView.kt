@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -816,6 +818,7 @@ private fun MemorySortRow(selected: MemorySort, onSelect: (MemorySort) -> Unit, 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemoryVerseCard(
     verse: MemoryVerse,
@@ -850,17 +853,22 @@ private fun MemoryVerseCard(
                 )
                 if (shownInKjv) ShownInKjvLabel(modifier = Modifier.padding(top = Spacing.xs))
             }
-            Row(
+            // A FlowRow, not a Row: in German the chip and the button leave the date almost no
+            // width and it wrapped one character per line (#515). The date stays on one line and
+            // the button drops below when they don't all fit.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
                 MemoryProgressChip(verse)
                 Text(
                     text = displayDate(verse.createdAt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    softWrap = false,
                     textAlign = TextAlign.End
                 )
                 // All six games in a row, for one sitting (#442).
