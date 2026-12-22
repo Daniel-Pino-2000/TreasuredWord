@@ -899,6 +899,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: solved</string>
     <string name="practice_unscramble_legend">Words in red took more than one try.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Lamp</string>
+    <string name="practice_game_lamp_hint">Guess hidden words letter by letter before the oil runs out</string>
+    <string name="practice_lamp_instructions">Tap letters to fill in the highlighted word. A wrong letter burns a drop of oil.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>About half the words are hidden, or all of them once the verse is further along. They come one at a time, in order, and the words before them are your clue.</item>
+        <item>Tap a letter. If it\'s in the word, it fills every slot that has it. If not, a drop of oil burns.</item>
+        <item>You have 6 drops. Solve a word without a wrong letter to win one back.</item>
+        <item>Stuck? Show word gives it away. It costs no oil, but counts as missed.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Finish every word with the lamp still lit, showing no more than a quarter of them, to pass.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">%1$d of %2$d drops left</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, tried, in the word</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, tried, not in the word</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">No %1$s in this word</string>
+    <string name="practice_lamp_show_word">Show word</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">The lamp stayed lit, with %1$d of %2$d drops left.</string>
+    <string name="practice_lamp_perfect">Perfect: not a drop lost.</string>
+    <string name="practice_lamp_too_many_shown">More than a quarter of the words were shown. Try it again with fewer.</string>
+    <string name="practice_lamp_lost">The lamp went out.</string>
+    <string name="practice_lamp_legend">Words in red were shown or not reached.</string>
     <string-array name="practice_help_letters_steps">
         <item>Only the first letter of each word shows.</item>
         <item>Say the verse in your head, then check it with Next word.</item>

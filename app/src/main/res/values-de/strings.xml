@@ -790,6 +790,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: gelöst</string>
     <string name="practice_unscramble_legend">Rote Wörter brauchten mehr als einen Versuch.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Lampe</string>
+    <string name="practice_game_lamp_hint">Errate versteckte Wörter Buchstabe für Buchstabe, bevor das Öl ausgeht</string>
+    <string name="practice_lamp_instructions">Tippe Buchstaben, um das markierte Wort zu füllen. Ein falscher Buchstabe verbrennt einen Tropfen Öl.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>Die Hälfte der Wörter ist versteckt, oder alle, wenn der Vers weiter ist. Sie kommen nacheinander, der Reihe nach, und die Wörter davor sind dein Hinweis.</item>
+        <item>Tippe einen Buchstaben. Ist er im Wort, füllt er jedes Feld, in das er gehört. Wenn nicht, verbrennt ein Tropfen Öl.</item>
+        <item>Du hast 6 Tropfen. Löse ein Wort ohne falschen Buchstaben, um einen zurückzubekommen.</item>
+        <item>Nicht weiter? Wort zeigen verrät es. Das kostet kein Öl, zählt aber als verpasst.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Bestanden, wenn du alle Wörter löst, solange die Lampe noch brennt, und höchstens ein Viertel zeigen lässt.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">%1$d von %2$d Tropfen übrig</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, versucht, im Wort</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, versucht, nicht im Wort</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">Kein %1$s in diesem Wort</string>
+    <string name="practice_lamp_show_word">Wort zeigen</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">Die Lampe brannte weiter, mit %1$d von %2$d Tropfen.</string>
+    <string name="practice_lamp_perfect">Perfekt: kein Tropfen verloren.</string>
+    <string name="practice_lamp_too_many_shown">Mehr als ein Viertel der Wörter wurde gezeigt. Versuch es noch einmal mit weniger.</string>
+    <string name="practice_lamp_lost">Die Lampe ist erloschen.</string>
+    <string name="practice_lamp_legend">Rote Wörter wurden gezeigt oder nicht erreicht.</string>
     <string-array name="practice_help_letters_steps">
         <item>Von jedem Wort ist nur der erste Buchstabe zu sehen.</item>
         <item>Sag den Vers im Kopf und prüfe ihn mit „Nächstes Wort“.</item>

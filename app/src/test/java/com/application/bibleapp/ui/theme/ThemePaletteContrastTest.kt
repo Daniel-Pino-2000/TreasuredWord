@@ -128,6 +128,19 @@ class ThemePaletteContrastTest {
         pairs += Pair("Unscramble letter tile", c.onSecondaryContainer, c.secondaryContainer, TEXT)
         pairs += Pair("Unscramble slot underline", c.primary, c.background, NON_TEXT)
         pairs += Pair("Unscramble slot letter", c.onSurface, c.background, TEXT)
+        // Lamp (#478): the verse and the keys sit on cards in surfaceContainerLow (the sheet's
+        // text pairs, above) that the room can't darken; the drops are primary there, outlined
+        // in outline once burned. Keys: untried on surfaceContainerHighest (secondaryContainer is
+        // "selected", solid black in Ink), a right one amber (onTertiary on tertiary), a wrong one
+        // hollow on the card and crossed out.
+        pairs += Pair("Lamp drop on its card", c.primary, c.surfaceContainerLow, NON_TEXT)
+        pairs += Pair("Lamp burned drop on its card", c.outline, c.surfaceContainerLow, NON_TEXT)
+        pairs += Pair("Lamp key", c.onSurface, c.surfaceContainerHighest, TEXT)
+        val (rightKey, onRightKey) = lampRightKey(c)
+        pairs += Pair("Lamp right key", onRightKey, rightKey, TEXT)
+        pairs += Pair("Lamp right key on its card", rightKey, c.surfaceContainerLow, NON_TEXT)
+        pairs += Pair("Lamp wrong key", c.onSurfaceVariant, c.surfaceContainerLow, TEXT)
+        pairs += Pair("Lamp word being guessed", c.onPrimaryContainer, c.primaryContainer, TEXT)
         // Home (#365). The Verse to memorize tile and the Bible Helper's crisis card share the
         // second accent: text on tertiaryContainer, level dots and the Due badge (and the crisis
         // card's button) in tertiary with onTertiary on it.
@@ -187,6 +200,41 @@ class ThemePaletteContrastTest {
                         "${palette.name} ${if (isDark) "dark" else "light"}: ${it.what} is " +
                             "%.2f:1, needs %.1f:1".format(contrast(it.fg, it.bg), it.min)
                     }
+            }
+        }
+        assertTrue(failures.joinToString("\n", prefix = "\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `Lamp's room darkens to its night, and the lamp and the cards stay visible at every step`() {
+        // #478: the lamp's body is drawn on the room itself, so it must stand out at every step
+        // from full light to dark; the cards' edges must show on the darkest room.
+        val failures = ThemePalette.entries.flatMap { palette ->
+            listOf(false, true).flatMap { isDark ->
+                val c = palette.colorScheme(isDark)
+                val night = palette.night(isDark)
+                val name = "${palette.name} ${if (isDark) "dark" else "light"}"
+                // From a full lamp (6 drops) to an empty one.
+                val steps = (6 downTo 0).map { drops -> lampRoom(c, night, drops, 6) }
+                buildList {
+                    if (steps.first() != c.surface) add("$name: a full lamp's room isn't the surface")
+                    if (steps.last() != night) add("$name: an empty lamp's room isn't night")
+                    // Each drop lost makes it darker (or no lighter, in dark mode's already dim room).
+                    steps.zipWithNext().forEach { (fuller, emptier) ->
+                        if (emptier.luminance() > fuller.luminance() + 0.001f) add("$name: the room got lighter as a drop burned")
+                    }
+                    steps.forEachIndexed { lost, room ->
+                        val ratio = contrast(lampBody(c, room), room)
+                        if (ratio < NON_TEXT) add("$name: lamp body at ${6 - lost} drops is %.2f:1".format(ratio))
+                        // The flame burns in the middle of its halo, and only while there's oil.
+                        val flame = contrast(lampFlame(c, room), lampFlameGround(c, room))
+                        if (lost < 6 && flame < NON_TEXT) add("$name: flame at ${6 - lost} drops is %.2f:1".format(flame))
+                    }
+                    if (!isDark) {
+                        val ratio = contrast(c.surfaceContainerLow, night)
+                        if (ratio < NON_TEXT) add("$name: card on the darkest room is %.2f:1".format(ratio))
+                    }
+                }
             }
         }
         assertTrue(failures.joinToString("\n", prefix = "\n"), failures.isEmpty())

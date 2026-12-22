@@ -774,6 +774,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: 완성</string>
     <string name="practice_unscramble_legend">빨간 낱말은 한 번에 맞히지 못한 낱말이에요.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">등불</string>
+    <string name="practice_game_lamp_hint">기름이 다 떨어지기 전에 숨은 낱말을 글자 하나씩 맞혀요</string>
+    <string name="practice_lamp_instructions">글자를 눌러 강조된 낱말을 채우세요. 틀린 글자를 누르면 기름 한 방울이 타요.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>낱말의 절반이 숨겨지고, 구절이 더 익숙해지면 전부 숨겨져요. 하나씩 차례대로 나오고, 앞의 낱말들이 힌트예요.</item>
+        <item>글자를 누르세요. 낱말에 있으면 그 글자가 들어가는 칸이 모두 채워져요. 없으면 기름 한 방울이 타요.</item>
+        <item>기름은 6방울이에요. 틀린 글자 없이 낱말을 맞히면 한 방울을 되찾아요.</item>
+        <item>막혔나요? 낱말 보기를 누르면 알려 줘요. 기름은 들지 않지만 놓친 것으로 쳐요.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">등불이 꺼지기 전에 모든 낱말을 끝내고, 보기로 본 낱말이 4분의 1 이하면 통과예요.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">기름 %2$d방울 중 %1$d방울 남음</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, 눌렀음, 낱말에 있음</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, 눌렀음, 낱말에 없음</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">이 낱말에는 %1$s이(가) 없어요</string>
+    <string name="practice_lamp_show_word">낱말 보기</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">등불이 꺼지지 않았어요. 기름 %2$d방울 중 %1$d방울이 남았어요.</string>
+    <string name="practice_lamp_perfect">완벽해요: 한 방울도 잃지 않았어요.</string>
+    <string name="practice_lamp_too_many_shown">낱말의 4분의 1이 넘게 보기로 봤어요. 더 적게 보고 다시 해 보세요.</string>
+    <string name="practice_lamp_lost">등불이 꺼졌어요.</string>
+    <string name="practice_lamp_legend">빨간 낱말은 보기로 봤거나 닿지 못한 낱말이에요.</string>
     <string-array name="practice_help_letters_steps">
         <item>각 단어의 첫 글자만 보여요.</item>
         <item>마음속으로 구절을 말해 보고 \'다음 단어\'로 확인해요.</item>

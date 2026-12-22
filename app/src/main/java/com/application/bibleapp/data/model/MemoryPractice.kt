@@ -18,6 +18,8 @@ import kotlin.random.Random
  * [UNSCRAMBLE] (#477) shares level 2 with [PUT_IN_ORDER] until the new ladder (#479) gives it the
  * level: [gameForProgress] still picks the first game of a level, so no passage's game changes yet,
  * and it plays from the ladder's tabs, after Put it in order in Mixed, and from the game picker.
+ * [LAMP] (#478) shares level 3 with [FIRST_LETTERS] the same way, hiding half the words, or all of
+ * them for a passage at level 4 or above, until #479 gives it levels 3 and 4.
  */
 enum class PracticeGame(val level: Int) {
     READ_AND_LISTEN(0),
@@ -25,6 +27,7 @@ enum class PracticeGame(val level: Int) {
     PUT_IN_ORDER(2),
     UNSCRAMBLE(2),
     FIRST_LETTERS(3),
+    LAMP(3),
     FADING_WORDS(4),
     TYPE_FROM_MEMORY(5),
     WHICH_REFERENCE(-1);
@@ -48,8 +51,22 @@ val PRACTICE_LADDER: List<PracticeGame> = PracticeGame.entries.filter { it.level
  * ladder in one go; null means the next passage instead: the top of the ladder, a bonus round, or
  * a practice of one game for every passage, where that game was picked on purpose.
  */
-fun nextGameAfterPass(game: PracticeGame, mixed: Boolean): PracticeGame? =
-    if (!mixed) null else PRACTICE_LADDER.getOrNull(PRACTICE_LADDER.indexOf(game) + 1)?.takeIf { game in PRACTICE_LADDER }
+fun nextGameAfterPass(game: PracticeGame, mixed: Boolean, ladder: List<PracticeGame> = PRACTICE_LADDER): PracticeGame? =
+    if (!mixed) null else ladder.getOrNull(ladder.indexOf(game) + 1)?.takeIf { game in ladder }
+
+/**
+ * A passage's ladder (#478): [PRACTICE_LADDER], without Lamp when the passage can't be played with
+ * letter keys (Chinese, Korean, any other script). Unscramble, already on the ladder, stands in.
+ */
+fun practiceLadder(lampPlayable: Boolean): List<PracticeGame> =
+    if (lampPlayable) PRACTICE_LADDER else PRACTICE_LADDER - PracticeGame.LAMP
+
+/** The game a passage really plays for [game]: Unscramble in place of Lamp where Lamp can't be played (#478). */
+fun playableGame(game: PracticeGame, lampPlayable: Boolean): PracticeGame =
+    if (game == PracticeGame.LAMP && !lampPlayable) PracticeGame.UNSCRAMBLE else game
+
+/** Whether Lamp hides every word of [verse] rather than about half (#478): from level 4 up. */
+fun lampHidesAll(verse: MemoryVerse): Boolean = verse.status == MemoryStatus.MEMORIZED || verse.level >= 4
 
 /**
  * Whether a pass moves on by itself after a moment (#416). Not after "Type it from memory": its
