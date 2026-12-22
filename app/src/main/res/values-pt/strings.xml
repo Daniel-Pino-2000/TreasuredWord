@@ -769,6 +769,51 @@
     <string name="practice_fading_show">Mostrar o versículo</string>
     <string name="practice_check_yourself">Você acertou?</string>
     <string name="practice_type_instructions">Escreva a passagem inteira de memória.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">Como jogar: %1$s</string>
+    <string name="practice_help_close">Entendi</string>
+    <string name="practice_read_instructions">Leia o versículo ou toque em Ouvir para escutá-lo.</string>
+    <string name="practice_reference_instructions">Toque na opção certa entre as quatro.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Leia o versículo devagar, em voz alta se puder.</item>
+        <item>Toque em Ouvir para escutá-lo em voz alta.</item>
+        <item>Toque em “Já li” quando terminar.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Não há como errar: basta ler.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Algumas palavras do versículo estão faltando.</item>
+        <item>Toque nas palavras que faltam, abaixo, na ordem do versículo.</item>
+        <item>Uma palavra errada treme. Tente outra.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Você passa acertando 3 de cada 4 palavras na primeira tentativa.</string>
+    <string-array name="practice_help_order_steps">
+        <item>O versículo está dividido em trechos, embaralhados abaixo.</item>
+        <item>Toque nos trechos na ordem do versículo.</item>
+        <item>Um trecho errado treme. Tente outro.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Você passa acertando 3 de cada 4 trechos na primeira tentativa.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Só aparece a primeira letra de cada palavra.</item>
+        <item>Diga o versículo em pensamento e confira com “Próxima palavra”.</item>
+        <item>Depois diga com sinceridade se sabia.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Leia o versículo em voz alta.</item>
+        <item>Toque em “Esconder mais palavras” e leia de novo, até não sobrar nenhuma.</item>
+        <item>Diga-o de memória e depois mostre o versículo para conferir.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Escreva o versículo inteiro sem olhar.</item>
+        <item>Toque em Conferir para ver cada palavra marcada.</item>
+        <item>Pequenos erros de digitação são perdoados. Palavras faltando ou erradas ficam em vermelho.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Você passa com 90% das palavras certas.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Você vê um versículo e escolhe a referência, ou o contrário.</item>
+        <item>Toque em uma das quatro opções.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Sua primeira escolha precisa ser a certa.</string>
+    <string name="practice_help_self_check_pass">Você passa ao tocar em “Acertei”. Seja sincero consigo.</string>
     <string name="practice_type_label">O versículo</string>
     <string name="practice_type_check">Conferir</string>
     <string name="practice_type_score">%1$d%% certo</string>

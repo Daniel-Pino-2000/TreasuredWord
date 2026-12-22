@@ -1541,6 +1541,11 @@ class BibleViewModel(
         .map { it.current(dailyVerseDateKey(), previousDailyVerseDateKey()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, _practiceStreak.value.current(dailyVerseDateKey(), previousDailyVerseDateKey()))
 
+    private val _gamePlays = MutableStateFlow(repository.loadGamePlays())
+
+    /** How many times each game was finished on this device (#476): a game's hint shows for its first few. */
+    val gamePlays: StateFlow<Map<PracticeGame, Int>> = _gamePlays
+
     /**
      * A practice of [verses] is starting: which of them are on their first day (#442). Those that
      * begin it now are remembered for the rest of the day, so leaving Memorize and coming back
@@ -1563,6 +1568,9 @@ class BibleViewModel(
         val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay)
         _practiceStreak.update { it.practiced(dailyVerseDateKey(), previousDailyVerseDateKey()) }
         repository.savePracticeStreak(_practiceStreak.value)
+        val plays = (_gamePlays.value[game] ?: 0) + 1
+        _gamePlays.update { it + (game to plays) }
+        repository.saveGamePlays(game, plays)
         val progress = outcome.progress ?: return outcome
         _libraryMemoryVerses.update { list -> list.map { if (it.localId == localId) it.withProgress(progress) else it } }
         viewModelScope.launch { repository.updateMemoryProgress(localId, progress) }

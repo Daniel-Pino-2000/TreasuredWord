@@ -769,6 +769,51 @@
     <string name="practice_fading_show">Afficher le verset</string>
     <string name="practice_check_yourself">L\'avez-vous bien récité ?</string>
     <string name="practice_type_instructions">Écrivez tout le passage de mémoire.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">Comment jouer : %1$s</string>
+    <string name="practice_help_close">Compris</string>
+    <string name="practice_read_instructions">Lisez le verset, ou touchez Écouter pour l\'entendre.</string>
+    <string name="practice_reference_instructions">Touchez la bonne réponse parmi les quatre.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Lisez le verset lentement, à voix haute si possible.</item>
+        <item>Touchez Écouter pour l\'entendre lu à voix haute.</item>
+        <item>Touchez « Je l\'ai lu » quand vous avez fini.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Rien à rater : il suffit de le lire.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Certains mots du verset sont cachés.</item>
+        <item>Touchez les mots manquants ci-dessous, dans l\'ordre du verset.</item>
+        <item>Un mauvais mot tremble. Essayez-en un autre.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Réussi avec 3 mots sur 4 justes du premier coup.</string>
+    <string-array name="practice_help_order_steps">
+        <item>Le verset est coupé en morceaux, mélangés ci-dessous.</item>
+        <item>Touchez les morceaux dans l\'ordre du verset.</item>
+        <item>Un mauvais morceau tremble. Essayez-en un autre.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Réussi avec 3 morceaux sur 4 justes du premier coup.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Seule la première lettre de chaque mot s\'affiche.</item>
+        <item>Récitez le verset dans votre tête, puis vérifiez avec « Mot suivant ».</item>
+        <item>Dites ensuite honnêtement si vous le saviez.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Lisez le verset à voix haute.</item>
+        <item>Touchez « Cacher plus de mots » et relisez, jusqu\'à ce qu\'il n\'en reste plus.</item>
+        <item>Récitez-le de mémoire, puis affichez le verset pour vérifier.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Écrivez tout le verset sans regarder.</item>
+        <item>Touchez Vérifier pour voir chaque mot marqué.</item>
+        <item>Les petites fautes de frappe sont pardonnées. Les mots manqués ou faux sont en rouge.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Réussi avec 90 % des mots justes.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Vous voyez un verset et choisissez sa référence, ou l\'inverse.</item>
+        <item>Touchez l\'un des quatre choix.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Votre premier choix doit être le bon.</string>
+    <string name="practice_help_self_check_pass">Réussi quand vous touchez « Je le savais ». Soyez honnête.</string>
     <string name="practice_type_label">Le verset</string>
     <string name="practice_type_check">Vérifier</string>
     <string name="practice_type_score">%1$d %% juste</string>

@@ -17,6 +17,7 @@ import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.FirstDayVerses
+import com.application.bibleapp.data.model.PracticeGame
 import com.application.bibleapp.data.model.PracticeStreak
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
@@ -857,6 +858,14 @@ class BibleRepository(
             .apply()
     }
 
+    /** How many times each Memorize game was finished (#476), for its one-line hint. This device only. */
+    fun loadGamePlays(): Map<PracticeGame, Int> =
+        PracticeGame.entries.associateWith { prefs.getInt(KEY_GAME_PLAYS_PREFIX + it.name, 0) }
+
+    fun saveGamePlays(game: PracticeGame, plays: Int) {
+        prefs.edit().putInt(KEY_GAME_PLAYS_PREFIX + game.name, plays).apply()
+    }
+
     fun savePracticeStreak(streak: PracticeStreak) {
         prefs.edit()
             .putString(KEY_PRACTICE_STREAK_DAY, streak.lastDay)
@@ -1119,6 +1128,8 @@ class BibleRepository(
         const val KEY_PRACTICE_STREAK_DAYS = "memorize_practice_streak_days"
         const val KEY_FIRST_DAY_DAY = "memorize_first_day_day"
         const val KEY_FIRST_DAY_IDS = "memorize_first_day_ids"
+        /** Followed by a [PracticeGame] name (#476). */
+        const val KEY_GAME_PLAYS_PREFIX = "memorize_game_plays_"
         const val KEY_HOME_MEMORIZE_ID = "home_memorize_pick_id"
         const val KEY_HOME_MEMORIZE_PREVIOUS_ID = "home_memorize_pick_previous_id"
         const val KEY_VERSE_TEXT_SCALE = "verse_text_scale"

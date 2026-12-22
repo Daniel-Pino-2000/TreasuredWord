@@ -860,6 +860,53 @@
     <string name="practice_fading_show">Show the verse</string>
     <string name="practice_check_yourself">Did you get it right?</string>
     <string name="practice_type_instructions">Type the whole passage from memory.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <!-- Title of a game's "How to play" sheet (#476), and the spoken label of the ? button on every game. %1$s is the game's name -->
+    <string name="practice_how_to_play">How to play %1$s</string>
+    <!-- Closes the "How to play" sheet (#476) -->
+    <string name="practice_help_close">Got it</string>
+    <string name="practice_read_instructions">Read the verse, or tap Listen to hear it.</string>
+    <string name="practice_reference_instructions">Tap the right one of the four choices.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Read the verse slowly, out loud if you can.</item>
+        <item>Tap Listen to hear it read aloud.</item>
+        <item>Tap “I\'ve read it” when you\'re done.</item>
+    </string-array>
+    <string name="practice_help_read_pass">There\'s nothing to get wrong: reading it is enough.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Some words of the verse are blanks.</item>
+        <item>Tap the missing words below, in the order they come.</item>
+        <item>A wrong word shakes. Try another one.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Get 3 of every 4 words right on the first try to pass.</string>
+    <string-array name="practice_help_order_steps">
+        <item>The verse is cut into phrases, shuffled below.</item>
+        <item>Tap the phrases in the order they come in the verse.</item>
+        <item>A wrong phrase shakes. Try another one.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Get 3 of every 4 phrases right on the first try to pass.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Only the first letter of each word shows.</item>
+        <item>Say the verse in your head, then check it with Next word.</item>
+        <item>Then say honestly whether you knew it.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Read the verse aloud.</item>
+        <item>Tap “Hide more words” and read it again, until none are left.</item>
+        <item>Say it from memory, then show the verse to check.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Type the whole verse without looking.</item>
+        <item>Tap Check to see each word marked.</item>
+        <item>Small typos are forgiven. Missed and wrong words turn red.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Get 90% of the words right to pass.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>You see a verse and pick its reference, or the other way round.</item>
+        <item>Tap one of the four choices.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Your first choice has to be the right one.</string>
+    <string name="practice_help_self_check_pass">You pass when you tap “Got it”. Be honest with yourself.</string>
     <string name="practice_type_label">The verse</string>
     <string name="practice_type_check">Check</string>
     <!-- %1$d is the percentage of words right -->

@@ -754,6 +754,51 @@
     <string name="practice_fading_show">Onyesha mstari</string>
     <string name="practice_check_yourself">Je, uliupata sawa?</string>
     <string name="practice_type_instructions">Andika kifungu chote kwa kumbukumbu.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">Jinsi ya kucheza %1$s</string>
+    <string name="practice_help_close">Sawa</string>
+    <string name="practice_read_instructions">Soma mstari, au gusa Sikiliza ili kuusikia.</string>
+    <string name="practice_reference_instructions">Gusa jibu sahihi kati ya chaguo nne.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Soma mstari polepole, kwa sauti ukiweza.</item>
+        <item>Gusa Sikiliza ili kuusikia ukisomwa kwa sauti.</item>
+        <item>Gusa “Nimesoma” ukimaliza.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Hakuna cha kukosea: kuusoma kunatosha.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Baadhi ya maneno ya mstari yamefichwa.</item>
+        <item>Gusa maneno yanayokosekana hapa chini, kwa mpangilio wake.</item>
+        <item>Neno lisilo sahihi hutikisika. Jaribu jingine.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Unafaulu ukipata sahihi maneno 3 kati ya 4 kwa jaribio la kwanza.</string>
+    <string-array name="practice_help_order_steps">
+        <item>Mstari umekatwa vipande, vimechanganywa hapa chini.</item>
+        <item>Gusa vipande kwa mpangilio wa mstari.</item>
+        <item>Kipande kisicho sahihi hutikisika. Jaribu kingine.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Unafaulu ukipata sahihi vipande 3 kati ya 4 kwa jaribio la kwanza.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Herufi ya kwanza tu ya kila neno inaonekana.</item>
+        <item>Sema mstari moyoni, kisha ukague kwa “Neno linalofuata”.</item>
+        <item>Kisha sema kwa uaminifu kama uliujua.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Soma mstari kwa sauti.</item>
+        <item>Gusa “Ficha maneno zaidi” na usome tena, hadi yasibaki.</item>
+        <item>Usema kwa kumbukumbu, kisha onyesha mstari ili kukagua.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Andika mstari mzima bila kuangalia.</item>
+        <item>Gusa Kagua uone kila neno likiwa na alama.</item>
+        <item>Makosa madogo ya kuandika husamehewa. Maneno yaliyokosekana au yasiyo sahihi ni mekundu.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Unafaulu ukipata sahihi asilimia 90 ya maneno.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Unaona mstari na kuchagua kumbukumbu yake, au kinyume chake.</item>
+        <item>Gusa mojawapo ya chaguo nne.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Chaguo lako la kwanza lazima liwe sahihi.</string>
+    <string name="practice_help_self_check_pass">Unafaulu ukigusa “Nimeweza”. Kuwa mkweli kwako mwenyewe.</string>
     <string name="practice_type_label">Mstari</string>
     <string name="practice_type_check">Kagua</string>
     <string name="practice_type_score">%1$d%% sahihi</string>
