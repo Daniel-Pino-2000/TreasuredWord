@@ -773,6 +773,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s：完成</string>
     <string name="practice_unscramble_legend">红色的词用了不止一次才答对。</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">明灯</string>
+    <string name="practice_game_lamp_hint">在灯油耗尽前，一个字母一个字母地猜出隐藏的词</string>
+    <string name="practice_lamp_instructions">点按字母，填出高亮的词。猜错一个字母就烧掉一滴油。</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>约一半的词被隐藏，经文更熟后会全部隐藏。它们按顺序一个个出现，前面的词就是你的提示。</item>
+        <item>点按一个字母。如果词中有它，所有该字母的空格都会填上；如果没有，就烧掉一滴油。</item>
+        <item>你有 6 滴油。一个字母都不猜错地解出一个词，就能找回一滴。</item>
+        <item>卡住了？“显示单词”会直接给出答案。不耗油，但算作错过。</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">在灯还亮着时完成所有词，且显示的词不超过四分之一，即可通过。</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">还剩 %1$d 滴油，共 %2$d 滴</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s，已试过，在词中</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s，已试过，不在词中</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">这个词里没有 %1$s</string>
+    <string name="practice_lamp_show_word">显示单词</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">灯一直亮着，还剩 %1$d 滴油（共 %2$d 滴）。</string>
+    <string name="practice_lamp_perfect">完美：一滴油都没少。</string>
+    <string name="practice_lamp_too_many_shown">显示的词超过了四分之一。少看几个，再试一次。</string>
+    <string name="practice_lamp_lost">灯熄灭了。</string>
+    <string name="practice_lamp_legend">红色的词是显示过或没来得及猜的。</string>
     <string-array name="practice_help_letters_steps">
         <item>每个字词只显示第一个字。</item>
         <item>先在心里背一遍，再用“下一个字词”核对。</item>

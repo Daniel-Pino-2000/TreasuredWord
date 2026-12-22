@@ -806,6 +806,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s : trouvé</string>
     <string name="practice_unscramble_legend">Les mots en rouge ont demandé plus d\'un essai.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Lampe</string>
+    <string name="practice_game_lamp_hint">Devinez les mots cachés lettre par lettre avant que l\'huile ne s\'épuise</string>
+    <string name="practice_lamp_instructions">Touchez des lettres pour compléter le mot en surbrillance. Une lettre fausse brûle une goutte d\'huile.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>La moitié des mots est cachée, ou tous quand le verset est plus avancé. Ils viennent un par un, dans l\'ordre, et les mots d\'avant sont votre indice.</item>
+        <item>Touchez une lettre. Si elle est dans le mot, elle remplit chaque case qui l\'a. Sinon, une goutte d\'huile brûle.</item>
+        <item>Vous avez 6 gouttes. Trouvez un mot sans lettre fausse pour en regagner une.</item>
+        <item>Bloqué ? Montrer le mot le donne. Cela ne coûte pas d\'huile, mais compte comme manqué.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Finissez tous les mots avec la lampe encore allumée, sans en montrer plus d\'un quart, pour réussir.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">%1$d gouttes sur %2$d restantes</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, essayée, dans le mot</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, essayée, pas dans le mot</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">Pas de %1$s dans ce mot</string>
+    <string name="practice_lamp_show_word">Montrer le mot</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">La lampe est restée allumée, avec %1$d gouttes sur %2$d.</string>
+    <string name="practice_lamp_perfect">Parfait : pas une goutte perdue.</string>
+    <string name="practice_lamp_too_many_shown">Plus d\'un quart des mots ont été montrés. Réessayez avec moins.</string>
+    <string name="practice_lamp_lost">La lampe s\'est éteinte.</string>
+    <string name="practice_lamp_legend">Les mots en rouge ont été montrés ou pas atteints.</string>
     <string-array name="practice_help_letters_steps">
         <item>Seule la première lettre de chaque mot s\'affiche.</item>
         <item>Récitez le verset dans votre tête, puis vérifiez avec « Mot suivant ».</item>

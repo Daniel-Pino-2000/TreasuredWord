@@ -792,6 +792,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: nabuo</string>
     <string name="practice_unscramble_legend">Ang mga salitang pula ay kinailangan ng higit sa isang subok.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Ilawan</string>
+    <string name="practice_game_lamp_hint">Hulaan ang mga nakatagong salita titik por titik bago maubos ang langis</string>
+    <string name="practice_lamp_instructions">I-tap ang mga titik para punan ang naka-highlight na salita. Ang maling titik ay sumusunog ng isang patak ng langis.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>Kalahati ng mga salita ang nakatago, o lahat kapag mas malayo na ang talata. Isa-isa silang dumarating, ayon sa pagkakasunod, at ang mga salita bago nito ang iyong palatandaan.</item>
+        <item>Mag-tap ng titik. Kung nasa salita ito, pupunuin nito ang bawat puwang na mayroon nito. Kung wala, isang patak ng langis ang masusunog.</item>
+        <item>May 6 kang patak. Lutasin ang isang salita nang walang maling titik para maibalik ang isa.</item>
+        <item>Natigil? Ibibigay ito ng Ipakita ang salita. Walang bayad na langis, pero bilang na hindi nakuha.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Tapusin ang bawat salita habang nakasindi pa ang ilawan, at hindi hihigit sa ikaapat ang ipinakita, para pumasa.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">%1$d sa %2$d patak ang natitira</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, nasubukan na, nasa salita</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, nasubukan na, wala sa salita</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">Walang %1$s sa salitang ito</string>
+    <string name="practice_lamp_show_word">Ipakita ang salita</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">Nanatiling nakasindi ang ilawan, may %1$d sa %2$d patak.</string>
+    <string name="practice_lamp_perfect">Perpekto: walang patak na nawala.</string>
+    <string name="practice_lamp_too_many_shown">Higit sa ikaapat ng mga salita ang ipinakita. Subukan ulit nang mas kaunti.</string>
+    <string name="practice_lamp_lost">Namatay ang ilawan.</string>
+    <string name="practice_lamp_legend">Ang mga salitang pula ay ipinakita o hindi naabot.</string>
     <string-array name="practice_help_letters_steps">
         <item>Unang titik lang ng bawat salita ang makikita.</item>
         <item>Bigkasin ang talata sa isip, saka suriin gamit ang “Susunod na salita”.</item>

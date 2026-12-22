@@ -149,7 +149,7 @@ class MemoryPracticeTest {
         var v = verse()
         assertTrue(startsFirstDay(v, now, utc))
         var at = now
-        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3, 3))) {
+        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3, 3, 3))) {
             val outcome = applyPracticeResult(v, game, passed = true, nowMillis = at, timeZone = utc, firstDay = true)
             assertEquals("$game", expected, outcome.levelAfter)
             outcome.progress?.let { progress ->
@@ -341,6 +341,23 @@ class MemoryPracticeTest {
         assertNull(nextGameAfterPass(PracticeGame.TYPE_FROM_MEMORY, mixed = true))
         assertNull(nextGameAfterPass(PracticeGame.WHICH_REFERENCE, mixed = true))
         assertNull(nextGameAfterPass(PracticeGame.FILL_THE_GAPS, mixed = false))
+    }
+
+    @Test
+    fun `Lamp shares level 3 with First letters, and Chinese or Korean passages play Unscramble instead`() {
+        // No passage's own game changes until the new ladder (#479).
+        assertEquals(PracticeGame.FIRST_LETTERS, gameForProgress(verse(level = 3)))
+        assertEquals(PracticeGame.LAMP, nextGameAfterPass(PracticeGame.FIRST_LETTERS, mixed = true))
+        assertEquals(PracticeGame.FADING_WORDS, nextGameAfterPass(PracticeGame.LAMP, mixed = true))
+        val noLamp = practiceLadder(lampPlayable = false)
+        assertFalse(PracticeGame.LAMP in noLamp)
+        assertEquals(PracticeGame.FADING_WORDS, nextGameAfterPass(PracticeGame.FIRST_LETTERS, mixed = true, ladder = noLamp))
+        assertEquals(PracticeGame.UNSCRAMBLE, playableGame(PracticeGame.LAMP, lampPlayable = false))
+        assertEquals(PracticeGame.LAMP, playableGame(PracticeGame.LAMP, lampPlayable = true))
+        // Half the words at level 3, all of them from level 4 (#478).
+        assertFalse(lampHidesAll(verse(level = 3)))
+        assertTrue(lampHidesAll(verse(level = 4)))
+        assertTrue(lampHidesAll(verse(status = MemoryStatus.MEMORIZED, level = 5)))
     }
 
     @Test

@@ -774,6 +774,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: terpecahkan</string>
     <string name="practice_unscramble_legend">Kata berwarna merah perlu lebih dari satu percobaan.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Pelita</string>
+    <string name="practice_game_lamp_hint">Tebak kata tersembunyi huruf demi huruf sebelum minyaknya habis</string>
+    <string name="practice_lamp_instructions">Ketuk huruf untuk mengisi kata yang disorot. Huruf yang salah membakar setetes minyak.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>Separuh kata disembunyikan, atau semuanya setelah ayatnya lebih jauh. Kata-kata itu datang satu per satu, berurutan, dan kata-kata sebelumnya adalah petunjukmu.</item>
+        <item>Ketuk satu huruf. Jika ada di kata itu, huruf mengisi setiap kotak yang memilikinya. Jika tidak, setetes minyak terbakar.</item>
+        <item>Kamu punya 6 tetes. Pecahkan satu kata tanpa huruf salah untuk mendapat satu tetes kembali.</item>
+        <item>Buntu? Tampilkan kata akan memberikannya. Tidak memakan minyak, tetapi dihitung terlewat.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Selesaikan semua kata selagi pelita masih menyala, dengan paling banyak seperempat yang ditampilkan, untuk lulus.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">Tersisa %1$d dari %2$d tetes</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, sudah dicoba, ada di kata</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, sudah dicoba, tidak ada di kata</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">Tidak ada %1$s di kata ini</string>
+    <string name="practice_lamp_show_word">Tampilkan kata</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">Pelita tetap menyala, dengan %1$d dari %2$d tetes.</string>
+    <string name="practice_lamp_perfect">Sempurna: tak setetes pun hilang.</string>
+    <string name="practice_lamp_too_many_shown">Lebih dari seperempat kata ditampilkan. Coba lagi dengan lebih sedikit.</string>
+    <string name="practice_lamp_lost">Pelita padam.</string>
+    <string name="practice_lamp_legend">Kata berwarna merah ditampilkan atau tidak tercapai.</string>
     <string-array name="practice_help_letters_steps">
         <item>Hanya huruf pertama tiap kata yang terlihat.</item>
         <item>Ucapkan ayat dalam hati, lalu periksa dengan “Kata berikutnya”.</item>

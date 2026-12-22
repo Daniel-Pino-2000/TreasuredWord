@@ -806,6 +806,32 @@
     <!-- Said when a word is rebuilt: %1$s is the word. -->
     <string name="practice_unscramble_solved">%1$s: resolvida</string>
     <string name="practice_unscramble_legend">As palavras em vermelho precisaram de mais de uma tentativa.</string>
+    <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
+    <string name="practice_game_lamp">Lâmpada</string>
+    <string name="practice_game_lamp_hint">Adivinhe palavras ocultas letra por letra antes que o azeite acabe</string>
+    <string name="practice_lamp_instructions">Toque nas letras para completar a palavra destacada. Uma letra errada queima uma gota de azeite.</string>
+    <string-array name="practice_help_lamp_steps">
+        <item>Metade das palavras fica oculta, ou todas quando o versículo está mais adiantado. Elas vêm uma de cada vez, em ordem, e as palavras anteriores são a sua pista.</item>
+        <item>Toque numa letra. Se estiver na palavra, preenche todos os espaços que a têm. Se não, queima uma gota de azeite.</item>
+        <item>Você tem 6 gotas. Resolva uma palavra sem nenhuma letra errada para recuperar uma.</item>
+        <item>Travou? Mostrar palavra a revela. Não custa azeite, mas conta como errada.</item>
+    </string-array>
+    <string name="practice_help_lamp_pass">Termine todas as palavras com a lâmpada ainda acesa, mostrando no máximo um quarto delas, para passar.</string>
+    <!-- TalkBack on the lamp's drops: %1$d is the drops of oil left, %2$d how many it holds (6). -->
+    <string name="practice_lamp_drops">Restam %1$d de %2$d gotas</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_right">%1$s, tentada, está na palavra</string>
+    <!-- TalkBack on a letter key already pressed: %1$s is the letter. -->
+    <string name="practice_lamp_key_wrong">%1$s, tentada, não está na palavra</string>
+    <!-- Shown after a wrong letter: %1$s is the letter. -->
+    <string name="practice_lamp_not_in_word">Não há %1$s nesta palavra</string>
+    <string name="practice_lamp_show_word">Mostrar palavra</string>
+    <!-- A win: %1$d is the drops of oil left, %2$d how many the lamp holds (6). -->
+    <string name="practice_lamp_won">A lâmpada continuou acesa, com %1$d de %2$d gotas.</string>
+    <string name="practice_lamp_perfect">Perfeito: nenhuma gota perdida.</string>
+    <string name="practice_lamp_too_many_shown">Mais de um quarto das palavras foi mostrado. Tente de novo com menos.</string>
+    <string name="practice_lamp_lost">A lâmpada se apagou.</string>
+    <string name="practice_lamp_legend">As palavras em vermelho foram mostradas ou não alcançadas.</string>
     <string-array name="practice_help_letters_steps">
         <item>Só aparece a primeira letra de cada palavra.</item>
         <item>Diga o versículo em pensamento e confira com “Próxima palavra”.</item>

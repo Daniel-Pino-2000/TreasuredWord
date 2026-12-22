@@ -126,6 +126,43 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import com.application.bibleapp.ui.theme.LocalThemePalette
+import com.application.bibleapp.ui.theme.lampBody
+import com.application.bibleapp.ui.theme.LAMP_GLOW_ALPHA
+import com.application.bibleapp.ui.theme.lampFlame
+import com.application.bibleapp.ui.theme.lampFlameCore
+import com.application.bibleapp.ui.theme.lampGlow
+import com.application.bibleapp.ui.theme.lampRightKey
+import com.application.bibleapp.ui.theme.lampRoom
+import com.application.bibleapp.ui.theme.night
+import com.application.bibleapp.utils.LAMP_DROPS
+import com.application.bibleapp.utils.LampGuess
+import com.application.bibleapp.utils.LampState
+import com.application.bibleapp.utils.LampWord
+import com.application.bibleapp.utils.lampAlphabet
+import com.application.bibleapp.utils.lampPlayable
+import com.application.bibleapp.utils.pickLampWords
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.MAX_MEMORY_LEVEL
@@ -148,6 +185,9 @@ import com.application.bibleapp.data.model.daysUntilReview
 import com.application.bibleapp.data.model.startsFirstDay
 import com.application.bibleapp.data.model.movesOnAfterPass
 import com.application.bibleapp.data.model.nextGameAfterPass
+import com.application.bibleapp.data.model.lampHidesAll
+import com.application.bibleapp.data.model.playableGame
+import com.application.bibleapp.data.model.practiceLadder
 import com.application.bibleapp.data.model.passage
 import com.application.bibleapp.data.model.referenceDecoys
 import com.application.bibleapp.data.model.sortedFor
@@ -504,13 +544,17 @@ private fun PracticePassagePage(
     onTryAgain: (PracticeGame) -> Unit,
     onNextVerse: () -> Unit
 ) {
-    val games = if (page.game in PRACTICE_LADDER) PRACTICE_LADDER else listOf(page.game)
-    val gamePager = rememberPagerState(initialPage = games.indexOf(page.game)) { games.size }
+    // Lamp needs letter keys: a Chinese or Korean passage plays Unscramble in its place (#478).
+    val lampOk = remember(text, languageCode) { lampPlayable(practiceWords(text), languageCode) }
+    val ladder = remember(lampOk) { practiceLadder(lampOk) }
+    val pageGame = playableGame(page.game, lampOk)
+    val games = if (pageGame in ladder) ladder else listOf(pageGame)
+    val gamePager = rememberPagerState(initialPage = games.indexOf(pageGame)) { games.size }
     val scope = rememberCoroutineScope()
     val compact = isCompactHeight()
     val reference = verseRefsText(verse.verses, bookName)
     val goToGame = { g: PracticeGame -> scope.launch { gamePager.animateScrollToPage(games.indexOf(g)) }; Unit }
-    val moveOn = { g: PracticeGame -> nextGameAfterPass(g, mixed)?.let(goToGame) ?: onNextVerse() }
+    val moveOn = { g: PracticeGame -> nextGameAfterPass(g, mixed, ladder)?.let(goToGame) ?: onNextVerse() }
 
     // The game just passed, to move on from after a moment. Not saved: coming back to a played
     // game, or turning the phone, mustn't move on again.
@@ -525,7 +569,7 @@ private fun PracticePassagePage(
         // "Time to take action", and never while TalkBack is on (Long.MAX_VALUE), which needs
         // the time to read the result out. Longer when it asks "Keep going with this verse?"
         // (#442), to leave time to answer.
-        val baseWait = if (nextGameAfterPass(passed, mixed) != null) KEEP_GOING_DELAY_MS else MOVE_ON_DELAY_MS
+        val baseWait = if (nextGameAfterPass(passed, mixed, ladder) != null) KEEP_GOING_DELAY_MS else MOVE_ON_DELAY_MS
         val wait = accessibility?.calculateRecommendedTimeoutMillis(
             baseWait, containsIcons = true, containsText = true, containsControls = true
         ) ?: baseWait
@@ -541,7 +585,7 @@ private fun PracticePassagePage(
 
     val gameLabel = when {
         page.bonus -> stringResource(R.string.practice_bonus)
-        games.size == 1 -> stringResource(gameNameRes(page.game))
+        games.size == 1 -> stringResource(gameNameRes(pageGame))
         else -> null
     }
     // The game whose "How to play" sheet is open (#476). Opening it stops a pass from moving on
@@ -617,7 +661,7 @@ private fun PracticePassagePage(
                     PracticeGamePage(
                         verse = verse,
                         game = game,
-                        keepGoing = outcome?.passed == true && nextGameAfterPass(game, mixed) != null,
+                        keepGoing = outcome?.passed == true && nextGameAfterPass(game, mixed, ladder) != null,
                         text = text,
                         reference = reference,
                         languageCode = languageCode,
@@ -640,7 +684,7 @@ private fun PracticePassagePage(
                             }
                         },
                         resultActions = {
-                            val nextGame = nextGameAfterPass(game, mixed)
+                            val nextGame = nextGameAfterPass(game, mixed, ladder)
                             if (outcome?.passed == false && game != PracticeGame.WHICH_REFERENCE) {
                                 TextButton(onClick = onNextVerse) { Text(stringResource(R.string.practice_next)) }
                                 Button(onClick = { onTryAgain(game) }) { Text(stringResource(R.string.practice_try_again)) }
@@ -824,6 +868,7 @@ private fun PracticeGamePage(
             PracticeGame.PUT_IN_ORDER -> PutInOrder(words, seed, finished, pageHeader, result, finish)
             PracticeGame.UNSCRAMBLE -> Unscramble(words, seed, finished, pageHeader, result, finish)
             PracticeGame.FIRST_LETTERS -> FirstLetters(words, finished, pageHeader, result, finish)
+            PracticeGame.LAMP -> Lamp(words, languageCode, lampHidesAll(verse), seed, finished, pageHeader, result, finish)
             PracticeGame.FADING_WORDS -> FadingWords(words, seed, finished, pageHeader, result, finish)
             PracticeGame.TYPE_FROM_MEMORY -> TypeFromMemory(words, finished, pageHeader, result, finish)
             PracticeGame.WHICH_REFERENCE -> WhichReference(
@@ -1001,6 +1046,7 @@ private fun gameNameRes(game: PracticeGame): Int = when (game) {
     PracticeGame.PUT_IN_ORDER -> R.string.practice_game_order
     PracticeGame.UNSCRAMBLE -> R.string.practice_game_unscramble
     PracticeGame.FIRST_LETTERS -> R.string.practice_game_letters
+    PracticeGame.LAMP -> R.string.practice_game_lamp
     PracticeGame.FADING_WORDS -> R.string.practice_game_fading
     PracticeGame.TYPE_FROM_MEMORY -> R.string.practice_game_type
     PracticeGame.WHICH_REFERENCE -> R.string.practice_game_reference
@@ -1013,6 +1059,7 @@ internal fun gameHintRes(game: PracticeGame): Int = when (game) {
     PracticeGame.PUT_IN_ORDER -> R.string.practice_game_order_hint
     PracticeGame.UNSCRAMBLE -> R.string.practice_game_unscramble_hint
     PracticeGame.FIRST_LETTERS -> R.string.practice_game_letters_hint
+    PracticeGame.LAMP -> R.string.practice_game_lamp_hint
     PracticeGame.FADING_WORDS -> R.string.practice_game_fading_hint
     PracticeGame.TYPE_FROM_MEMORY -> R.string.practice_game_type_hint
     PracticeGame.WHICH_REFERENCE -> R.string.practice_game_reference_hint
@@ -1613,6 +1660,480 @@ private fun SlotLetter(letter: String, filled: Boolean, animate: Boolean) {
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif),
             color = MaterialTheme.colorScheme.onSurface
         )
+    }
+}
+
+// ---- Lamp (level 3, #478) ----
+
+/** How long the room stays dark after the lamp goes out before the verse shows (#478). */
+private const val LAMP_REVEAL_DELAY_MS = 1200L
+
+/** How long the flame flares on a win before the result shows. */
+private const val LAMP_WIN_DELAY_MS = 700L
+
+/** Letter keys in a row: 26 or 27 keys take three rows. */
+private const val LAMP_KEYS_PER_ROW = 9
+
+/** How long the room takes to step darker or lighter. */
+private const val LAMP_ROOM_MS = 500
+
+private val LampStateSaver = listSaver<LampState, Any>(save = { it.toSaved() }, restore = { LampState.fromSaved(it) })
+
+/**
+ * Hangman with an oil lamp ("Thy word is a lamp unto my feet", Psalm 119:105). Hidden words are
+ * guessed one at a time, in reading order, with on-screen letter keys; a wrong letter burns one of
+ * six drops of oil, a word solved without one wins a drop back, and the room around the lamp darkens
+ * with every drop lost. Only the room darkens: the verse and the keys sit on cards that keep their
+ * contrast. The rules are in LampGame.kt.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Lamp(
+    words: List<PracticeWord>,
+    languageCode: String?,
+    hideAll: Boolean,
+    seed: Int,
+    finished: Boolean,
+    header: @Composable ColumnScope.() -> Unit,
+    result: @Composable ColumnScope.() -> Unit,
+    onFinished: (Boolean) -> Unit
+) {
+    val hidden = remember(words, languageCode, hideAll, seed) { pickLampWords(words, languageCode, hideAll, Random(seed + 3)) }
+    val hiddenOf = remember(hidden) { hidden.withIndex().associate { (t, w) -> w.word to t } }
+    val alphabet = remember(languageCode) { lampAlphabet(languageCode) }
+    var state by rememberSaveable(stateSaver = LampStateSaver) { mutableStateOf(LampState()) }
+    // Counters that start an animation each time they go up: a drop burned, a drop won back.
+    var burnedTick by remember { mutableIntStateOf(0) }
+    var refillTick by remember { mutableIntStateOf(0) }
+    // The line under the verse after a key: "No E in this word" (true: wrong) or the word solved.
+    var feedback by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val animate = rememberAnimationsEnabled()
+    val view = LocalView.current
+    val colors = MaterialTheme.colorScheme
+    val played = state.done(hidden)
+    val done = finished || played
+    val word = hidden.getOrNull(state.current)?.takeIf { !done }
+    // A game left and come back to after it was played starts from a fresh state: nothing missed.
+    val missed = if (played) state.missed(hidden) else emptySet()
+    val won = played && !state.lost
+    // On a loss the room stays dark a moment before the verse shows, then the result.
+    var revealed by rememberSaveable { mutableStateOf(finished) }
+
+    // A passage with no letters to guess has nothing to fail.
+    LaunchedEffect(hidden) { if (hidden.isEmpty() && !finished) onFinished(true) }
+    LaunchedEffect(played) {
+        if (!played || finished) return@LaunchedEffect
+        if (animate) delay(if (state.lost) LAMP_REVEAL_DELAY_MS else LAMP_WIN_DELAY_MS)
+        revealed = true
+        onFinished(state.passed(hidden))
+    }
+
+    val wrongLetter = stringResource(R.string.practice_lamp_not_in_word, "%s")
+    val solvedText = stringResource(R.string.practice_unscramble_solved, "%s")
+    val press = { key: Char ->
+        val (guess, next) = state.guess(hidden, key)
+        val shownKey = key.toString().uppercase(Locale.ROOT)
+        when (guess) {
+            LampGuess.ALREADY_TRIED -> Unit
+            LampGuess.WRONG -> {
+                burnedTick++
+                feedback = wrongLetter.replace("%s", shownKey) to true
+                view.rejectHaptic()
+            }
+            LampGuess.RIGHT -> {
+                feedback = null
+                view.tickHaptic()
+            }
+            LampGuess.SOLVED -> {
+                if (next.drops > state.drops) refillTick++
+                feedback = solvedText.replace("%s", words[hidden[state.current].word].core) to false
+                view.tickHaptic()
+            }
+        }
+        state = next
+    }
+
+    val palette = LocalThemePalette.current
+    val night = palette.night(isSystemInDarkTheme())
+    // A win fills the room with light; a loss leaves it dark.
+    val roomDrops = if (won) LAMP_DROPS else state.drops
+    val room by animateColorAsState(
+        lampRoom(colors, night, roomDrops, LAMP_DROPS),
+        if (animate) tween(LAMP_ROOM_MS) else snap(),
+        label = "lamp room"
+    )
+
+    val blank = stringResource(R.string.practice_gap_blank)
+    val missedMark = stringResource(R.string.practice_mark_missed)
+    val shownText = remember(words, hidden, state, done, revealed, missed, colors) {
+        buildAnnotatedString {
+            words.forEachIndexed { i, w ->
+                val t = hiddenOf[i]
+                // Next to a word of slots, a wider space, so where one word ends and the next begins shows.
+                val slotsNear = !(done && revealed) && listOf(t, hiddenOf[i - 1]).any { it != null && it >= state.current }
+                if (i > 0 && w.spaceBefore) append(if (slotsNear) "\u2002" else " ")
+                when {
+                    t == null -> append(w.text)
+                    (done && revealed) || t < state.current -> {
+                        append(w.leading)
+                        val style = if (t in missed) SpanStyle(color = colors.error, fontWeight = FontWeight.Bold)
+                        else SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold)
+                        withStyle(style) { append(w.core) }
+                        append(w.trailing)
+                    }
+                    else -> {
+                        // One slot per letter; the word being guessed is highlighted, its found letters in.
+                        val lampWord = hidden[t]
+                        val current = t == state.current && !done
+                        append(w.leading)
+                        val slots = lampWord.letters.indices.joinToString("\u202F") { k ->
+                            if (lampWord.keys[k] == null || (current && lampWord.shows(k, state.tried))) lampWord.letters[k] else "_"
+                        }
+                        if (current) withStyle(SpanStyle(color = colors.onPrimaryContainer, background = colors.primaryContainer)) { append(slots) }
+                        else append(slots)
+                        append(w.trailing)
+                    }
+                }
+            }
+        }
+    }
+    // TalkBack reads the word being guessed slot by slot: "Letter 3 of 5, blank".
+    val slotFormat = stringResource(R.string.practice_unscramble_slot)
+    val spoken = remember(words, hidden, state, done, revealed, missed, slotFormat) {
+        words.indices.joinToString(" ") { i ->
+            val t = hiddenOf[i]
+            when {
+                t == null -> words[i].text
+                (done && revealed) -> if (t in missed) "${words[i].text} ($missedMark)" else words[i].text
+                t < state.current -> words[i].text
+                t == state.current && !done -> hidden[t].letters.indices.joinToString(", ", postfix = ".") { k ->
+                    val letter = if (hidden[t].shows(k, state.tried)) hidden[t].letters[k] else blank
+                    String.format(slotFormat, k + 1, hidden[t].letters.size, letter)
+                }
+                else -> blank
+            }
+        }
+    }
+
+    // Smaller than the other games: the lamp and the keys need the room.
+    val verseSize = VerseSize.SMALL
+    Box(Modifier.fillMaxSize().background(room)) {
+        CompositionLocalProvider(LocalVerseSize provides verseSize) {
+        PracticePageLayout(
+            // The header goes on the verse's card, where it stays readable however dark the room.
+            header = {},
+            verse = {
+                LampScene(drops = state.drops, lost = state.lost, won = won, burnedTick = burnedTick, animate = animate, room = room)
+                LampCard {
+                    header()
+                    // The drops under the lamp, with "Show word" at the row's end to save a row.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            LampDrops(drops = state.drops, burnedTick = burnedTick, refillTick = refillTick, animate = animate)
+                        }
+                        if (word != null) {
+                            TextButton(onClick = {
+                                feedback = null
+                                state = state.showWord(hidden)
+                            }) { Text(stringResource(R.string.practice_lamp_show_word)) }
+                        }
+                    }
+                    VerseText(shownText, Modifier.semantics { contentDescription = spoken })
+                    when {
+                        done && revealed -> LampEnding(state, hidden, won)
+                        !done && feedback != null -> Text(
+                            text = feedback?.first.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (feedback?.second == true) colors.error else colors.primary,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
+                }
+            },
+            controls = {
+                if (word != null) {
+                    LampCard {
+                        GameHint()
+                        LampKeys(alphabet, word, state.tried, press)
+                        result()
+                    }
+                } else if (finished) {
+                    LampCard { result() }
+                }
+            },
+            result = {}
+        )
+        }
+    }
+}
+
+/** A card the room can't darken: the verse, or the keys (surfaceContainerLow, the sheets' color). */
+@Composable
+private fun LampCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm), content = content)
+    }
+}
+
+/**
+ * The lamp, drawn in color roles: body in secondary (a lighter role once the room is too dark for
+ * it, see [lampBody]), flame in tertiary, its glow a soft light halo ([lampGlow]). The flame and the
+ * glow shrink with the oil left, dip at each drop lost, flicker low at the last drop, flare on a
+ * win, and go out with a wisp of smoke on a loss. With "Remove animations" on it just changes size.
+ */
+@Composable
+private fun LampScene(drops: Int, lost: Boolean, won: Boolean, burnedTick: Int, animate: Boolean, room: Color) {
+    val colors = MaterialTheme.colorScheme
+    val oil = drops.coerceIn(0, LAMP_DROPS) / LAMP_DROPS.toFloat()
+    val spec: AnimationSpec<Float> = if (animate) tween(LAMP_ROOM_MS) else snap()
+    val flame by animateFloatAsState(
+        when {
+            lost -> 0f
+            won -> 1.25f
+            else -> 0.4f + 0.6f * oil
+        },
+        spec, label = "flame"
+    )
+    val glow by animateFloatAsState(if (lost) 0f else if (won) 1.2f else 0.15f + 0.85f * oil, spec, label = "glow")
+    // A dip of the flame at each drop lost.
+    val dip = remember { Animatable(1f) }
+    LaunchedEffect(burnedTick) {
+        if (burnedTick == 0 || !animate) return@LaunchedEffect
+        dip.animateTo(0.6f, tween(120))
+        dip.animateTo(1f, tween(380))
+    }
+    // At the last drop the flame flickers low.
+    val flicker = if (animate && drops == 1 && !lost) {
+        val transition = rememberInfiniteTransition(label = "flicker")
+        transition.animateFloat(0.75f, 1f, infiniteRepeatable(tween(180, easing = LinearEasing), RepeatMode.Reverse), label = "flicker").value
+    } else 1f
+    // The wisp of smoke once it's out.
+    val smoke = remember { Animatable(0f) }
+    LaunchedEffect(lost) {
+        if (!lost || !animate) return@LaunchedEffect
+        smoke.snapTo(0f)
+        smoke.animateTo(1f, tween(1400, easing = LinearEasing))
+    }
+    val body = lampBody(colors, room)
+    val flameColor = lampFlame(colors, room)
+    val flameCore = lampFlameCore(colors, flameColor)
+    val glowColor = lampGlow(colors)
+    val smokeColor = colors.outline
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clearAndSetSemantics {}
+    ) {
+        val unit = size.height / 112f
+        val cx = size.width / 2f
+        val bowlTop = size.height - 44f * unit
+        // The spout's tip, where the wick and the flame are.
+        val wick = Offset(cx + 44f * unit, bowlTop + 4f * unit)
+        if (glow > 0f) {
+            val radius = 70f * unit * glow
+            drawCircle(
+                Brush.radialGradient(listOf(glowColor.copy(alpha = LAMP_GLOW_ALPHA), glowColor.copy(alpha = 0f)), center = wick, radius = radius),
+                radius = radius,
+                center = wick
+            )
+        }
+        // The bowl, its foot, the spout and the handle.
+        drawOval(body, topLeft = Offset(cx - 40f * unit, bowlTop), size = Size(80f * unit, 30f * unit))
+        drawRect(body, topLeft = Offset(cx - 16f * unit, bowlTop + 26f * unit), size = Size(32f * unit, 10f * unit))
+        drawPath(
+            Path().apply {
+                moveTo(cx + 20f * unit, bowlTop + 4f * unit)
+                lineTo(wick.x + 4f * unit, wick.y - 3f * unit)
+                lineTo(wick.x + 4f * unit, wick.y + 5f * unit)
+                lineTo(cx + 24f * unit, bowlTop + 20f * unit)
+                close()
+            },
+            body
+        )
+        drawArc(
+            body, startAngle = 90f, sweepAngle = 180f, useCenter = false,
+            topLeft = Offset(cx - 56f * unit, bowlTop + 2f * unit), size = Size(24f * unit, 22f * unit),
+            style = Stroke(width = 5f * unit)
+        )
+        // The flame: a teardrop over the wick.
+        val height = 34f * unit * flame * dip.value * flicker
+        if (height > 0.5f) {
+            val half = height * 0.32f
+            fun drop(h: Float, w: Float) = Path().apply {
+                moveTo(wick.x, wick.y - h)
+                cubicTo(wick.x + w * 0.6f, wick.y - h * 0.55f, wick.x + w, wick.y - h * 0.1f, wick.x, wick.y)
+                cubicTo(wick.x - w, wick.y - h * 0.1f, wick.x - w * 0.6f, wick.y - h * 0.55f, wick.x, wick.y - h)
+                close()
+            }
+            drawPath(drop(height, half), flameColor)
+            drawPath(drop(height * 0.5f, half * 0.5f), flameCore)
+        }
+        // Smoke: three puffs rising and fading.
+        if (lost && smoke.value in 0.01f..0.99f) {
+            for (k in 0 until 3) {
+                val p = (smoke.value * 1.4f - k * 0.2f).coerceIn(0f, 1f)
+                if (p <= 0f) continue
+                drawCircle(
+                    smokeColor.copy(alpha = 0.5f * (1f - p)),
+                    radius = (3f + 6f * p) * unit,
+                    center = Offset(wick.x + (if (k % 2 == 0) 4f else -4f) * unit * p, wick.y - 40f * unit * p)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The drops of oil, on the verse's card under the lamp: full ones in primary, burned ones outlined.
+ * A burned drop falls out of the row; one won back fills in. TalkBack reads "4 of 6 drops left"
+ * and announces a change.
+ */
+@Composable
+private fun LampDrops(drops: Int, burnedTick: Int, refillTick: Int, animate: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val label = stringResource(R.string.practice_lamp_drops, drops, LAMP_DROPS)
+    val fall = remember { Animatable(1f) }
+    val fill = remember { Animatable(1f) }
+    LaunchedEffect(burnedTick) {
+        if (burnedTick == 0 || !animate) return@LaunchedEffect
+        fall.snapTo(0f)
+        fall.animateTo(1f, tween(600))
+    }
+    LaunchedEffect(refillTick) {
+        if (refillTick == 0 || !animate) return@LaunchedEffect
+        fill.snapTo(0f)
+        fill.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = label
+            liveRegion = LiveRegionMode.Polite
+        }
+    ) {
+        repeat(LAMP_DROPS) { i ->
+            Canvas(Modifier.size(width = 14.dp, height = 20.dp)) {
+                val w = size.width
+                val h = size.height
+                fun dropPath(dy: Float, scale: Float) = Path().apply {
+                    val cx = w / 2f
+                    val bottom = h * 0.95f
+                    val r = w * 0.45f * scale
+                    moveTo(cx, bottom - h * 0.9f * scale + dy)
+                    cubicTo(cx + r * 0.4f, bottom - h * 0.6f * scale + dy, cx + r, bottom - r * 1.2f + dy, cx + r, bottom - r + dy)
+                    cubicTo(cx + r, bottom - r * 0.2f + dy, cx + r * 0.5f, bottom + dy, cx, bottom + dy)
+                    cubicTo(cx - r * 0.5f, bottom + dy, cx - r, bottom - r * 0.2f + dy, cx - r, bottom - r + dy)
+                    cubicTo(cx - r, bottom - r * 1.2f + dy, cx - r * 0.4f, bottom - h * 0.6f * scale + dy, cx, bottom - h * 0.9f * scale + dy)
+                    close()
+                }
+                if (i < drops) {
+                    val scale = if (i == drops - 1) fill.value else 1f
+                    drawPath(dropPath(0f, 1f), colors.outline, style = Stroke(1.5.dp.toPx()))
+                    drawPath(dropPath(0f, scale.coerceIn(0f, 1.2f)), colors.primary)
+                } else {
+                    drawPath(dropPath(0f, 1f), colors.outline, style = Stroke(1.5.dp.toPx()))
+                    // The drop just burned falls away.
+                    if (i == drops && fall.value < 1f) {
+                        drawPath(dropPath(h * fall.value, 1f), colors.primary.copy(alpha = 1f - fall.value))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The letter keys, like classic hangman: no system keyboard, so nothing gets covered. A right
+ * letter turns amber (tertiary), a wrong one is hollow and crossed out; both stay pressed until the
+ * next word. Untried keys are surfaceContainerHighest, not secondaryContainer, which is "selected".
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LampKeys(alphabet: List<Char>, word: LampWord, tried: Set<Char>, onPress: (Char) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    // Nine to a row, so the 26 or 27 keys take three rows, like a phone keyboard's.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A little under the exact share, so rounding never pushes the ninth key onto the next row.
+        val keyWidth = ((maxWidth - Spacing.xs * LAMP_KEYS_PER_ROW) / LAMP_KEYS_PER_ROW).coerceAtMost(48.dp)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            maxItemsInEachRow = LAMP_KEYS_PER_ROW,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            alphabet.forEach { key ->
+                val letter = key.toString().uppercase(Locale.ROOT)
+                val pressed = key in tried
+                val right = pressed && word.has(key)
+                val description = when {
+                    !pressed -> letter
+                    right -> stringResource(R.string.practice_lamp_key_right, letter)
+                    else -> stringResource(R.string.practice_lamp_key_wrong, letter)
+                }
+                // Not secondaryContainer: that's "selected", solid black in Ink.
+                val (container, content) = when {
+                    right -> lampRightKey(colors)
+                    pressed -> colors.surfaceContainerLow to colors.onSurfaceVariant
+                    else -> colors.surfaceContainerHighest to colors.onSurface
+                }
+                Surface(
+                    onClick = { onPress(key) },
+                    enabled = !pressed,
+                    shape = MaterialTheme.shapes.small,
+                    color = container,
+                    contentColor = content,
+                    // A wrong key is hollow, its letter crossed out.
+                    border = if (pressed && !right) BorderStroke(1.dp, colors.outlineVariant) else null,
+                    modifier = Modifier.size(width = keyWidth, height = 42.dp).clearAndSetSemantics {
+                        contentDescription = description
+                        if (!pressed) role = Role.Button
+                    }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = letter,
+                            style = MaterialTheme.typography.titleMedium,
+                            textDecoration = if (pressed && !right) TextDecoration.LineThrough else null
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How the game ended, on the verse's card: "The lamp stayed lit" (and "Perfect"), or it went out. */
+@Composable
+private fun LampEnding(state: LampState, hidden: List<LampWord>, won: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val lines = buildList {
+        if (won) {
+            add(stringResource(R.string.practice_lamp_won, state.drops, LAMP_DROPS) to colors.primary)
+            if (state.perfect(hidden)) add(stringResource(R.string.practice_lamp_perfect) to colors.primary)
+            if (!state.passed(hidden)) add(stringResource(R.string.practice_lamp_too_many_shown) to colors.onSurfaceVariant)
+        } else {
+            add(stringResource(R.string.practice_lamp_lost) to colors.error)
+        }
+        if (state.missed(hidden).isNotEmpty()) add(stringResource(R.string.practice_lamp_legend) to colors.onSurfaceVariant)
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+    ) {
+        lines.forEachIndexed { i, (text, color) ->
+            Text(
+                text = text,
+                style = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                color = color
+            )
+        }
     }
 }
 

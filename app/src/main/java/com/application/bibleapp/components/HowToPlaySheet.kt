@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Abc
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EmojiObjects
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Keyboard
@@ -73,6 +74,9 @@ fun gameHelp(game: PracticeGame): GameHelp = when (game) {
     )
     PracticeGame.FIRST_LETTERS -> GameHelp(
         Icons.Outlined.Abc, R.string.practice_letters_instructions, R.array.practice_help_letters_steps, R.string.practice_help_self_check_pass
+    )
+    PracticeGame.LAMP -> GameHelp(
+        Icons.Outlined.EmojiObjects, R.string.practice_lamp_instructions, R.array.practice_help_lamp_steps, R.string.practice_help_lamp_pass
     )
     PracticeGame.FADING_WORDS -> GameHelp(
         Icons.Outlined.VisibilityOff, R.string.practice_fading_instructions, R.array.practice_help_fading_steps, R.string.practice_help_self_check_pass
