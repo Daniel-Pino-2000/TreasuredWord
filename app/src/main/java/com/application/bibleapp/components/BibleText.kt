@@ -91,18 +91,16 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.LastBaseline
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import com.application.bibleapp.data.model.ParagraphMark
 import com.application.bibleapp.ui.theme.ReadingAlignment
 import com.application.bibleapp.ui.theme.ReadingLayout
+import com.application.bibleapp.ui.theme.ReadingLineSpacing
 import com.application.bibleapp.ui.theme.ReadingSettings
 import com.application.bibleapp.utils.justifiesEvenly
 import com.application.bibleapp.utils.systemHyphenationPatterns
@@ -113,17 +111,18 @@ import androidx.compose.ui.text.intl.Locale as ComposeLocale
  *  not just a wrapped paragraph, and about as wide as a verse number, which hangs into it (#439). */
 private const val POEM_INDENT_STEP_EM = 1.1f
 
-/** A paragraph's first-line indent, in ems of the verse text: paragraphs start indented, as in a
- *  printed Bible, instead of after a blank line (#439). */
-private const val PARAGRAPH_INDENT_EM = 1.25f
+/** The gap before a paragraph, as a share of one line (text size times line spacing), so it grows
+ *  with both (#482): paragraphs are set apart by space, not a first-line indent, as most Bible apps
+ *  do. Compact keeps a smaller gap so it stays the dense choice. */
+private const val PARAGRAPH_GAP_LINES = 0.5f
+private const val COMPACT_PARAGRAPH_GAP_LINES = 0.3f
 
-/** The chapter number at the start of the chapter's text, as a multiple of the verse text size (#439). */
-private const val CHAPTER_NUMBER_SCALE = 1.6f
+/** A text with no paragraph data (the bundled KJV) makes every verse its own paragraph, so the full
+ *  gap read as a list of verses rather than a page: it gets a smaller one (#482). */
+private const val UNSTRUCTURED_GAP_SHARE = 0.5f
 
-/** Inline-content id of the chapter number (#439), and of the same number on a highlighted or selected
- *  verse 1, drawn in the text color there since the accent fell below 3:1 on some highlights. */
-private const val CHAPTER_NUMBER_ID = "chapter_number"
-private const val CHAPTER_NUMBER_ON_HIGHLIGHT_ID = "chapter_number_on_highlight"
+/** The one character of the spacer line that sets apart a paragraph starting inside a verse (#482). */
+private const val PARAGRAPH_SPACER = "\u200B"
 
 /** Below this many ems of verse text per line, justified lines gap even with hyphenation, so the
  *  reader sets the text left-aligned (#439). A 360 dp phone (the Galaxy S23) fits about 15 at the
@@ -289,6 +288,8 @@ private fun DrawScope.drawHighlightRegion(layout: TextLayoutResult, content: Par
         val segmentStart = start.coerceAtLeast(lineStart)
         val segmentEnd = end.coerceAtMost(lineEnd)
         if (segmentStart >= segmentEnd) continue
+        // The spacer line before a paragraph inside a verse (#482) has nothing to highlight.
+        if (content.text.text.substring(segmentStart, segmentEnd).trim(PARAGRAPH_SPACER[0]).isEmpty()) continue
         var left = layout.drawnX(content, segmentStart)
         // A poem line is its own ParagraphStyle paragraph with no separator after it, so the
         // offset at its line end is the *next* paragraph's first character — whose x is the next
@@ -377,17 +378,21 @@ private fun VerseUI.toLocationOrNull(): VerseLocationDto? {
  * marker keeps every verse within reach of a nearby scroll target while leaving genuine,
  * reasonably-sized paragraphs (real heading/pilcrow/line_break data) untouched.
  */
+private fun hasParagraphStructure(verses: List<VerseUI>): Boolean = verses.any { verse ->
+    !verse.richContent?.headings.isNullOrEmpty() ||
+        verse.richContent?.runs?.firstOrNull()?.paragraphBreakBefore == true
+}
+
 private fun groupIntoParagraphs(verses: List<VerseUI>, layout: ReadingLayout): List<VerseParagraph> {
-    val hasParagraphStructure = verses.any { verse ->
-        !verse.richContent?.headings.isNullOrEmpty() ||
-            verse.richContent?.runs?.firstOrNull()?.paragraphBreakBefore == true
-    }
+    val hasParagraphStructure = hasParagraphStructure(verses)
     // Verse per line (#439): every verse is its own item, starting its own line.
     if (layout == ReadingLayout.VERSE_PER_LINE) {
         return verses.mapIndexed { index, verse ->
-            val startsParagraph = index == 0 || !hasParagraphStructure ||
+            // With no paragraph data (KJV) no verse starts one, so verse per line gets no gaps.
+            val startsParagraph = index == 0 || hasParagraphStructure && (
                 !verse.richContent?.headings.isNullOrEmpty() ||
-                verse.richContent?.runs?.firstOrNull()?.paragraphBreakBefore == true
+                    verse.richContent?.runs?.firstOrNull()?.paragraphBreakBefore == true
+                )
             VerseParagraph(listOf(verse), startsParagraph = startsParagraph)
         }
     }
@@ -419,8 +424,6 @@ fun BibleText(
     scrollToIndex: Int,
     chapterTitle: String,
     modifier: Modifier = Modifier,
-    /** Shown large at the start of the chapter's text, in place of verse 1's number (#439). */
-    chapterNumber: Int? = null,
     /** Text size, alignment, line spacing and layout, from the "Aa" sheet (#439). */
     settings: ReadingSettings = ReadingSettings.DEFAULT,
     /** The Bible version's language, so its text hyphenates as that language, not the app's (#439);
@@ -621,51 +624,18 @@ fun BibleText(
             localeList = textLocale?.let { LocaleList(ComposeLocale(it.toLanguageTag())) }
         )
     }
+    val structured = remember(verses) { hasParagraphStructure(verses) }
+    val gapLines = (if (settings.lineSpacing == ReadingLineSpacing.COMPACT) COMPACT_PARAGRAPH_GAP_LINES else PARAGRAPH_GAP_LINES) *
+        (if (structured) 1f else UNSTRUCTURED_GAP_SHARE)
+    val paragraphGap = fontSize * (settings.lineSpacing.multiplier * gapLines)
+    val paragraphGapDp = with(density) { paragraphGap.toDp() }
     val look = PageLook(
         align = bodyStyle.textAlign,
-        layout = settings.layout,
         poemStep = fontSize * POEM_INDENT_STEP_EM,
-        paragraphIndent = fontSize * PARAGRAPH_INDENT_EM
+        paragraphGap = paragraphGap
     )
 
-    // The chapter number sits in a placeholder as wide as the number itself, its baseline on the
-    // first line's, so it lines up with the text however big it is (#439).
-    val chapterNumberStyle = ReadingStyle.ChapterNumber.copy(fontSize = fontSize * CHAPTER_NUMBER_SCALE)
-    val textMeasurer = rememberTextMeasurer()
-    val chapterNumberColors = listOf(
-        CHAPTER_NUMBER_ID to MaterialTheme.colorScheme.primary,
-        CHAPTER_NUMBER_ON_HIGHLIGHT_ID to highlightedVerseNumberColor
-    )
-    val chapterNumberInlineContent = remember(chapterNumber, chapterNumberStyle, chapterNumberColors, fontSize, density) {
-        val number = chapterNumber?.toString() ?: return@remember emptyMap()
-        val widthPx = textMeasurer.measure(number, chapterNumberStyle).size.width
-        val width = with(density) { widthPx.toSp() } + fontSize * 0.35f
-        chapterNumberColors.associate { (id, color) ->
-            id to InlineTextContent(
-                Placeholder(width = width, height = fontSize, placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline)
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Text(
-                        text = number,
-                        style = chapterNumberStyle,
-                        color = color,
-                        maxLines = 1,
-                        softWrap = false,
-                        // Its baseline on the placeholder's bottom, which is the line's baseline.
-                        modifier = Modifier.layout { measurable, constraints ->
-                            val placeable = measurable.measure(Constraints())
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.place(0, constraints.maxHeight - placeable[LastBaseline])
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    }
-    val inlineContent = remember(noteGlyphInlineContent, chapterNumberInlineContent) {
-        noteGlyphInlineContent + chapterNumberInlineContent
-    }
+    val inlineContent = noteGlyphInlineContent
 
     // In compact height (landscape phone) the top bar's chapter pill already names the chapter,
     // so the big in-text title and its divider go — they alone ate a third of the reading space.
@@ -694,17 +664,15 @@ fun BibleText(
         }
         itemsIndexed(paragraphs) { index, paragraph ->
             val headings = paragraph.verses.first().richContent?.headings.orEmpty()
-            val opensChapter = index == 0 && chapterNumber != null
             // The colors are keys too, so switching theme or light/dark recolors the text at once.
             val content = remember(
-                paragraph, highlightColorsByVerse, selectedVerses, noteCountsByVerse, textScale, look, opensChapter,
+                paragraph, highlightColorsByVerse, selectedVerses, noteCountsByVerse, textScale, look,
                 wordsOfJesusColor, wordsOfJesusOnHighlightColor, wordsOfJesusOnSelectionColor, footnoteColor, verseNumberColor,
                 highlightedVerseNumberColor, selectionColor
             ) {
                 paragraphAnnotatedString(
                     paragraph,
                     look,
-                    opensChapter,
                     wordsOfJesusColor,
                     wordsOfJesusOnHighlightColor,
                     wordsOfJesusOnSelectionColor,
@@ -732,18 +700,17 @@ fun BibleText(
                     headings.forEach { heading ->
                         HeadingText(heading, textScale)
                     }
-                    // Paragraphs start with a first-line indent, not a gap (#439); only poetry is set
-                    // off, a stanza from the stanza or prose next to it. A heading already reads as
-                    // a break on its own, and a continuation chunk isn't a real paragraph start.
-                    val stanzaGap = index > 0 && headings.isEmpty() && paragraph.startsParagraph &&
-                        (paragraph.startsWithPoetry() || paragraphs[index - 1].endsWithPoetry())
+                    // A gap before every paragraph or stanza the text starts (#482). A heading
+                    // already reads as a break on its own, and a continuation chunk isn't a real
+                    // paragraph start, so neither gets one: no double gaps.
+                    val paragraphGapAbove = index > 0 && headings.isEmpty() && paragraph.startsParagraph
                     Text(
                         text = content.text,
                         style = bodyStyle,
                         color = MaterialTheme.colorScheme.onSurface,
                         inlineContent = inlineContent,
                         modifier = Modifier
-                            .padding(top = if (stanzaGap) Spacing.md else 0.dp)
+                            .padding(top = if (paragraphGapAbove) paragraphGapDp else 0.dp)
                             .onGloballyPositioned {
                                 textCoordinates = it
                                 publishPlacement()
@@ -867,18 +834,21 @@ private fun HeadingText(heading: StoredHeading, textScale: Float) {
     }
 }
 
-/** How the page sets its lines (#439): prose alignment, layout, and the indents, already scaled to the
- *  text size. */
+/** How the page sets its lines (#439): prose alignment, the poetry indent and the gap before a
+ *  paragraph (#482), already scaled to the text size. */
 private data class PageLook(
     val align: TextAlign,
-    val layout: ReadingLayout,
     val poemStep: TextUnit,
-    val paragraphIndent: TextUnit
+    val paragraphGap: TextUnit
 ) {
-    /** A prose line; [indent] gives it the paragraph's first-line indent. */
-    fun prose(indent: Boolean) = ParagraphStyle(
-        textAlign = align,
-        textIndent = TextIndent(firstLine = if (indent && layout == ReadingLayout.PARAGRAPHS) paragraphIndent else 0.sp)
+    /** A prose line, flush left: paragraphs are set apart by a gap, not a first-line indent (#482). */
+    fun prose() = ParagraphStyle(textAlign = align)
+
+    /** The empty line, [paragraphGap] tall, that sets apart a paragraph starting inside a verse (#482):
+     *  inside one Text there's no paragraph spacing to use, so a line of its own stands in for it. */
+    fun spacer() = ParagraphStyle(
+        lineHeight = paragraphGap,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     )
 
     /**
@@ -902,7 +872,7 @@ private data class PageLook(
     fun marked(mark: String, level: Int): ParagraphStyle = when (mark) {
         ParagraphMark.INDENTED -> ParagraphStyle(
             textAlign = align,
-            textIndent = TextIndent(firstLine = poemStep * level + paragraphIndent, restLine = poemStep * level)
+            textIndent = TextIndent(firstLine = poemStep * level, restLine = poemStep * level)
         )
         ParagraphMark.LIST_ITEM -> ParagraphStyle(
             textAlign = TextAlign.Start,
@@ -910,27 +880,19 @@ private data class PageLook(
         )
         ParagraphMark.RIGHT -> ParagraphStyle(textAlign = TextAlign.End)
         ParagraphMark.CENTER -> ParagraphStyle(textAlign = TextAlign.Center)
-        else -> prose(indent = false) // ParagraphMark.MARGIN: a paragraph going on after poetry
+        else -> prose() // ParagraphMark.MARGIN: a paragraph going on after poetry
     }
 }
 
-/** Adds two sp sizes; every size on this page is in sp. */
-private operator fun TextUnit.plus(other: TextUnit): TextUnit = (value + other.value).sp
-
-private fun VerseRun.startsLine(): Boolean = poemLevel != null || !sameLine
-
-/** Whether the paragraph opens with a poetry line, or ends with one — a stanza is set off from what's
- *  next to it (#439). */
-private fun VerseParagraph.startsWithPoetry(): Boolean = verses.first().richContent?.runs?.firstOrNull()?.poemLevel != null
-private fun VerseParagraph.endsWithPoetry(): Boolean =
-    verses.last().richContent?.runs?.lastOrNull { it.startsLine() }?.poemLevel != null
+/** Marks that set a single line (a list item, a right or centered line), not a paragraph: no gap. */
+private val LINE_MARKS = setOf(ParagraphMark.LIST_ITEM, ParagraphMark.RIGHT, ParagraphMark.CENTER)
 
 /**
  * Builds one flowing paragraph's worth of text from however many verses belong to it, as a run of
- * lines, each its own [ParagraphStyle] (#439): prose in the page's alignment with a first-line indent
- * where a paragraph starts, poetry left-aligned with hanging indents, and the lines the text marks
- * ([ParagraphMark]) as it sets them. Verse numbers render as small superscript markers inline (the
- * chapter's first verse gets the large chapter number instead, when [opensChapter]), words-of-Jesus
+ * lines, each its own [ParagraphStyle] (#439): prose in the page's alignment, a spacer line before a
+ * paragraph that starts inside a verse (#482), poetry left-aligned with hanging indents, and the lines
+ * the text marks ([ParagraphMark]) as it sets them. Verse numbers render as small superscript markers
+ * inline, verse 1's too (#482), words-of-Jesus
  * runs are colored, and a clickable superscript marker follows any run with an attached footnote.
  * Verses with no rich content at all (legacy rows) fall back to their plain text. A verse with an
  * active note gets an inline glyph ([noteGlyphId]) right after its verse number. Alongside the text,
@@ -941,7 +903,6 @@ private fun VerseParagraph.endsWithPoetry(): Boolean =
 private fun paragraphAnnotatedString(
     paragraph: VerseParagraph,
     look: PageLook,
-    opensChapter: Boolean,
     wordsOfJesusColor: Color,
     wordsOfJesusOnHighlightColor: Color,
     wordsOfJesusOnSelectionColor: Color,
@@ -1007,23 +968,22 @@ private fun paragraphAnnotatedString(
                 isHighlighted -> wordsOfJesusOnHighlightColor
                 else -> wordsOfJesusColor
             }
-            // The chapter's first words carry the large chapter number, with no indent (#439).
-            val chapterNumberHere = opensChapter && verse.verse == 1 && verseStart == 0
-            // Only the paragraph's own first line is indented: not a chunk that only continues one.
-            val indentFirstLine = paragraph.startsParagraph && !chapterNumberHere
-
             fun appendVerseOpening() {
-                if (chapterNumberHere) {
-                    val marked = isHighlighted || (location != null && location in selectedVerses)
-                    appendInlineContent(if (marked) CHAPTER_NUMBER_ON_HIGHLIGHT_ID else CHAPTER_NUMBER_ID, "${verse.verse}")
-                } else {
-                    appendVerseNumber(verse.verse, if (isHighlighted) highlightedVerseNumberStyle else verseNumberStyle)
-                }
+                appendVerseNumber(verse.verse, if (isHighlighted) highlightedVerseNumberStyle else verseNumberStyle)
                 if (noteCount > 0) appendNoteGlyph(location!!, noteCount, noteSpans)
             }
 
+            // A paragraph starting inside a verse gets the same gap as one between verses (#482),
+            // unless it's prose going on after poetry, which is the same paragraph resuming.
+            fun appendParagraphSpacer(mark: String?) {
+                if (!lineOpen || lineIsPoetry || mark in LINE_MARKS) return
+                endLine()
+                lineOpen = false
+                withStyle(look.spacer()) { append(PARAGRAPH_SPACER) }
+            }
+
             if (runs.isNullOrEmpty()) {
-                if (!lineOpen) startLine(look.prose(indent = indentFirstLine)) else if (!lineIsEmpty) append(" ")
+                if (!lineOpen) startLine(look.prose()) else if (!lineIsEmpty) append(" ")
                 appendVerseOpening()
                 append(verse.text.removePrefix(LEGACY_PARAGRAPH_MARKER))
                 lineIsEmpty = false
@@ -1035,14 +995,18 @@ private fun paragraphAnnotatedString(
                         run.poemLevel != null -> startLine(look.poem(run.poemLevel, opensVerse), poetry = true)
                         // A run a footnote marker split off its poetry line (#366) stays on it.
                         run.sameLine && lineOpen -> {}
-                        mark != null && (!lineOpen || run.lineBreakBefore || run.paragraphBreakBefore) ->
+                        mark != null && (!lineOpen || run.lineBreakBefore || run.paragraphBreakBefore) -> {
+                            if (run.lineBreakBefore || run.paragraphBreakBefore) appendParagraphSpacer(mark)
                             startLine(look.marked(mark, run.markLevel))
-                        !lineOpen -> startLine(look.prose(indent = indentFirstLine))
-                        // A new paragraph inside the verse — unless it only goes on after poetry,
-                        // which is the same paragraph resuming.
-                        run.lineBreakBefore -> startLine(look.prose(indent = !lineIsPoetry))
+                        }
+                        !lineOpen -> startLine(look.prose())
+                        // A new paragraph inside the verse.
+                        run.lineBreakBefore -> {
+                            appendParagraphSpacer(mark = null)
+                            startLine(look.prose())
+                        }
                         // Prose after a poetry line can't share its line.
-                        lineIsPoetry -> startLine(look.prose(indent = false))
+                        lineIsPoetry -> startLine(look.prose())
                     }
                     // No space before a run that opens with closing punctuation: a footnote marker
                     // split "vacía†, y" into two runs (#366).

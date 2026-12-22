@@ -68,13 +68,6 @@ object ReadingStyle {
         lineHeight = 24.sp
     )
 
-    /** The large chapter number at the start of a chapter's text (#439); sized by the reader. */
-    val ChapterNumber = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Bold,
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
-    )
-
     /** Hebrew subtitle / psalm superscription. */
     val HebrewSubtitle = TextStyle(
         fontFamily = FontFamily.Serif,
