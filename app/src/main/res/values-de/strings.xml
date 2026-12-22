@@ -708,15 +708,10 @@
     <string name="practice_game_mixed">Gemischt</string>
     <string name="practice_game_mixed_hint">Jeder Vers bekommt das Spiel, das zu seiner Stufe passt</string>
     <string name="practice_game_read">Lesen und hören</string>
-    <string name="practice_game_read_hint">Lies den ganzen Vers oder lass ihn dir vorlesen</string>
     <string name="practice_game_gaps">Lücken füllen</string>
     <string name="practice_game_gaps_hint">Tippe auf die fehlenden Wörter</string>
     <string name="practice_game_order">Richtige Reihenfolge</string>
     <string name="practice_game_order_hint">Tippe die Satzteile in der richtigen Reihenfolge an</string>
-    <string name="practice_game_letters">Anfangsbuchstaben</string>
-    <string name="practice_game_letters_hint">Nur der erste Buchstabe jedes Wortes ist zu sehen</string>
-    <string name="practice_game_fading">Verblassende Wörter</string>
-    <string name="practice_game_fading_hint">Wörter verschwinden, bis keines mehr übrig ist</string>
     <string name="practice_game_type">Aus dem Gedächtnis tippen</string>
     <string name="practice_game_type_hint">Tippe den ganzen Vers: der Beweis, dass du ihn kannst</string>
     <string name="practice_game_reference">Welche Stelle?</string>
@@ -737,33 +732,16 @@
     <string name="practice_moving_on">Gleich geht es zum nächsten Spiel</string>
     <string name="practice_listen">Anhören</string>
     <string name="practice_stop">Stopp</string>
-    <string name="practice_read_done">Gelesen</string>
     <string name="practice_gaps_instructions">Tippe die fehlenden Wörter der Reihe nach an.</string>
     <string name="practice_gap_blank">Lücke</string>
     <string name="practice_not_that_one">Nicht dieses. Versuch es noch einmal.</string>
     <string name="practice_order_instructions">Tippe die Satzteile in der richtigen Reihenfolge an.</string>
-    <string name="practice_letters_instructions">Sag den Vers im Kopf auf und prüfe ihn dann Wort für Wort.</string>
-    <string name="practice_letters_next_word">Nächstes Wort</string>
-    <string name="practice_show_all">Alles zeigen</string>
-    <string name="practice_got_it">Gewusst</string>
-    <string name="practice_not_yet">Noch nicht</string>
-    <string name="practice_fading_instructions">Lies den Vers laut. Jedes Tippen blendet mehr Wörter aus.</string>
-    <string name="practice_fading_hide">Mehr Wörter ausblenden</string>
-    <string name="practice_fading_recite">Sag ihn jetzt aus dem Gedächtnis auf und prüfe dann.</string>
-    <string name="practice_fading_show">Vers zeigen</string>
-    <string name="practice_check_yourself">Hast du ihn richtig gewusst?</string>
     <string name="practice_type_instructions">Tippe den ganzen Abschnitt aus dem Gedächtnis.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">So geht %1$s</string>
     <string name="practice_help_close">Verstanden</string>
     <string name="practice_read_instructions">Lies den Vers oder tippe auf Anhören.</string>
     <string name="practice_reference_instructions">Tippe unter den vier Antworten die richtige an.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Lies den Vers langsam, wenn möglich laut.</item>
-        <item>Tippe auf Anhören, um ihn vorgelesen zu hören.</item>
-        <item>Tippe auf „Gelesen“, wenn du fertig bist.</item>
-    </string-array>
-    <string name="practice_help_read_pass">Hier kann nichts schiefgehen: Lesen genügt.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Einige Wörter des Verses fehlen.</item>
         <item>Tippe unten die fehlenden Wörter der Reihe nach an.</item>
@@ -793,6 +771,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Lampe</string>
     <string name="practice_game_lamp_hint">Errate versteckte Wörter Buchstabe für Buchstabe, bevor das Öl ausgeht</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Lampe: alle Wörter</string>
+    <string name="practice_game_lamp_all_hint">Alle Wörter versteckt: errate sie Buchstabe für Buchstabe</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Weiter</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Überspringen</string>
     <string name="practice_lamp_instructions">Tippe Buchstaben, um das markierte Wort zu füllen. Ein falscher Buchstabe verbrennt einen Tropfen Öl.</string>
     <string-array name="practice_help_lamp_steps">
         <item>Die Hälfte der Wörter ist versteckt, oder alle, wenn der Vers weiter ist. Sie kommen nacheinander, der Reihe nach, und die Wörter davor sind dein Hinweis.</item>
@@ -816,16 +801,6 @@
     <string name="practice_lamp_too_many_shown">Mehr als ein Viertel der Wörter wurde gezeigt. Versuch es noch einmal mit weniger.</string>
     <string name="practice_lamp_lost">Die Lampe ist erloschen.</string>
     <string name="practice_lamp_legend">Rote Wörter wurden gezeigt oder nicht erreicht.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Von jedem Wort ist nur der erste Buchstabe zu sehen.</item>
-        <item>Sag den Vers im Kopf und prüfe ihn mit „Nächstes Wort“.</item>
-        <item>Sag dann ehrlich, ob du ihn gewusst hast.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Lies den Vers laut.</item>
-        <item>Tippe auf „Mehr Wörter ausblenden“ und lies erneut, bis keins übrig ist.</item>
-        <item>Sag ihn auswendig und zeig dann den Vers zum Prüfen.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Tippe den ganzen Vers, ohne hinzusehen.</item>
         <item>Tippe auf Prüfen, dann ist jedes Wort markiert.</item>
@@ -837,7 +812,6 @@
         <item>Tippe eine der vier Antworten an.</item>
     </string-array>
     <string name="practice_help_reference_pass">Deine erste Wahl muss die richtige sein.</string>
-    <string name="practice_help_self_check_pass">Bestanden, wenn du auf „Gewusst“ tippst. Sei ehrlich zu dir.</string>
     <string name="practice_type_label">Der Vers</string>
     <string name="practice_type_check">Prüfen</string>
     <string name="practice_type_score">%1$d %% richtig</string>

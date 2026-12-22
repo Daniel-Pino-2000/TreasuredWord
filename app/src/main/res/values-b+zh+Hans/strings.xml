@@ -691,15 +691,10 @@
     <string name="practice_game_mixed">混合</string>
     <string name="practice_game_mixed_hint">每节经文按它的等级安排合适的游戏</string>
     <string name="practice_game_read">读和听</string>
-    <string name="practice_game_read_hint">读完整节经文，或听它朗读出来</string>
     <string name="practice_game_gaps">填空</string>
     <string name="practice_game_gaps_hint">点出缺少的字词</string>
     <string name="practice_game_order">排顺序</string>
     <string name="practice_game_order_hint">按正确顺序点出各个短句</string>
-    <string name="practice_game_letters">首字提示</string>
-    <string name="practice_game_letters_hint">每个词只显示第一个字母，中文每句只显示第一个字</string>
-    <string name="practice_game_fading">渐隐字词</string>
-    <string name="practice_game_fading_hint">字词逐渐消失，直到一个不剩</string>
     <string name="practice_game_type">默写</string>
     <string name="practice_game_type_hint">打出整节经文：证明你已经会背</string>
     <string name="practice_game_reference">哪一处经文？</string>
@@ -720,33 +715,16 @@
     <string name="practice_moving_on">即将进入下一个游戏</string>
     <string name="practice_listen">朗读</string>
     <string name="practice_stop">停止</string>
-    <string name="practice_read_done">我读完了</string>
     <string name="practice_gaps_instructions">按顺序点出缺少的字词。</string>
     <string name="practice_gap_blank">空格</string>
     <string name="practice_not_that_one">不是这个，再试一次。</string>
     <string name="practice_order_instructions">按正确顺序点出各个短句。</string>
-    <string name="practice_letters_instructions">先在心里背一遍，再逐字核对。</string>
-    <string name="practice_letters_next_word">下一个字词</string>
-    <string name="practice_show_all">全部显示</string>
-    <string name="practice_got_it">背对了</string>
-    <string name="practice_not_yet">还没有</string>
-    <string name="practice_fading_instructions">大声读出这节经文。每点一次，就会隐藏更多字词。</string>
-    <string name="practice_fading_hide">隐藏更多字词</string>
-    <string name="practice_fading_recite">现在凭记忆背出来，然后核对。</string>
-    <string name="practice_fading_show">显示经文</string>
-    <string name="practice_check_yourself">你背对了吗？</string>
     <string name="practice_type_instructions">凭记忆打出整段经文。</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">%1$s怎么玩</string>
     <string name="practice_help_close">知道了</string>
     <string name="practice_read_instructions">读一读经文，或点“朗读”来听。</string>
     <string name="practice_reference_instructions">在四个选项中点出正确的一个。</string>
-    <string-array name="practice_help_read_steps">
-        <item>慢慢读这段经文，能的话就读出声。</item>
-        <item>点“朗读”听经文被读出来。</item>
-        <item>读完后点“我读完了”。</item>
-    </string-array>
-    <string name="practice_help_read_pass">这里不会出错：读一遍就行。</string>
     <string-array name="practice_help_gaps_steps">
         <item>经文中有些字词被空了出来。</item>
         <item>按经文顺序点下方缺少的字词。</item>
@@ -776,6 +754,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">明灯</string>
     <string name="practice_game_lamp_hint">在灯油耗尽前，一个字母一个字母地猜出隐藏的词</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">明灯：全部</string>
+    <string name="practice_game_lamp_all_hint">所有词都隐藏了：一个字母一个字母地猜出来</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">继续</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">跳过</string>
     <string name="practice_lamp_instructions">点按字母，填出高亮的词。猜错一个字母就烧掉一滴油。</string>
     <string-array name="practice_help_lamp_steps">
         <item>约一半的词被隐藏，经文更熟后会全部隐藏。它们按顺序一个个出现，前面的词就是你的提示。</item>
@@ -799,16 +784,6 @@
     <string name="practice_lamp_too_many_shown">显示的词超过了四分之一。少看几个，再试一次。</string>
     <string name="practice_lamp_lost">灯熄灭了。</string>
     <string name="practice_lamp_legend">红色的词是显示过或没来得及猜的。</string>
-    <string-array name="practice_help_letters_steps">
-        <item>每个字词只显示第一个字。</item>
-        <item>先在心里背一遍，再用“下一个字词”核对。</item>
-        <item>然后如实说出你是否背出来了。</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>把经文读出声来。</item>
-        <item>点“隐藏更多字词”再读一遍，直到全部隐藏。</item>
-        <item>凭记忆背出来，再显示经文核对。</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>不看经文，打出整段经文。</item>
         <item>点“检查”查看每个字词的标记。</item>
@@ -820,7 +795,6 @@
         <item>点四个选项之一。</item>
     </string-array>
     <string name="practice_help_reference_pass">第一次选的必须是正确的。</string>
-    <string name="practice_help_self_check_pass">点“背对了”即通过。请对自己诚实。</string>
     <string name="practice_type_label">经文</string>
     <string name="practice_type_check">检查</string>
     <string name="practice_type_score">正确 %1$d%%</string>

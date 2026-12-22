@@ -692,15 +692,10 @@
     <string name="practice_game_mixed">Campuran</string>
     <string name="practice_game_mixed_hint">Setiap ayat mendapat permainan yang sesuai dengan tingkatnya</string>
     <string name="practice_game_read">Baca dan dengarkan</string>
-    <string name="practice_game_read_hint">Baca seluruh ayat, atau dengarkan dibacakan</string>
     <string name="practice_game_gaps">Isi yang kosong</string>
     <string name="practice_game_gaps_hint">Ketuk kata-kata yang hilang</string>
     <string name="practice_game_order">Susun urutannya</string>
     <string name="practice_game_order_hint">Ketuk bagian-bagian kalimat sesuai urutan</string>
-    <string name="practice_game_letters">Huruf pertama</string>
-    <string name="practice_game_letters_hint">Hanya huruf pertama setiap kata yang terlihat</string>
-    <string name="practice_game_fading">Kata yang memudar</string>
-    <string name="practice_game_fading_hint">Kata-kata menghilang sampai tidak ada yang tersisa</string>
     <string name="practice_game_type">Ketik dari ingatan</string>
     <string name="practice_game_type_hint">Ketik seluruh ayat: bukti bahwa Anda hafal</string>
     <string name="practice_game_reference">Ayat yang mana?</string>
@@ -721,33 +716,16 @@
     <string name="practice_moving_on">Lanjut ke permainan berikutnya</string>
     <string name="practice_listen">Dengarkan</string>
     <string name="practice_stop">Berhenti</string>
-    <string name="practice_read_done">Sudah saya baca</string>
     <string name="practice_gaps_instructions">Ketuk kata-kata yang hilang sesuai urutan.</string>
     <string name="practice_gap_blank">kosong</string>
     <string name="practice_not_that_one">Bukan yang itu. Coba lagi.</string>
     <string name="practice_order_instructions">Ketuk bagian-bagian kalimat sesuai urutan.</string>
-    <string name="practice_letters_instructions">Ucapkan ayat dalam hati, lalu periksa kata demi kata.</string>
-    <string name="practice_letters_next_word">Kata berikutnya</string>
-    <string name="practice_show_all">Tampilkan semua</string>
-    <string name="practice_got_it">Bisa</string>
-    <string name="practice_not_yet">Belum</string>
-    <string name="practice_fading_instructions">Bacalah ayat dengan suara keras. Setiap ketukan menyembunyikan lebih banyak kata.</string>
-    <string name="practice_fading_hide">Sembunyikan lebih banyak kata</string>
-    <string name="practice_fading_recite">Sekarang ucapkan dari ingatan, lalu periksa.</string>
-    <string name="practice_fading_show">Tampilkan ayat</string>
-    <string name="practice_check_yourself">Apakah Anda benar?</string>
     <string name="practice_type_instructions">Ketik seluruh bagian dari ingatan.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">Cara bermain %1$s</string>
     <string name="practice_help_close">Mengerti</string>
     <string name="practice_read_instructions">Baca ayatnya, atau ketuk Dengarkan untuk mendengarnya.</string>
     <string name="practice_reference_instructions">Ketuk jawaban yang benar dari empat pilihan.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Baca ayatnya pelan-pelan, dengan suara keras jika bisa.</item>
-        <item>Ketuk Dengarkan untuk mendengarnya dibacakan.</item>
-        <item>Ketuk “Sudah saya baca” setelah selesai.</item>
-    </string-array>
-    <string name="practice_help_read_pass">Tidak ada yang bisa salah: cukup dibaca.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Beberapa kata dalam ayat dikosongkan.</item>
         <item>Ketuk kata-kata yang hilang di bawah, sesuai urutannya.</item>
@@ -777,6 +755,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Pelita</string>
     <string name="practice_game_lamp_hint">Tebak kata tersembunyi huruf demi huruf sebelum minyaknya habis</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Pelita: semua kata</string>
+    <string name="practice_game_lamp_all_hint">Semua kata tersembunyi: tebak huruf demi huruf</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Lanjutkan</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Lewati</string>
     <string name="practice_lamp_instructions">Ketuk huruf untuk mengisi kata yang disorot. Huruf yang salah membakar setetes minyak.</string>
     <string-array name="practice_help_lamp_steps">
         <item>Separuh kata disembunyikan, atau semuanya setelah ayatnya lebih jauh. Kata-kata itu datang satu per satu, berurutan, dan kata-kata sebelumnya adalah petunjukmu.</item>
@@ -800,16 +785,6 @@
     <string name="practice_lamp_too_many_shown">Lebih dari seperempat kata ditampilkan. Coba lagi dengan lebih sedikit.</string>
     <string name="practice_lamp_lost">Pelita padam.</string>
     <string name="practice_lamp_legend">Kata berwarna merah ditampilkan atau tidak tercapai.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Hanya huruf pertama tiap kata yang terlihat.</item>
-        <item>Ucapkan ayat dalam hati, lalu periksa dengan “Kata berikutnya”.</item>
-        <item>Lalu katakan dengan jujur apakah Anda hafal.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Baca ayatnya dengan suara keras.</item>
-        <item>Ketuk “Sembunyikan lebih banyak kata” dan baca lagi, sampai tak ada yang tersisa.</item>
-        <item>Ucapkan dari ingatan, lalu tampilkan ayatnya untuk memeriksa.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Ketik seluruh ayat tanpa melihat.</item>
         <item>Ketuk Periksa untuk melihat tiap kata ditandai.</item>
@@ -821,7 +796,6 @@
         <item>Ketuk salah satu dari empat pilihan.</item>
     </string-array>
     <string name="practice_help_reference_pass">Pilihan pertama Anda harus yang benar.</string>
-    <string name="practice_help_self_check_pass">Lulus saat Anda mengetuk “Bisa”. Jujurlah pada diri sendiri.</string>
     <string name="practice_type_label">Ayatnya</string>
     <string name="practice_type_check">Periksa</string>
     <string name="practice_type_score">%1$d%% benar</string>

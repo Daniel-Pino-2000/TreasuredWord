@@ -710,15 +710,10 @@
     <string name="practice_game_mixed">Halo-halo</string>
     <string name="practice_game_mixed_hint">Bawat talata ay may larong angkop sa antas nito</string>
     <string name="practice_game_read">Basahin at pakinggan</string>
-    <string name="practice_game_read_hint">Basahin ang buong talata, o pakinggan itong binabasa</string>
     <string name="practice_game_gaps">Punan ang patlang</string>
     <string name="practice_game_gaps_hint">I-tap ang mga nawawalang salita</string>
     <string name="practice_game_order">Ayusin ang pagkakasunod</string>
     <string name="practice_game_order_hint">I-tap ang mga parirala sa tamang pagkakasunod</string>
-    <string name="practice_game_letters">Unang titik</string>
-    <string name="practice_game_letters_hint">Unang titik lang ng bawat salita ang makikita</string>
-    <string name="practice_game_fading">Naglalahong salita</string>
-    <string name="practice_game_fading_hint">Naglalaho ang mga salita hanggang wala nang matira</string>
     <string name="practice_game_type">I-type mula sa alaala</string>
     <string name="practice_game_type_hint">I-type ang buong talata: ang patunay na alam mo ito</string>
     <string name="practice_game_reference">Aling talata?</string>
@@ -739,33 +734,16 @@
     <string name="practice_moving_on">Lilipat sa susunod na laro</string>
     <string name="practice_listen">Pakinggan</string>
     <string name="practice_stop">Itigil</string>
-    <string name="practice_read_done">Nabasa ko na</string>
     <string name="practice_gaps_instructions">I-tap ang mga nawawalang salita nang sunod-sunod.</string>
     <string name="practice_gap_blank">patlang</string>
     <string name="practice_not_that_one">Hindi iyan. Subukan muli.</string>
     <string name="practice_order_instructions">I-tap ang mga parirala sa tamang pagkakasunod.</string>
-    <string name="practice_letters_instructions">Bigkasin ang talata sa isip, saka suriin ito bawat salita.</string>
-    <string name="practice_letters_next_word">Susunod na salita</string>
-    <string name="practice_show_all">Ipakita lahat</string>
-    <string name="practice_got_it">Tama ako</string>
-    <string name="practice_not_yet">Hindi pa</string>
-    <string name="practice_fading_instructions">Basahin nang malakas ang talata. Bawat tap ay nagtatago ng mas maraming salita.</string>
-    <string name="practice_fading_hide">Magtago ng mas maraming salita</string>
-    <string name="practice_fading_recite">Bigkasin ito ngayon mula sa alaala, saka suriin.</string>
-    <string name="practice_fading_show">Ipakita ang talata</string>
-    <string name="practice_check_yourself">Tama ba ang nasabi mo?</string>
     <string name="practice_type_instructions">I-type ang buong sipi mula sa alaala.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">Paano laruin ang %1$s</string>
     <string name="practice_help_close">Sige</string>
     <string name="practice_read_instructions">Basahin ang talata, o i-tap ang Pakinggan para marinig ito.</string>
     <string name="practice_reference_instructions">I-tap ang tamang sagot sa apat na pagpipilian.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Basahin nang dahan-dahan ang talata, nang malakas kung kaya.</item>
-        <item>I-tap ang Pakinggan para marinig itong binabasa.</item>
-        <item>I-tap ang “Nabasa ko na” kapag tapos ka na.</item>
-    </string-array>
-    <string name="practice_help_read_pass">Walang mali rito: sapat na ang pagbasa.</string>
     <string-array name="practice_help_gaps_steps">
         <item>May ilang salita sa talata na nakatago.</item>
         <item>I-tap ang mga nawawalang salita sa ibaba, ayon sa pagkakasunod.</item>
@@ -795,6 +773,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Ilawan</string>
     <string name="practice_game_lamp_hint">Hulaan ang mga nakatagong salita titik por titik bago maubos ang langis</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Ilawan: lahat</string>
+    <string name="practice_game_lamp_all_hint">Nakatago ang lahat ng salita: hulaan titik por titik</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Magpatuloy</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Laktawan</string>
     <string name="practice_lamp_instructions">I-tap ang mga titik para punan ang naka-highlight na salita. Ang maling titik ay sumusunog ng isang patak ng langis.</string>
     <string-array name="practice_help_lamp_steps">
         <item>Kalahati ng mga salita ang nakatago, o lahat kapag mas malayo na ang talata. Isa-isa silang dumarating, ayon sa pagkakasunod, at ang mga salita bago nito ang iyong palatandaan.</item>
@@ -818,16 +803,6 @@
     <string name="practice_lamp_too_many_shown">Higit sa ikaapat ng mga salita ang ipinakita. Subukan ulit nang mas kaunti.</string>
     <string name="practice_lamp_lost">Namatay ang ilawan.</string>
     <string name="practice_lamp_legend">Ang mga salitang pula ay ipinakita o hindi naabot.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Unang titik lang ng bawat salita ang makikita.</item>
-        <item>Bigkasin ang talata sa isip, saka suriin gamit ang “Susunod na salita”.</item>
-        <item>Saka sabihin nang tapat kung alam mo ito.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Basahin nang malakas ang talata.</item>
-        <item>I-tap ang “Magtago ng mas maraming salita” at basahin muli, hanggang wala nang matira.</item>
-        <item>Bigkasin ito mula sa alaala, saka ipakita ang talata para suriin.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>I-type ang buong talata nang hindi tumitingin.</item>
         <item>I-tap ang Suriin para makita ang marka ng bawat salita.</item>
@@ -839,7 +814,6 @@
         <item>I-tap ang isa sa apat na pagpipilian.</item>
     </string-array>
     <string name="practice_help_reference_pass">Dapat tama ang una mong pinili.</string>
-    <string name="practice_help_self_check_pass">Pasado kapag i-tap mo ang “Tama ako”. Maging tapat sa sarili.</string>
     <string name="practice_type_label">Ang talata</string>
     <string name="practice_type_check">Suriin</string>
     <string name="practice_type_score">%1$d%% tama</string>
