@@ -4,6 +4,7 @@ import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.utils.formatIsoTimestamp
 import com.application.bibleapp.utils.parseIsoTimestamp
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import kotlin.random.Random
 
@@ -329,21 +330,98 @@ fun buildPracticePages(
 }
 
 /**
- * The daily streak (#363): days in a row counted. Since the daily verse (#502), a day counts when
- * today's passage passes a game, the day's one goal, rather than when any game is played. [lastDay] and [today]/
- * [yesterday] are day keys ([com.application.bibleapp.data.repository.dailyVerseDateKey]).
+ * The daily streak (#363), kept as the days practiced rather than a count, so two devices can
+ * merge (#462): a tablet used Monday to Wednesday and a phone on Thursday make a streak of 4,
+ * which no pair of (last day, count) could say. Since the daily verse (#502), a day counts when
+ * today's passage passes a game. Days are ISO dates ([practiceDayKey]) in the phone's own
+ * calendar. [synced] are the days the account had at the last sync; [pending] were practiced on
+ * this device and haven't reached the server yet (all of them, signed out). The streak uses both.
  */
-data class PracticeStreak(val lastDay: String?, val days: Int) {
-    /** The streak as of [today]: still running if the last practice was today or yesterday. */
-    fun current(today: String, yesterday: String): Int = if (lastDay == today || lastDay == yesterday) days else 0
+data class PracticeDays(val synced: Set<String> = emptySet(), val pending: Set<String> = emptySet()) {
+    val all: Set<String> get() = synced + pending
 
-    /** After practicing on [today]. */
-    fun practiced(today: String, yesterday: String): PracticeStreak = when (lastDay) {
-        today -> this
-        yesterday -> PracticeStreak(today, days + 1)
-        else -> PracticeStreak(today, 1)
+    /** The streak as of [today]: the days in a row ending today, or yesterday if today isn't done yet. */
+    fun streak(today: String): Int {
+        val days = all
+        var day = if (today in days) today else previousPracticeDay(today)
+        var count = 0
+        while (day in days && count <= PRACTICE_DAYS_KEPT) {
+            count++
+            day = previousPracticeDay(day)
+        }
+        return count
+    }
+
+    /** After practicing on [today]: added to [pending], and days older than the kept window dropped. */
+    fun practiced(today: String): PracticeDays {
+        if (today in all) return this
+        return copy(pending = pending + today).trimmed(today)
+    }
+
+    /**
+     * After a push of [sent] that the server answered with every day the account keeps
+     * ([serverDays]): those are now [synced], and [sent] is no longer [pending]. A day practiced
+     * here while the push was out stays pending for the next one.
+     */
+    fun pushed(sent: Set<String>, serverDays: Set<String>): PracticeDays = PracticeDays(serverDays, pending - sent)
+
+    /** Signed out, or another account signed in: the account's days leave, this device's unsent ones stay. */
+    fun withoutAccountDays(): PracticeDays = PracticeDays(pending = pending)
+
+    private fun trimmed(today: String): PracticeDays {
+        val oldest = practiceDayMinus(today, PRACTICE_DAYS_KEPT)
+        // ISO dates sort as text.
+        return PracticeDays(synced.filterTo(mutableSetOf()) { it >= oldest }, pending.filterTo(mutableSetOf()) { it >= oldest })
+    }
+
+    companion object {
+        /**
+         * The streak as it was stored before #462: [lastDay] (a [com.application.bibleapp.data.repository.dailyVerseDateKey],
+         * "2026-356") and [days] in a row up to it. Turned into those days, so the update keeps
+         * everyone's streak. A broken old streak still becomes its days: they just don't count now.
+         */
+        fun fromLegacyStreak(lastDay: String?, days: Int): PracticeDays {
+            val parts = lastDay?.split('-') ?: return PracticeDays()
+            val year = parts.getOrNull(0)?.toIntOrNull() ?: return PracticeDays()
+            val dayOfYear = parts.getOrNull(1)?.toIntOrNull() ?: return PracticeDays()
+            if (days <= 0) return PracticeDays()
+            val last = utcCalendar().apply {
+                clear()
+                set(Calendar.YEAR, year)
+                set(Calendar.DAY_OF_YEAR, dayOfYear)
+            }
+            val newest = isoDay(last)
+            val count = days.coerceAtMost(PRACTICE_DAYS_KEPT)
+            return PracticeDays(pending = (0 until count).mapTo(mutableSetOf()) { practiceDayMinus(newest, it) })
+        }
     }
 }
+
+/** How many days back the streak's days are kept, here and on the server (#462). */
+const val PRACTICE_DAYS_KEPT = 400
+
+/** [now]'s day as the streak keeps it (#462): the phone's local date, ISO ("2026-12-22"). */
+fun practiceDayKey(now: Calendar = Calendar.getInstance()): String =
+    String.format(Locale.US, "%04d-%02d-%02d", now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH))
+
+/** The ISO day before [day]. */
+internal fun previousPracticeDay(day: String): String = practiceDayMinus(day, 1)
+
+/** The ISO day [days] before [day]; [day] itself if it isn't an ISO date. Worked out in UTC, so no daylight-saving hour gets in the way. */
+internal fun practiceDayMinus(day: String, days: Int): String {
+    val parts = day.split('-').mapNotNull { it.toIntOrNull() }
+    if (parts.size != 3) return day
+    val calendar = utcCalendar().apply {
+        clear()
+        set(parts[0], parts[1] - 1, parts[2])
+        add(Calendar.DAY_OF_MONTH, -days)
+    }
+    return isoDay(calendar)
+}
+
+private fun utcCalendar(): Calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US)
+
+private fun isoDay(calendar: Calendar): String = practiceDayKey(calendar)
 
 /**
  * The passages that began their first day ([startsFirstDay]) on [day], a day key (#481). A

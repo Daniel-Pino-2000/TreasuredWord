@@ -28,6 +28,7 @@ import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.PracticeGame
+import com.application.bibleapp.data.model.practiceDayKey
 import com.application.bibleapp.data.model.PracticeOutcome
 import com.application.bibleapp.data.model.applyPracticeResult
 import com.application.bibleapp.data.model.withProgress
@@ -55,7 +56,6 @@ import com.application.bibleapp.data.repository.NotificationTime
 import com.application.bibleapp.data.repository.ReadingPosition
 import com.application.bibleapp.data.repository.ReadingProgressRepository
 import com.application.bibleapp.data.repository.dailyVerseDateKey
-import com.application.bibleapp.data.repository.previousDailyVerseDateKey
 import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
 import com.application.bibleapp.widget.WidgetColors
@@ -863,6 +863,8 @@ class BibleViewModel(
         reloadHighlightsInChapter()
         reloadNotesInChapter()
         loadLibrary()
+        // Another device's streak days came in, or the account's left with it (#462).
+        _practiceDays.value = repository.loadPracticeDays()
     }
 
     /** Sign-out (#81) or deleting the account (#141) removed its highlights and notes from the
@@ -1573,12 +1575,13 @@ class BibleViewModel(
      *  a practice page's "Read in the Bible" (#363). */
     fun openMemoryVerseFromLibrary(verse: MemoryVerse) = openMemoryPassage(verse.bookId, verse.chapter, verse.verseStart, verse.verseEnd)
 
-    private val _practiceStreak = MutableStateFlow(repository.loadPracticeStreak())
+    private val _practiceDays = MutableStateFlow(repository.loadPracticeDays())
 
-    /** The daily practice streak (#363): days in a row, up to today, with today's verse passed (#502). */
-    val practiceStreakDays: StateFlow<Int> = _practiceStreak
-        .map { it.current(dailyVerseDateKey(), previousDailyVerseDateKey()) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, _practiceStreak.value.current(dailyVerseDateKey(), previousDailyVerseDateKey()))
+    /** The daily practice streak (#363): days in a row, up to today, with today's verse passed
+     *  (#502), on any of the account's devices (#462). */
+    val practiceStreakDays: StateFlow<Int> = _practiceDays
+        .map { it.streak(practiceDayKey()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, _practiceDays.value.streak(practiceDayKey()))
 
     private val _gamePlays = MutableStateFlow(repository.loadGamePlays())
 
@@ -1619,8 +1622,7 @@ class BibleViewModel(
             val done = daily.copy(done = true)
             _dailyMemoryPick.value = done
             repository.saveDailyMemoryPick(done)
-            _practiceStreak.update { it.practiced(today, previousDailyVerseDateKey()) }
-            repository.savePracticeStreak(_practiceStreak.value)
+            _practiceDays.value = repository.recordPracticeDay(practiceDayKey())
         }
         val plays = (_gamePlays.value[game] ?: 0) + 1
         _gamePlays.update { it + (game to plays) }

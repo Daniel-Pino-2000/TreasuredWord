@@ -4,6 +4,7 @@ import android.util.Log
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.Note
+import com.application.bibleapp.data.model.PracticeDays
 import com.application.bibleapp.data.remote.BackendHttpException
 import com.application.bibleapp.data.remote.HighlightListResponseDto
 import com.application.bibleapp.data.remote.HighlightResponseDto
@@ -13,6 +14,7 @@ import com.application.bibleapp.data.remote.MemoryVerseListResponseDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
 import com.application.bibleapp.data.remote.NoteListResponseDto
 import com.application.bibleapp.data.remote.NoteResponseDto
+import com.application.bibleapp.data.remote.PracticeDaysResponseDto
 import com.application.bibleapp.data.remote.ReadingProgressResponseDto
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.data.remote.isRejectedByServer
@@ -43,6 +45,8 @@ interface MemoryVerseSyncApi {
     suspend fun createMemoryVerse(request: CreateMemoryVerseRequestDto): Result<MemoryVerseResponseDto>
     suspend fun updateMemoryProgress(id: String, progress: MemoryProgressDto): Result<MemoryVerseResponseDto>
     suspend fun deleteMemoryVerse(id: String): Result<Unit>
+    /** Adds [days] to the account's streak days (#462) and answers with every day it keeps. */
+    suspend fun pushPracticeDays(days: List<String>): Result<PracticeDaysResponseDto>
 }
 
 /** Implemented by ReadingProgressRepository. */
@@ -106,6 +110,12 @@ interface SyncLocalStore {
     suspend fun deleteMemoryVerseByRemoteId(remoteId: String): Boolean
     suspend fun upsertMemoryVerseFromServer(dto: MemoryVerseResponseDto): Boolean
 
+    /** The Memorize streak's days (#462). */
+    fun loadPracticeDays(): PracticeDays
+    /** The server took [sent] and keeps [serverDays]: see [PracticeDays.pushed]. True if the days
+     *  this device counts changed (another device's days came in). */
+    fun markPracticeDaysPushed(sent: Set<String>, serverDays: Set<String>): Boolean
+
     fun loadHighlightsSyncWatermark(): String?
     fun saveHighlightsSyncWatermark(iso: String)
     fun loadNotesSyncWatermark(): String?
@@ -152,7 +162,7 @@ internal fun serverPositionWins(serverUpdatedAt: String, localChangedAt: String?
  * the stored reading position with the backend. [SyncWorker] runs it; kept apart from the worker
  * so it can be tested without Android (see SyncEngineTest).
  *
- * Per resource (highlights, then notes, then the Memorize list, #362):
+ * Per resource (highlights, then notes, then the Memorize list, #362, and its streak days, #462):
  * 1. **Push** every PENDING row — a create, a recolor/edit, or a DELETE for a soft-deleted row
  *    (a row deleted before it was ever pushed is just purged). A row is only marked SYNCED if it
  *    didn't change while its request was out; otherwise it stays PENDING with its new remote id
@@ -195,7 +205,8 @@ class SyncEngine(
         // doesn't have the Memorize list yet.
         pushMemoryVerses()
         val memoryChanged = pullMemoryVerses()
-        return Outcome(highlightsChanged || notesChanged || memoryChanged, restored)
+        val streakChanged = syncPracticeDays()
+        return Outcome(highlightsChanged || notesChanged || memoryChanged || streakChanged, restored)
     }
 
     /**
@@ -213,7 +224,8 @@ class SyncEngine(
             local.loadReadingProgress().hasUnpushedMove ||
             local.getPendingHighlights().isNotEmpty() ||
             local.getPendingNotes().isNotEmpty() ||
-            local.getPendingMemoryVerses().isNotEmpty()
+            local.getPendingMemoryVerses().isNotEmpty() ||
+            local.loadPracticeDays().pending.isNotEmpty()
 
     /** Just the pushes — sign-out uses this to upload what it can before removing it (#81).
      *  Throws [SyncFailedException] if the server can't be reached. */
@@ -221,6 +233,7 @@ class SyncEngine(
         pushHighlights()
         pushNotes()
         pushMemoryVerses()
+        syncPracticeDays()
     }
 
     private suspend fun pushHighlights() {
@@ -335,6 +348,23 @@ class SyncEngine(
             changed = changed || rowChanged
         }
         local.saveMemoryVersesSyncWatermark(nextSyncWatermark(page.serverTime, requestedAt))
+        return changed
+    }
+
+    /**
+     * The Memorize streak's days (#462): one request sends the days practiced here since the last
+     * sync and brings back every day the account keeps, from all its devices. Days merge by union,
+     * so there's nothing to resolve; the streak is worked out from them ([PracticeDays.streak]).
+     * Sent on every pass, even with nothing new, so another device's days arrive. A server that
+     * refuses it (one from before #462 answers 404) is logged and the days wait here.
+     */
+    private suspend fun syncPracticeDays(): Boolean {
+        val sent = local.loadPracticeDays().pending
+        var changed = false
+        memoryVerses.pushPracticeDays(sent.sorted()).handleItem(
+            "practice days", localId = 0,
+            onSuccess = { dto -> changed = local.markPracticeDaysPushed(sent, dto.days.toSet()) }
+        )
         return changed
     }
 

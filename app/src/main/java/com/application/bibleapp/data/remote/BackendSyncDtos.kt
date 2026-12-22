@@ -148,3 +148,11 @@ data class MemoryVerseResponseDto(
 /** See [HighlightListResponseDto.serverTime] (#84). */
 @Serializable
 data class MemoryVerseListResponseDto(val memoryVerses: List<MemoryVerseResponseDto>, val serverTime: String? = null)
+
+/** The Memorize streak's days sent to the account (#462), ISO dates in the phone's calendar. */
+@Serializable
+data class PracticeDaysRequestDto(val days: List<String>)
+
+/** Every day the account keeps (the last ~400), oldest first. */
+@Serializable
+data class PracticeDaysResponseDto(val days: List<String> = emptyList())

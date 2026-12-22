@@ -4,6 +4,7 @@ import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.Note
+import com.application.bibleapp.data.model.PracticeDays
 import com.application.bibleapp.data.model.SyncStatus
 import com.application.bibleapp.data.remote.BackendHttpException
 import com.application.bibleapp.data.remote.HighlightListResponseDto
@@ -14,6 +15,7 @@ import com.application.bibleapp.data.remote.MemoryVerseListResponseDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
 import com.application.bibleapp.data.remote.NoteListResponseDto
 import com.application.bibleapp.data.remote.NoteResponseDto
+import com.application.bibleapp.data.remote.PracticeDaysResponseDto
 import com.application.bibleapp.data.remote.ReadingProgressResponseDto
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.data.repository.ReadingPosition
@@ -461,6 +463,57 @@ class SyncEngineTest {
 
     // ---- helpers ----
 
+    // ---- #462: the Memorize streak's days ----
+
+    @Test
+    fun `a tablet used Monday to Wednesday and a phone on Thursday both show a streak of 4`() = runTest {
+        val account = FakeMemoryVerseApi() // one server, shared by both devices
+        val tablet = FakeLocalStore().apply { practiceDays = PracticeDays(pending = setOf("2026-12-14", "2026-12-15", "2026-12-16")) }
+        val phone = FakeLocalStore().apply { practiceDays = PracticeDays(pending = setOf("2026-12-17")) }
+        assertEquals(3, tablet.practiceDays.streak("2026-12-17"))
+        assertEquals(1, phone.practiceDays.streak("2026-12-17"))
+
+        engine(tablet, memory = account).runPass()
+        val phoneOutcome = engine(phone, memory = account).runPass()
+        engine(tablet, memory = account).runPass()
+
+        assertEquals(4, phone.practiceDays.streak("2026-12-17"))
+        assertEquals(4, tablet.practiceDays.streak("2026-12-17"))
+        assertTrue("the phone's screens reload the streak", phoneOutcome.contentChanged)
+        assertEquals(emptySet<String>(), phone.practiceDays.pending)
+        assertEquals(listOf(listOf("2026-12-14", "2026-12-15", "2026-12-16"), listOf("2026-12-17"), emptyList()), account.practicePushes)
+    }
+
+    @Test
+    fun `streak days that can't reach the server stay unsent and fail the pass`() = runTest {
+        val local = idleLocal().apply { practiceDays = PracticeDays(pending = setOf("2026-12-22")) }
+        val memory = FakeMemoryVerseApi().apply { practiceResult = { Result.failure(IOException("timeout")) } }
+
+        assertFailsPass { engine(local, memory = memory).runPass() }
+        assertEquals(setOf("2026-12-22"), local.practiceDays.pending)
+    }
+
+    @Test
+    fun `a server from before the streak sync doesn't fail the pass`() = runTest {
+        val local = idleLocal().apply { practiceDays = PracticeDays(pending = setOf("2026-12-22")) }
+        val memory = FakeMemoryVerseApi().apply { practiceResult = { Result.failure(BackendHttpException(404, "Memory verse")) } }
+
+        engine(local, memory = memory).runPass()
+        assertEquals(setOf("2026-12-22"), local.practiceDays.pending)
+    }
+
+    @Test
+    fun `unsent streak days give a background pass work, and sign-out sends them`() = runTest {
+        val local = idleLocal().apply { practiceDays = PracticeDays(synced = setOf("2026-12-21")) }
+        assertFalse(engine(local).hasWorkForBackgroundPass())
+        local.practiceDays = local.practiceDays.practiced("2026-12-22")
+        assertTrue(engine(local).hasWorkForBackgroundPass())
+
+        val account = FakeMemoryVerseApi().apply { serverPracticeDays += "2026-12-21" }
+        engine(local, memory = account).pushPending()
+        assertEquals(PracticeDays(synced = setOf("2026-12-21", "2026-12-22")), local.practiceDays)
+    }
+
     private fun engine(
         local: FakeLocalStore,
         highlights: FakeHighlightApi = FakeHighlightApi(),
@@ -508,6 +561,18 @@ private class FakeMemoryVerseApi : MemoryVerseSyncApi {
     }
     override suspend fun updateMemoryProgress(id: String, progress: MemoryProgressDto) = updateResult(id, progress)
     override suspend fun deleteMemoryVerse(id: String): Result<Unit> = Result.success(Unit)
+
+    /** The account's streak days on the server: a push adds to them and answers with all (#462). */
+    val serverPracticeDays = sortedSetOf<String>()
+    val practicePushes = mutableListOf<List<String>>()
+    var practiceResult: (List<String>) -> Result<PracticeDaysResponseDto> = { days ->
+        serverPracticeDays += days
+        Result.success(PracticeDaysResponseDto(serverPracticeDays.toList()))
+    }
+    override suspend fun pushPracticeDays(days: List<String>): Result<PracticeDaysResponseDto> {
+        practicePushes += days
+        return practiceResult(days)
+    }
 }
 
 private class FakeHighlightApi : HighlightSyncApi {
@@ -569,6 +634,14 @@ private class FakeLocalStore : SyncLocalStore {
     val memoryVerses = mutableListOf<MemoryVerse>()
     var memoryWatermark: String? = null
     var reading = LocalReadingProgress(ReadingPosition(1, 1, 1), "kjv", changedAt = null, pushedAt = null, hasLocalPosition = false)
+    var practiceDays = PracticeDays()
+
+    override fun loadPracticeDays() = practiceDays
+    override fun markPracticeDaysPushed(sent: Set<String>, serverDays: Set<String>): Boolean {
+        val before = practiceDays
+        practiceDays = before.pushed(sent, serverDays)
+        return practiceDays.all != before.all
+    }
 
     private var nextId = 1L
     private var tick = 0

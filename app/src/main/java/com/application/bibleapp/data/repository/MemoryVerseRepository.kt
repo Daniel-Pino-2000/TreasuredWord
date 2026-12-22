@@ -6,6 +6,8 @@ import com.application.bibleapp.data.remote.HttpClientProvider
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseListResponseDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
+import com.application.bibleapp.data.remote.PracticeDaysRequestDto
+import com.application.bibleapp.data.remote.PracticeDaysResponseDto
 import com.application.bibleapp.data.remote.UpdateMemoryVerseRequestDto
 import com.application.bibleapp.worker.MemoryVerseSyncApi
 import io.ktor.client.call.body
@@ -58,6 +60,15 @@ class MemoryVerseRepository : MemoryVerseSyncApi {
     override suspend fun deleteMemoryVerse(id: String): Result<Unit> = runCatching {
         val response = client.delete("$baseUrl/memory-verses/$id")
         requireSuccess(response)
+    }
+
+    override suspend fun pushPracticeDays(days: List<String>): Result<PracticeDaysResponseDto> = runCatching {
+        val response = client.post("$baseUrl/practice-days") {
+            contentType(ContentType.Application.Json)
+            setBody(PracticeDaysRequestDto(days))
+        }
+        requireSuccess(response)
+        response.body()
     }
 
     private fun requireSuccess(response: HttpResponse) {
