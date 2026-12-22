@@ -37,7 +37,11 @@ import com.application.bibleapp.verseimage.WallpaperTarget
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -265,21 +269,42 @@ internal fun ReminderTimeDialog(hour: Int, minute: Int, onConfirm: (Int, Int) ->
         initialMinute = minute,
         is24Hour = DateFormat.is24HourFormat(context)
     )
+    val confirm = {
+        onConfirm(pickerState.hour, pickerState.minute)
+        onDismiss()
+    }
+    if (isCompactHeight()) {
+        // Landscape: TimeInput opens the keyboard at once and only ~110 dp stays above it, so
+        // buttons under the field were hidden (#526). Put OK and Cancel beside the field, in a
+        // scrolling row, so they stay in the part of the dialog the keyboard leaves visible.
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row(
+                    modifier = Modifier
+                        .padding(Spacing.md)
+                        .verticalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    TimeInput(state = pickerState)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                        TextButton(onClick = confirm) { Text(stringResource(R.string.action_ok)) }
+                    }
+                }
+            }
+        }
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                onConfirm(pickerState.hour, pickerState.minute)
-                onDismiss()
-            }) { Text(stringResource(R.string.action_ok)) }
-        },
+        confirmButton = { TextButton(onClick = confirm) { Text(stringResource(R.string.action_ok)) } },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
         text = {
-            // A landscape phone leaves the dialog ~200 dp: the 256 dp clock dial overflowed it
-            // and drew over the time (#232). Typing the time fits; portrait keeps the dial.
-            if (isCompactHeight()) TimeInput(state = pickerState) else TimePicker(state = pickerState)
+            // The clock dial is 256 dp tall, too much for a landscape phone (#232, handled above).
+            TimePicker(state = pickerState)
         }
     )
 }
