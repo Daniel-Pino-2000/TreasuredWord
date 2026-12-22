@@ -25,6 +25,7 @@ import com.application.bibleapp.data.model.MAX_MEMORY_PASSAGE_VERSES
 import com.application.bibleapp.data.model.MemorySelection
 import com.application.bibleapp.data.model.DailyMemoryPick
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
+import com.application.bibleapp.data.model.dailyFeedOrder
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.PracticeGame
@@ -1631,6 +1632,17 @@ class BibleViewModel(
         _libraryMemoryVerses.update { list -> list.map { if (it.localId == localId) it.withProgress(progress) else it } }
         viewModelScope.launch { repository.updateMemoryProgress(localId, progress) }
         return outcome
+    }
+
+    /** The memorize widget's Practice (#463), on a fresh start: the daily feed (#502), today's
+     *  verse first, as the Memorize tab's Play opens it, once the Library has loaded. Null with
+     *  an empty list. */
+    suspend fun dailyPracticeIdsWhenStarted(): List<Long>? {
+        _startupLibraryLoaded.first { it }
+        val pick = _dailyMemoryPick.value ?: return null
+        return dailyFeedOrder(_libraryMemoryVerses.value, pick.localId, System.currentTimeMillis())
+            .map { it.localId }
+            .ifEmpty { null }
     }
 
     /** A tap on the "Verse to memorize" widget (#364), on a fresh start: the reader on the

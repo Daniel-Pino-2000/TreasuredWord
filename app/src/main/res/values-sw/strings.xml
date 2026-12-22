@@ -556,6 +556,10 @@
     <string name="widget_memorize_unavailable">Fungua TreasuredWord ili kuona mstari huu</string>
     <string name="widget_memorize_hide_words">Ficha maneno</string>
     <string name="widget_memorize_show_words">Onyesha maneno</string>
+    <!-- The memorize widget's button that opens the daily practice, today's verse first (#463). -->
+    <string name="widget_memorize_practice">Fanya mazoezi</string>
+    <!-- The memorize widget's status chip when today's verse isn't due (#463), kept short to fit beside the streak. %1$s is the review date without the year, e.g. "Dec 24". -->
+    <string name="widget_memorize_next_review">Rudia: %1$s</string>
 
     <!-- Translation credit at the end of every chapter (#98) -->
     <!-- Link to the Bible translation's license page -->

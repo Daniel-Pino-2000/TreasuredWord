@@ -140,6 +140,7 @@ import com.application.bibleapp.utils.LocalInAppReview
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.isSpanishUi
 import com.application.bibleapp.widget.DailyVerseWidgetUpdates
+import com.application.bibleapp.widget.EXTRA_PRACTICE_DAILY_VERSE
 import com.application.bibleapp.widget.memoryPassageExtra
 import com.application.bibleapp.worker.SyncScheduler
 
@@ -204,6 +205,8 @@ class MainActivity : AppCompatActivity() {
         // A tap on the "Verse to memorize" widget (#364): its passage in the reader. Only on a
         // fresh start, like "Share image", so a rotation doesn't open it again.
         val widgetPassage = if (savedInstanceState == null) intent?.memoryPassageExtra() else null
+        // Its Practice button (#463): the daily practice feed, the same way.
+        val widgetPractice = savedInstanceState == null && intent?.getBooleanExtra(EXTRA_PRACTICE_DAILY_VERSE, false) == true
         // An app left open overnight shows the new day's verse when it comes back (#183).
         lifecycle.addObserver(LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
@@ -384,6 +387,14 @@ class MainActivity : AppCompatActivity() {
                     LaunchedEffect(Unit) {
                         bibleViewModel.openMemoryPassageWhenStarted(widgetPassage)
                         navController.navigate(Screen.Bible.route) { launchSingleTop = true }
+                    }
+                }
+                if (widgetPractice) {
+                    LaunchedEffect(Unit) {
+                        // Over the Memorize tab, so Back lands where the Play button is.
+                        navController.navigate(Screen.Library.createRoute(Screen.Library.TAB_MEMORIZE)) { launchSingleTop = true }
+                        val ids = bibleViewModel.dailyPracticeIdsWhenStarted() ?: return@LaunchedEffect
+                        navController.navigate(Screen.MemorizePractice.createRoute(Screen.MemorizePractice.DAILY, ids))
                     }
                 }
                 // Resolved when shown, not when emitted, so a message follows the current language.

@@ -444,8 +444,10 @@ class BibleRepository(
         withContext(Dispatchers.IO) { BibleDatabaseManager.insertMemoryVerse(context, versionId, passage) }
             .also { MemorizeWidgetUpdates.refreshNow(context) }
 
+    // The widget's status chip follows the schedule (#463): "Due today" turns to the next review.
     suspend fun updateMemoryProgress(localId: Long, progress: MemoryProgressDto) =
         withContext(Dispatchers.IO) { BibleDatabaseManager.updateMemoryProgress(context, localId, progress) }
+            .also { MemorizeWidgetUpdates.refreshNow(context) }
 
     suspend fun deleteMemoryVerse(localId: Long) {
         withContext(Dispatchers.IO) { BibleDatabaseManager.softDeleteMemoryVerse(context, localId) }
@@ -884,6 +886,8 @@ class BibleRepository(
     fun recordPracticeDay(today: String): PracticeDays = synchronized(practiceDaysLock) {
         val days = loadPracticeDays().practiced(today)
         savePracticeDays(days)
+        // Today's verse is done and the streak grew: the widget says so at once (#463).
+        MemorizeWidgetUpdates.refreshNow(context)
         days
     }
 
@@ -891,7 +895,8 @@ class BibleRepository(
         val before = loadPracticeDays()
         val after = before.pushed(sent, serverDays)
         savePracticeDays(after)
-        after.all != before.all
+        // Another device's days came in: the widget's streak changes too (#463).
+        (after.all != before.all).also { if (it) MemorizeWidgetUpdates.refreshNow(context) }
     }
 
     /** Sign-out or another account (#462): the account's days leave with it, unsent ones stay. */

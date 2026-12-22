@@ -6,7 +6,8 @@ import com.application.bibleapp.utils.parseIsoTimestamp
 import kotlin.random.Random
 
 /*
- * Which passage the "Verse to memorize" widget (#364) shows. Kept free of Android so the rules
+ * Which passage Home's Verse to memorize tile (#365) shows; the widget (#364) showed it too
+ * until it moved to today's verse to memorize (#502, #463). Kept free of Android so the rules
  * are unit-tested: one passage a day, picked at random, preferring what most needs practice.
  */
 

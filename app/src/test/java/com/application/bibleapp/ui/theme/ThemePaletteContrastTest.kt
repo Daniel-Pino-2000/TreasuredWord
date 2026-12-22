@@ -75,6 +75,15 @@ class ThemePaletteContrastTest {
         pairs += Pair("widget title", c.primary, c.primaryContainer, TEXT)
         pairs += Pair("widget share icon", c.primary, c.primaryContainer, NON_TEXT)
         pairs += Pair("widget verse and reference", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        // The widgets' card (#463): the app mark in primary; the memorize widget's chips, "Due
+        // today" in onPrimary on primary and the quieter ones in onSurface on surface (its check
+        // and the streak's flame and number in primary there), and Practice filled in primary.
+        pairs += Pair("widget app mark", c.primary, c.primaryContainer, NON_TEXT)
+        pairs += Pair("widget Due today chip", c.onPrimary, c.primary, TEXT)
+        pairs += Pair("widget quiet status chip", c.onSurface, c.surface, TEXT)
+        pairs += Pair("widget done check", c.primary, c.surface, NON_TEXT)
+        pairs += Pair("widget streak chip", c.primary, c.surface, TEXT)
+        pairs += Pair("widget Practice button", c.onPrimary, c.primary, TEXT)
         // A verse image in "Match app theme" (#434, VerseImageLook.matching): the widget's colors,
         // verse numbers and ornament in primary; the reference, notice and mark in onPrimaryContainer.
         pairs += Pair("Match app theme image: verse, reference, mark", c.onPrimaryContainer, c.primaryContainer, TEXT)
