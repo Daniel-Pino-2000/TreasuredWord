@@ -108,6 +108,11 @@ class ThemePaletteContrastTest {
         pairs += Pair("Memorize chip: new", c.onSurfaceVariant, c.surfaceVariant, TEXT)
         pairs += Pair("Memorize chip: learning", c.onTertiaryContainer, c.tertiaryContainer, TEXT)
         pairs += Pair("Memorize chip: memorized", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        // Today's verse to memorize (#502): its card on primaryContainer, with the title and the
+        // streak in primary, and "Play again" an outlined button once it's done.
+        pairs += Pair("daily verse card text", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        pairs += Pair("daily verse card title and streak", c.primary, c.primaryContainer, TEXT)
+        pairs += Pair("daily verse Play again border", c.primary, c.primaryContainer, NON_TEXT)
         // Memorize practice (#363): a passed game's result and the right choice sit on
         // primaryContainer (covered above as banner text), a failed one and a wrong choice on
         // errorContainer; the level dots are primary on the page, and the Practice row's button

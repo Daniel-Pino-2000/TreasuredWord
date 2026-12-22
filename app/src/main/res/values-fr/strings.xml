@@ -710,6 +710,24 @@
         <item quantity="other">%1$d versets à revoir aujourd\'hui</item>
     </plurals>
     <string name="practice_none_due">Rien à revoir aujourd\'hui</string>
+    <string name="memorize_daily_title">Verset du jour à mémoriser</string>
+    <string name="memorize_daily_due">À revoir aujourd\'hui</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Prochaine révision : %1$s</string>
+    <string name="memorize_daily_play">Jouer</string>
+    <string name="memorize_daily_play_again">Rejouer</string>
+    <string name="memorize_daily_done">Fait pour aujourd\'hui</string>
+    <string name="memorize_daily_empty">Mémorisez un verset par jour dans votre propre liste. Commencez par le verset du jour, ou sélectionnez un verset pendant la lecture et touchez Mémoriser.</string>
+    <string name="memorize_daily_add_votd">Ajouter le verset du jour</string>
+    <string name="practice_daily_header">Verset du jour</string>
+    <string name="practice_daily_done_title">Le verset du jour est fait</string>
+    <string name="practice_daily_tomorrow">Le verset de demain est choisi dans votre liste à minuit : celui qui a le plus besoin de vous.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Pratiquer %1$s</string>
+    <string name="practice_daily_swipe_rest">Balayez vers le haut pour le reste de votre liste</string>
+    <string name="practice_daily_extra">Les versets pas encore à revoir sont de la pratique en plus.</string>
+    <string name="practice_daily_not_done">Le verset du jour n\'est pas encore fait. Réussissez son jeu pour que la journée compte dans votre série.</string>
+    <string name="practice_daily_back">Revenir au verset du jour</string>
     <plurals name="practice_streak">
         <item quantity="one">%1$d jour d\'affilée</item>
         <item quantity="many">%1$d jours d\'affilée</item>

@@ -23,6 +23,8 @@ import com.application.bibleapp.data.model.Footnote
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MAX_MEMORY_PASSAGE_VERSES
 import com.application.bibleapp.data.model.MemorySelection
+import com.application.bibleapp.data.model.DailyMemoryPick
+import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.PracticeGame
@@ -313,6 +315,12 @@ class BibleViewModel(
     // The Memorize list (#362), newest first; Library's tab sorts it as the person picks.
     private val _libraryMemoryVerses = MutableStateFlow<List<MemoryVerse>>(emptyList())
     val libraryMemoryVerses: StateFlow<List<MemoryVerse>> = _libraryMemoryVerses.asStateFlow()
+
+    // Declared up here, before init loads the Library (#502).
+    private val _dailyMemoryPick = MutableStateFlow<DailyMemoryPick?>(null)
+
+    /** Today's verse to memorize (#502), picked from the Memorize list once a day; null for an empty list. */
+    val dailyMemoryPick: StateFlow<DailyMemoryPick?> = _dailyMemoryPick.asStateFlow()
 
     /** Today's passage for Home's Verse to memorize tile (#365), picked like the widget's (#364).
      *  Null with an empty list, or once the picked passage is removed (until the next visit). */
@@ -1486,6 +1494,7 @@ class BibleViewModel(
             _libraryNotes.value = notes
             _libraryMemoryVerses.value = memoryVerses
             _homeMemoryVerseId.value = pickHomeMemoryVerse(memoryVerses)
+            refreshDailyMemoryPick(memoryVerses)
             _startupLibraryLoaded.value = true
         }
     }
@@ -1523,9 +1532,39 @@ class BibleViewModel(
         return pick.localId
     }
 
+    /** Picks today's verse, or keeps the one picked earlier today ([pickDailyMemoryVerse]). */
+    private fun refreshDailyMemoryPick(verses: List<MemoryVerse>) {
+        val pick = pickDailyMemoryVerse(verses, dailyVerseDateKey(), repository.loadDailyMemoryPick(), System.currentTimeMillis())
+        if (pick != null) repository.saveDailyMemoryPick(pick)
+        _dailyMemoryPick.value = pick
+    }
+
+    /**
+     * The empty Memorize tab's one-tap start (#502): adds Home's verse of the day, in the version
+     * being read, as the first passage on the list.
+     */
+    fun addVerseOfTheDayToMemorize() {
+        val ref = verseOfTheDayRef ?: return
+        val passage = MemoryPassage(ref.bookId, ref.chapter, ref.startVerse, ref.endVerse ?: ref.startVerse)
+        if (passage.verseEnd - passage.verseStart + 1 > MAX_MEMORY_PASSAGE_VERSES) {
+            showMessage(UiText.Plural(R.plurals.message_memorize_too_long, MAX_MEMORY_PASSAGE_VERSES, MAX_MEMORY_PASSAGE_VERSES))
+            return
+        }
+        val versionId = _selectedVersion.value.id
+        viewModelScope.launch {
+            if (repository.findActiveMemoryVerse(passage) == null) {
+                repository.addMemoryVerse(versionId, passage)
+                maybeOfferSignIn()
+            }
+            loadLibrary()
+        }
+    }
+
     /** Swipe-to-remove on Library's Memorize tab (#362), with Undo. */
     fun deleteLibraryMemoryVerse(verse: MemoryVerse) {
         _libraryMemoryVerses.update { it.filterNot { v -> v.localId == verse.localId } }
+        // Today's verse removed: another is picked (not yesterday's), as it would be after a restart.
+        if (_dailyMemoryPick.value?.localId == verse.localId) refreshDailyMemoryPick(_libraryMemoryVerses.value)
         _userMessages.tryEmit(UserMessage(UiText.Res(R.string.message_memorize_removed), UndoableDeletion.OfMemoryVerse(verse)))
         viewModelScope.launch { repository.deleteMemoryVerse(verse.localId) }
     }
@@ -1536,7 +1575,7 @@ class BibleViewModel(
 
     private val _practiceStreak = MutableStateFlow(repository.loadPracticeStreak())
 
-    /** The daily practice streak (#363): days in a row, up to today, with a game played. */
+    /** The daily practice streak (#363): days in a row, up to today, with today's verse passed (#502). */
     val practiceStreakDays: StateFlow<Int> = _practiceStreak
         .map { it.current(dailyVerseDateKey(), previousDailyVerseDateKey()) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, _practiceStreak.value.current(dailyVerseDateKey(), previousDailyVerseDateKey()))
@@ -1559,7 +1598,8 @@ class BibleViewModel(
 
     /**
      * A practice game finished (#363): moves the passage along the schedule
-     * ([applyPracticeResult]), saves the change for sync, and counts today for the streak. The
+     * ([applyPracticeResult]) and saves the change for sync. A pass on today's verse (#502) marks
+     * it done and counts today for the streak, whether or not it was due. The
      * Library list is updated in place, so the next game and the cards see it at once. Null if the
      * passage was removed meanwhile. [firstDay]: the practice began on the passage's first day (#442).
      * [lampPlayable]: false when the passage plays Unscramble in place of Lamp (#478).
@@ -1573,8 +1613,15 @@ class BibleViewModel(
     ): PracticeOutcome? {
         val verse = _libraryMemoryVerses.value.firstOrNull { it.localId == localId } ?: return null
         val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay, lampPlayable = lampPlayable)
-        _practiceStreak.update { it.practiced(dailyVerseDateKey(), previousDailyVerseDateKey()) }
-        repository.savePracticeStreak(_practiceStreak.value)
+        val today = dailyVerseDateKey()
+        val daily = _dailyMemoryPick.value
+        if (passed && game != PracticeGame.WHICH_REFERENCE && daily != null && daily.day == today && daily.localId == localId && !daily.done) {
+            val done = daily.copy(done = true)
+            _dailyMemoryPick.value = done
+            repository.saveDailyMemoryPick(done)
+            _practiceStreak.update { it.practiced(today, previousDailyVerseDateKey()) }
+            repository.savePracticeStreak(_practiceStreak.value)
+        }
         val plays = (_gamePlays.value[game] ?: 0) + 1
         _gamePlays.update { it + (game to plays) }
         repository.saveGamePlays(game, plays)

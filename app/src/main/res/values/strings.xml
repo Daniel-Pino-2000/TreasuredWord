@@ -787,6 +787,25 @@
         <item quantity="other">%1$d verses due today</item>
     </plurals>
     <string name="practice_none_due">Nothing due today</string>
+    <!-- Today's verse to memorize (#502): the card on the Memorize tab, picked from the person's own list -->
+    <string name="memorize_daily_title">Today\'s verse to memorize</string>
+    <string name="memorize_daily_due">Due today</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Next review %1$s</string>
+    <string name="memorize_daily_play">Play</string>
+    <string name="memorize_daily_play_again">Play again</string>
+    <string name="memorize_daily_done">Done for today</string>
+    <string name="memorize_daily_empty">Memorize one verse a day from your own list. Start with today\'s verse of the day, or select a verse while reading and tap Memorize.</string>
+    <string name="memorize_daily_add_votd">Add today\'s verse of the day</string>
+    <string name="practice_daily_header">Today\'s verse</string>
+    <string name="practice_daily_done_title">Today\'s verse is done</string>
+    <string name="practice_daily_tomorrow">Tomorrow\'s verse is picked from your list at midnight: the one that needs you most.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Practice %1$s</string>
+    <string name="practice_daily_swipe_rest">Swipe up for the rest of your list</string>
+    <string name="practice_daily_extra">Verses not due yet are extra practice.</string>
+    <string name="practice_daily_not_done">Today\'s verse isn\'t done yet. Pass its game to count today in your streak.</string>
+    <string name="practice_daily_back">Back to today\'s verse</string>
     <!-- The daily practice streak. %1$d is the number of days -->
     <plurals name="practice_streak">
         <item quantity="one">%1$d day in a row</item>

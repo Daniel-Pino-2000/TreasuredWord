@@ -680,6 +680,24 @@
         <item quantity="other">%1$d ayat untuk hari ini</item>
     </plurals>
     <string name="practice_none_due">Tidak ada untuk hari ini</string>
+    <string name="memorize_daily_title">Ayat hari ini untuk dihafal</string>
+    <string name="memorize_daily_due">Jatuh tempo hari ini</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Ulasan berikutnya: %1$s</string>
+    <string name="memorize_daily_play">Main</string>
+    <string name="memorize_daily_play_again">Main lagi</string>
+    <string name="memorize_daily_done">Selesai untuk hari ini</string>
+    <string name="memorize_daily_empty">Hafalkan satu ayat sehari dari daftar Anda sendiri. Mulailah dengan ayat hari ini, atau pilih ayat saat membaca lalu ketuk Hafalkan.</string>
+    <string name="memorize_daily_add_votd">Tambahkan ayat hari ini</string>
+    <string name="practice_daily_header">Ayat hari ini</string>
+    <string name="practice_daily_done_title">Ayat hari ini selesai</string>
+    <string name="practice_daily_tomorrow">Ayat besok dipilih dari daftar Anda pada tengah malam: yang paling membutuhkan Anda.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Latih %1$s</string>
+    <string name="practice_daily_swipe_rest">Geser ke atas untuk sisa daftar Anda</string>
+    <string name="practice_daily_extra">Ayat yang belum jatuh tempo adalah latihan tambahan.</string>
+    <string name="practice_daily_not_done">Ayat hari ini belum selesai. Lulus permainannya agar hari ini terhitung dalam rentetan Anda.</string>
+    <string name="practice_daily_back">Kembali ke ayat hari ini</string>
     <plurals name="practice_streak">
         <item quantity="other">%1$d hari berturut-turut</item>
     </plurals>

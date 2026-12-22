@@ -679,6 +679,24 @@
         <item quantity="other">今天有 %1$d 节要复习</item>
     </plurals>
     <string name="practice_none_due">今天没有要复习的</string>
+    <string name="memorize_daily_title">今天要背的经文</string>
+    <string name="memorize_daily_due">今天到期</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">下次复习：%1$s</string>
+    <string name="memorize_daily_play">开始</string>
+    <string name="memorize_daily_play_again">再玩一次</string>
+    <string name="memorize_daily_done">今天已完成</string>
+    <string name="memorize_daily_empty">每天从你自己的列表中背一节经文。从今天的每日经文开始，或在阅读时选中一节经文并点按“背诵”。</string>
+    <string name="memorize_daily_add_votd">添加今天的每日经文</string>
+    <string name="practice_daily_header">今天的经文</string>
+    <string name="practice_daily_done_title">今天的经文已完成</string>
+    <string name="practice_daily_tomorrow">明天的经文会在午夜从你的列表中选出：最需要你练习的那一节。</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">练习%1$s</string>
+    <string name="practice_daily_swipe_rest">向上滑动查看列表中的其余经文</string>
+    <string name="practice_daily_extra">尚未到期的经文是额外练习。</string>
+    <string name="practice_daily_not_done">今天的经文还没完成。通过它的游戏，今天才会计入你的连续天数。</string>
+    <string name="practice_daily_back">返回今天的经文</string>
     <plurals name="practice_streak">
         <item quantity="other">连续 %1$d 天</item>
     </plurals>

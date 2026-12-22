@@ -697,6 +697,24 @@
         <item quantity="other">%1$d talata para ngayon</item>
     </plurals>
     <string name="practice_none_due">Walang nakatakda ngayon</string>
+    <string name="memorize_daily_title">Talata ngayong araw na sasauluhin</string>
+    <string name="memorize_daily_due">Takda ngayon</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Susunod na pagbabalik-aral: %1$s</string>
+    <string name="memorize_daily_play">Laruin</string>
+    <string name="memorize_daily_play_again">Laruin ulit</string>
+    <string name="memorize_daily_done">Tapos na ngayong araw</string>
+    <string name="memorize_daily_empty">Magsaulo ng isang talata bawat araw mula sa sarili mong listahan. Magsimula sa talata ng araw na ito, o pumili ng talata habang nagbabasa at i-tap ang Isaulo.</string>
+    <string name="memorize_daily_add_votd">Idagdag ang talata ng araw na ito</string>
+    <string name="practice_daily_header">Talata ngayong araw</string>
+    <string name="practice_daily_done_title">Tapos na ang talata ngayong araw</string>
+    <string name="practice_daily_tomorrow">Pinipili ang talata bukas mula sa listahan mo pagsapit ng hatinggabi: ang pinakanangangailangan sa iyo.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Sanayin ang %1$s</string>
+    <string name="practice_daily_swipe_rest">Mag-swipe pataas para sa iba pang nasa listahan mo</string>
+    <string name="practice_daily_extra">Dagdag na pagsasanay ang mga talatang hindi pa takda.</string>
+    <string name="practice_daily_not_done">Hindi pa tapos ang talata ngayong araw. Ipasa ang laro nito para mabilang ang araw na ito sa streak mo.</string>
+    <string name="practice_daily_back">Bumalik sa talata ngayong araw</string>
     <plurals name="practice_streak">
         <item quantity="one">%1$d araw na sunod-sunod</item>
         <item quantity="other">%1$d araw na sunod-sunod</item>

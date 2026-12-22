@@ -695,6 +695,24 @@
         <item quantity="other">%1$d Verse heute fällig</item>
     </plurals>
     <string name="practice_none_due">Heute nichts fällig</string>
+    <string name="memorize_daily_title">Heutiger Vers zum Auswendiglernen</string>
+    <string name="memorize_daily_due">Heute fällig</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Nächste Wiederholung: %1$s</string>
+    <string name="memorize_daily_play">Spielen</string>
+    <string name="memorize_daily_play_again">Noch einmal spielen</string>
+    <string name="memorize_daily_done">Für heute erledigt</string>
+    <string name="memorize_daily_empty">Lerne jeden Tag einen Vers aus deiner eigenen Liste. Beginne mit dem heutigen Tagesvers oder markiere beim Lesen einen Vers und tippe auf Einprägen.</string>
+    <string name="memorize_daily_add_votd">Heutigen Tagesvers hinzufügen</string>
+    <string name="practice_daily_header">Heutiger Vers</string>
+    <string name="practice_daily_done_title">Der heutige Vers ist geschafft</string>
+    <string name="practice_daily_tomorrow">Der Vers für morgen wird um Mitternacht aus deiner Liste gewählt: der, der dich am meisten braucht.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">%1$s üben</string>
+    <string name="practice_daily_swipe_rest">Wische nach oben für den Rest deiner Liste</string>
+    <string name="practice_daily_extra">Noch nicht fällige Verse sind zusätzliche Übung.</string>
+    <string name="practice_daily_not_done">Der heutige Vers ist noch nicht geschafft. Bestehe sein Spiel, damit der heutige Tag für deine Serie zählt.</string>
+    <string name="practice_daily_back">Zurück zum heutigen Vers</string>
     <plurals name="practice_streak">
         <item quantity="one">%1$d Tag in Folge</item>
         <item quantity="other">%1$d Tage in Folge</item>

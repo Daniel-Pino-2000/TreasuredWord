@@ -276,6 +276,7 @@ fun Navigation(
                 ids = ids,
                 game = PracticeGame.fromStored(gameArg),
                 learn = gameArg == Screen.MemorizePractice.LEARN,
+                daily = gameArg == Screen.MemorizePractice.DAILY,
                 // "Type it from memory" has a text field (#225, #228).
                 modifier = keyboardScreenModifier,
                 onOpenInBible = { verse ->
