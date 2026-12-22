@@ -49,7 +49,52 @@ class MemoryPracticeTest {
         }
         assertEquals(ladder, PRACTICE_LADDER)
         assertEquals(PracticeGame.TYPE_FROM_MEMORY, gameForProgress(verse(status = MemoryStatus.MEMORIZED, level = 5)))
-        assertEquals(PracticeGame.TYPE_FROM_MEMORY, TOP_LEVEL_GAMES.first())
+    }
+
+    @Test
+    fun `a Memorized passage's games take turns by day, and level 5 keeps the typing proof (#502)`() {
+        val memorized = verse(id = 1, status = MemoryStatus.MEMORIZED, level = 5)
+        val today = localEpochDay(now, utc)
+        // Three days in a row play the three top games, each once.
+        val games = (0L..2L).map { gameForProgress(memorized, epochDay = today + it) }
+        assertEquals(TOP_LEVEL_GAMES.toSet(), games.toSet())
+        assertEquals(
+            setOf(PracticeGame.UNSCRAMBLE, PracticeGame.LAMP_ALL, PracticeGame.TYPE_FROM_MEMORY),
+            TOP_LEVEL_GAMES.toSet()
+        )
+        // The same all day.
+        assertEquals(gameForProgress(memorized, epochDay = today), gameForProgress(memorized, epochDay = localEpochDay(now + 3 * 60 * 60 * 1000L, utc)))
+        // Lamp can't be played: Unscramble in its place (#478).
+        val lampDay = (0L..2L).map { today + it }.first { gameForProgress(memorized, epochDay = it) == PracticeGame.LAMP_ALL }
+        assertEquals(PracticeGame.UNSCRAMBLE, gameForProgress(memorized, lampPlayable = false, epochDay = lampDay))
+        // Not yet Memorized: Type it from memory, the way to Memorized, every day.
+        (0L..2L).forEach { assertEquals(PracticeGame.TYPE_FROM_MEMORY, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 5), epochDay = today + it)) }
+    }
+
+    @Test
+    fun `any of a Memorized passage's games counts when it's due (#502)`() {
+        val due = verse(status = MemoryStatus.MEMORIZED, level = 5, nextReviewAt = "2026-11-22T00:00:00Z", memorizedAt = "2026-10-01T00:00:00Z")
+        TOP_LEVEL_GAMES.forEach { game ->
+            val pass = play(due, passed = true, at = now, game = game)
+            assertTrue("$game", pass.counted)
+            assertEquals(MemoryStatus.MEMORIZED.name, pass.progress?.status)
+            val fail = play(due, passed = false, at = now, game = game)
+            assertTrue("$game", fail.counted)
+            assertEquals(4, fail.levelAfter)
+        }
+        // Easier games still don't count.
+        assertFalse(play(due, passed = true, at = now, game = PracticeGame.PUT_IN_ORDER).counted)
+    }
+
+    @Test
+    fun `the daily feed puts a done page after today's passage, and its games take turns (#502)`() {
+        val verses = listOf(verse(1), verse(2, status = MemoryStatus.MEMORIZED, level = 5))
+        val pages = buildPracticePages(verses, PracticeChoice(null), Random(1), epochDay = 0L, daily = true) { false }
+        assertEquals(PracticePage.Game(1, PracticeGame.FILL_THE_GAPS), pages[0])
+        assertEquals(PracticePage.DailyDone, pages[1])
+        assertEquals(PracticePage.Game(2, gameForProgress(verses[1], epochDay = 0L)), pages[2])
+        assertEquals(PracticePage.Summary, pages.last())
+        assertFalse(PracticePage.DailyDone in buildPracticePages(verses, PracticeChoice(null), Random(1)) { false })
     }
 
     @Test

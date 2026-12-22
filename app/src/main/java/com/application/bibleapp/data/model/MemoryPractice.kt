@@ -45,11 +45,12 @@ data class PracticeChoice(val game: PracticeGame?)
 val PRACTICE_LADDER: List<PracticeGame> = PracticeGame.entries.filter { it.level >= 0 }.sortedBy { it.level }
 
 /**
- * The games that prove a passage at the top of the ladder: a Memorized passage, or one at
- * [MAX_MEMORY_LEVEL]. Today it always plays the first; the daily verse (#502) is to take turns
- * among them, so a known verse isn't the same game every time.
+ * The games that prove a Memorized passage (#502). They take turns by day ([gameForProgress]),
+ * so a known verse isn't the same game every time; each still checks recall. A passage at
+ * [MAX_MEMORY_LEVEL] that isn't Memorized yet always plays "Type it from memory", since passing
+ * it on [PASSES_TO_MEMORIZE] days is what makes it Memorized.
  */
-val TOP_LEVEL_GAMES: List<PracticeGame> = listOf(PracticeGame.TYPE_FROM_MEMORY, PracticeGame.LAMP_ALL, PracticeGame.UNSCRAMBLE)
+val TOP_LEVEL_GAMES: List<PracticeGame> = listOf(PracticeGame.UNSCRAMBLE, PracticeGame.LAMP_ALL, PracticeGame.TYPE_FROM_MEMORY)
 
 /**
  * Where a passed game leads (#416). In Mixed, the passage's next game, so a passage climbs the
@@ -80,12 +81,17 @@ fun playableGame(game: PracticeGame, lampPlayable: Boolean): PracticeGame =
 fun movesOnAfterPass(game: PracticeGame): Boolean = game != PracticeGame.TYPE_FROM_MEMORY
 
 /**
- * The game for a passage's level (#479), as the passage can play it ([playableGame]); a Memorized
- * passage keeps proving itself with the top level's game ([TOP_LEVEL_GAMES]).
+ * The game for a passage's level (#479), as the passage can play it ([playableGame]). A Memorized
+ * passage keeps proving itself with [TOP_LEVEL_GAMES], taking turns by [epochDay]
+ * ([localEpochDay]) and the passage, so the game is the same all day (#502); with no day it
+ * plays "Type it from memory".
  */
-fun gameForProgress(verse: MemoryVerse, lampPlayable: Boolean = true): PracticeGame = playableGame(
-    if (verse.status == MemoryStatus.MEMORIZED) TOP_LEVEL_GAMES.first()
-    else PRACTICE_LADDER.first { it.level == verse.level.coerceIn(0, MAX_MEMORY_LEVEL) },
+fun gameForProgress(verse: MemoryVerse, lampPlayable: Boolean = true, epochDay: Long? = null): PracticeGame = playableGame(
+    when {
+        verse.status != MemoryStatus.MEMORIZED -> PRACTICE_LADDER.first { it.level == verse.level.coerceIn(0, MAX_MEMORY_LEVEL) }
+        epochDay == null -> PracticeGame.TYPE_FROM_MEMORY
+        else -> TOP_LEVEL_GAMES[Math.floorMod(epochDay + verse.localId, TOP_LEVEL_GAMES.size.toLong()).toInt()]
+    },
     lampPlayable
 )
 
@@ -170,8 +176,10 @@ fun applyPracticeResult(
 ): PracticeOutcome {
     val levelGame = gameForProgress(verse, lampPlayable)
     val level = verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
+    // A Memorized passage's games take turns (#502): any of them is its level's game.
+    val levelGames = if (verse.status == MemoryStatus.MEMORIZED) TOP_LEVEL_GAMES.map { playableGame(it, lampPlayable) } else listOf(levelGame)
     val counts = game != PracticeGame.WHICH_REFERENCE && isDueToday(verse, nowMillis, timeZone) &&
-        (game == levelGame || (passed && game.level > levelGame.level))
+        (game in levelGames || (passed && game.level > levelGame.level))
     val now = formatIsoTimestamp(nowMillis)
     if (!counts) {
         // Only on the day it started: a practice left open past midnight plays by the usual rules.
@@ -276,9 +284,13 @@ internal fun startOfDay(millis: Long, plusDays: Int, timeZone: TimeZone): Long =
         add(Calendar.DAY_OF_YEAR, plusDays)
     }.timeInMillis
 
-/** One page of the practice feed: a passage and its game, or the summary at the end. */
+/**
+ * One page of the practice feed: a passage and its game, the summary at the end, or in the daily
+ * feed the page after today's passage that says it's done (#502).
+ */
 sealed interface PracticePage {
     data class Game(val verseLocalId: Long, val game: PracticeGame, val bonus: Boolean = false) : PracticePage
+    data object DailyDone : PracticePage
     data object Summary : PracticePage
 }
 
@@ -287,18 +299,23 @@ sealed interface PracticePage {
  * level's game and adds one "Which reference?" bonus round at the end, on a passage already past
  * the first level when there is one, if [canAskReference] says there are enough choices for it.
  * [learn] is "Learn this verse" (#442): every passage starts at the first game, to play all six
- * in a row (after "Read and listen", [showsIntroduction]), with no bonus round.
+ * in a row (after "Read and listen", [showsIntroduction]), with no bonus round. [epochDay] picks
+ * a Memorized passage's game for the day ([gameForProgress]). [daily] is the daily feed (#502):
+ * a [PracticePage.DailyDone] page follows today's passage, the first.
  */
 fun buildPracticePages(
     verses: List<MemoryVerse>,
     choice: PracticeChoice,
     random: Random,
     learn: Boolean = false,
+    epochDay: Long? = null,
+    daily: Boolean = false,
     canAskReference: (MemoryVerse) -> Boolean
 ): List<PracticePage> {
     val pages = mutableListOf<PracticePage>()
-    verses.forEach { verse ->
-        pages += PracticePage.Game(verse.localId, if (learn) PRACTICE_LADDER.first() else choice.game ?: gameForProgress(verse))
+    verses.forEachIndexed { i, verse ->
+        pages += PracticePage.Game(verse.localId, if (learn) PRACTICE_LADDER.first() else choice.game ?: gameForProgress(verse, epochDay = epochDay))
+        if (daily && i == 0) pages += PracticePage.DailyDone
     }
     if (choice.game == null && !learn && verses.size >= 2) {
         val candidates = verses.filter(canAskReference)
@@ -312,7 +329,8 @@ fun buildPracticePages(
 }
 
 /**
- * The daily streak (#363): days in a row with at least one game played. [lastDay] and [today]/
+ * The daily streak (#363): days in a row counted. Since the daily verse (#502), a day counts when
+ * today's passage passes a game, the day's one goal, rather than when any game is played. [lastDay] and [today]/
  * [yesterday] are day keys ([com.application.bibleapp.data.repository.dailyVerseDateKey]).
  */
 data class PracticeStreak(val lastDay: String?, val days: Int) {

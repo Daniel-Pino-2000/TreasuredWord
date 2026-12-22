@@ -727,6 +727,24 @@
         <item quantity="other">%1$d versículos para hoy</item>
     </plurals>
     <string name="practice_none_due">Nada pendiente hoy</string>
+    <string name="memorize_daily_title">Versículo de hoy para memorizar</string>
+    <string name="memorize_daily_due">Toca hoy</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Próximo repaso: %1$s</string>
+    <string name="memorize_daily_play">Jugar</string>
+    <string name="memorize_daily_play_again">Jugar otra vez</string>
+    <string name="memorize_daily_done">Hecho por hoy</string>
+    <string name="memorize_daily_empty">Memoriza un versículo al día de tu propia lista. Empieza con el versículo del día de hoy, o selecciona un versículo mientras lees y toca Memorizar.</string>
+    <string name="memorize_daily_add_votd">Añadir el versículo del día de hoy</string>
+    <string name="practice_daily_header">Versículo de hoy</string>
+    <string name="practice_daily_done_title">El versículo de hoy está hecho</string>
+    <string name="practice_daily_tomorrow">El versículo de mañana se elige de tu lista a medianoche: el que más te necesita.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Practicar %1$s</string>
+    <string name="practice_daily_swipe_rest">Desliza hacia arriba para el resto de tu lista</string>
+    <string name="practice_daily_extra">Los versículos que aún no tocan son práctica extra.</string>
+    <string name="practice_daily_not_done">El versículo de hoy aún no está hecho. Supera su juego para que hoy cuente en tu racha.</string>
+    <string name="practice_daily_back">Volver al versículo de hoy</string>
     <plurals name="practice_streak">
         <item quantity="one">%1$d día seguido</item>
         <item quantity="many">%1$d días seguidos</item>

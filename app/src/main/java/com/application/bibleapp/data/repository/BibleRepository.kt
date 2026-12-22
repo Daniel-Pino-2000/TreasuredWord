@@ -16,6 +16,7 @@ import com.application.bibleapp.data.model.Footnote
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
+import com.application.bibleapp.data.model.DailyMemoryPick
 import com.application.bibleapp.data.model.FirstDayVerses
 import com.application.bibleapp.data.model.PracticeGame
 import com.application.bibleapp.data.model.PracticeStreak
@@ -842,6 +843,23 @@ class BibleRepository(
     }
 
     /** The Memorize practice's daily streak (#363). Kept on this device only. */
+    /** Today's verse to memorize (#502), as picked on this device. */
+    fun loadDailyMemoryPick(): DailyMemoryPick? {
+        val day = prefs.getString(KEY_DAILY_MEMORIZE_DAY, null) ?: return null
+        val id = prefs.getLong(KEY_DAILY_MEMORIZE_ID, -1L).takeIf { it >= 0 } ?: return null
+        val previous = prefs.getLong(KEY_DAILY_MEMORIZE_PREVIOUS_ID, -1L).takeIf { it >= 0 }
+        return DailyMemoryPick(day, id, previous, prefs.getBoolean(KEY_DAILY_MEMORIZE_DONE, false))
+    }
+
+    fun saveDailyMemoryPick(pick: DailyMemoryPick) {
+        prefs.edit()
+            .putString(KEY_DAILY_MEMORIZE_DAY, pick.day)
+            .putLong(KEY_DAILY_MEMORIZE_ID, pick.localId)
+            .putLong(KEY_DAILY_MEMORIZE_PREVIOUS_ID, pick.previousLocalId ?: -1L)
+            .putBoolean(KEY_DAILY_MEMORIZE_DONE, pick.done)
+            .apply()
+    }
+
     fun loadPracticeStreak(): PracticeStreak =
         PracticeStreak(prefs.getString(KEY_PRACTICE_STREAK_DAY, null), prefs.getInt(KEY_PRACTICE_STREAK_DAYS, 0))
 
@@ -1125,6 +1143,10 @@ class BibleRepository(
         const val KEY_WIDGET_COLORS = "widget_colors"
         const val KEY_HOME_MEMORIZE_DAY = "home_memorize_pick_day"
         const val KEY_PRACTICE_STREAK_DAY = "memorize_practice_streak_day"
+        const val KEY_DAILY_MEMORIZE_DAY = "daily_memorize_pick_day"
+        const val KEY_DAILY_MEMORIZE_ID = "daily_memorize_pick_id"
+        const val KEY_DAILY_MEMORIZE_PREVIOUS_ID = "daily_memorize_pick_previous_id"
+        const val KEY_DAILY_MEMORIZE_DONE = "daily_memorize_pick_done"
         const val KEY_PRACTICE_STREAK_DAYS = "memorize_practice_streak_days"
         const val KEY_FIRST_DAY_DAY = "memorize_first_day_day"
         const val KEY_FIRST_DAY_IDS = "memorize_first_day_ids"

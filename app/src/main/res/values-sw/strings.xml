@@ -696,6 +696,24 @@
         <item quantity="other">Mistari %1$d ya leo</item>
     </plurals>
     <string name="practice_none_due">Hakuna cha leo</string>
+    <string name="memorize_daily_title">Mstari wa leo wa kukariri</string>
+    <string name="memorize_daily_due">Unahitajika leo</string>
+    <!-- %1$s is the date of the verse's next review -->
+    <string name="memorize_daily_next_review">Marudio yajayo: %1$s</string>
+    <string name="memorize_daily_play">Cheza</string>
+    <string name="memorize_daily_play_again">Cheza tena</string>
+    <string name="memorize_daily_done">Imekamilika kwa leo</string>
+    <string name="memorize_daily_empty">Kariri mstari mmoja kila siku kutoka kwenye orodha yako mwenyewe. Anza na mstari wa siku wa leo, au chagua mstari unaposoma kisha gusa Kariri.</string>
+    <string name="memorize_daily_add_votd">Ongeza mstari wa siku wa leo</string>
+    <string name="practice_daily_header">Mstari wa leo</string>
+    <string name="practice_daily_done_title">Mstari wa leo umekamilika</string>
+    <string name="practice_daily_tomorrow">Mstari wa kesho huchaguliwa kutoka kwenye orodha yako saa sita usiku: ule unaokuhitaji zaidi.</string>
+    <!-- %1$s is the next due verse's reference, e.g. Psalm 119:105 -->
+    <string name="practice_daily_next_verse">Fanya mazoezi ya %1$s</string>
+    <string name="practice_daily_swipe_rest">Telezesha juu kwa sehemu iliyobaki ya orodha yako</string>
+    <string name="practice_daily_extra">Mistari ambayo bado haijafika wakati wake ni mazoezi ya ziada.</string>
+    <string name="practice_daily_not_done">Mstari wa leo bado haujakamilika. Faulu mchezo wake ili leo ihesabiwe katika mfululizo wako.</string>
+    <string name="practice_daily_back">Rudi kwenye mstari wa leo</string>
     <plurals name="practice_streak">
         <item quantity="one">Siku %1$d mfululizo</item>
         <item quantity="other">Siku %1$d mfululizo</item>

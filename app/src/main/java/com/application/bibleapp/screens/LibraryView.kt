@@ -90,6 +90,13 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import com.application.bibleapp.R
+import com.application.bibleapp.data.model.dailyFeedOrder
+import com.application.bibleapp.data.model.gameForProgress
+import com.application.bibleapp.data.model.localEpochDay
+import com.application.bibleapp.data.repository.dailyVerseDateKey
+import com.application.bibleapp.utils.lampPlayable
+import com.application.bibleapp.utils.practiceWords
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -165,6 +172,8 @@ fun LibraryView(
     var memorySort by rememberSaveable { mutableStateOf(MemorySort.NEWEST) }
     var practiceSetupOpen by rememberSaveable { mutableStateOf(false) }
     val streakDays by bibleViewModel.practiceStreakDays.collectAsState()
+    val dailyPick by bibleViewModel.dailyMemoryPick.collectAsState()
+    val catalog by bibleViewModel.availableVersions.collectAsState()
 
     // A landscape phone has ~360 dp under the status bar: the tabs, search field and color filter
     // stacked on top left the list almost no room (#508). There the tabs sit beside the search
@@ -363,7 +372,14 @@ fun LibraryView(
                         }
                         .sortedFor(memorySort)
                 }
-                if (filtered.isEmpty()) {
+                if (memoryVerses.isEmpty() && !isRestoring) {
+                    // An empty list starts with today's verse of the day, in one tap (#502).
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg)
+                    ) {
+                        DailyVerseEmptyCard(onAdd = bibleViewModel::addVerseOfTheDayToMemorize)
+                    }
+                } else if (filtered.isEmpty()) {
                     EmptyLibraryState(
                         message = when {
                             memoryVerses.isEmpty() && isRestoring -> stringResource(R.string.sync_restoring_content)
@@ -377,6 +393,35 @@ fun LibraryView(
                         contentPadding = PaddingValues(Spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(Spacing.md)
                     ) {
+                        // Today's verse to memorize (#502), above everything, while not searching.
+                        val daily = dailyPick?.let { pick -> memoryVerses.firstOrNull { it.localId == pick.localId } }
+                        if (daily != null && query.isBlank()) {
+                            item(key = DAILY_KEY) {
+                                val text = resolveVerseText(daily.versionId, daily.verses, verseTextByKey)
+                                val today = remember(dailyPick) { dailyVerseDateKey() }
+                                val now = remember(memoryVerses) { System.currentTimeMillis() }
+                                val shownInKjv = daily.versionId in missingVersions
+                                val lampOk = remember(text, catalog, shownInKjv) {
+                                    lampPlayable(practiceWords(text), languageCodeOf(daily.versionId, shownInKjv, catalog))
+                                }
+                                DailyVerseCard(
+                                    verse = daily,
+                                    text = text,
+                                    reference = verseRefsText(daily.verses) { bookId -> bookName(daily.versionId, bookId) },
+                                    versionLabel = bibleViewModel.versionLabel(daily.versionId),
+                                    game = gameForProgress(daily, lampOk, localEpochDay(now)),
+                                    due = isDueToday(daily, now),
+                                    done = dailyPick?.let { it.day == today && it.done } == true,
+                                    streakDays = streakDays,
+                                    onPlay = {
+                                        onPractice(
+                                            Screen.MemorizePractice.DAILY,
+                                            dailyFeedOrder(memoryVerses, daily.localId, System.currentTimeMillis()).map { it.localId }
+                                        )
+                                    }
+                                )
+                            }
+                        }
                         // In the list rather than above it, so it scrolls away: a landscape phone
                         // had room for barely one card under the tabs, search and sort.
                         item(key = PRACTICE_KEY) {
@@ -384,7 +429,7 @@ fun LibraryView(
                                 val now = System.currentTimeMillis()
                                 memoryVerses.count { isDueToday(it, now) }
                             }
-                            PracticeRow(dueCount = dueCount, streakDays = streakDays, onPractice = { practiceSetupOpen = true })
+                            PracticeRow(dueCount = dueCount, onPractice = { practiceSetupOpen = true })
                         }
                         item(key = MEMORY_SORT_KEY) {
                             MemorySortRow(selected = memorySort, onSelect = { memorySort = it })
@@ -435,6 +480,9 @@ fun LibraryView(
 
 /** LazyColumn key of the Highlights tab's color filter on a landscape phone (#508). */
 private const val COLOR_FILTER_KEY = "color_filter"
+
+/** LazyColumn key of today's verse card on the Memorize tab (#502). */
+private const val DAILY_KEY = "daily"
 
 /** LazyColumn key of the Practice row on the Memorize tab (#363). */
 private const val PRACTICE_KEY = "practice"
@@ -755,9 +803,9 @@ private fun NoteCard(
     }
 }
 
-/** The Practice button (#363), with how many passages are due and the daily streak. */
+/** The Practice button (#363), with how many passages are due. The streak is on today's verse (#502). */
 @Composable
-private fun PracticeRow(dueCount: Int, streakDays: Int, onPractice: () -> Unit) {
+private fun PracticeRow(dueCount: Int, onPractice: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -775,12 +823,6 @@ private fun PracticeRow(dueCount: Int, streakDays: Int, onPractice: () -> Unit) 
                     else stringResource(R.string.practice_none_due),
                     style = MaterialTheme.typography.titleSmall
                 )
-                if (streakDays > 0) {
-                    Text(
-                        text = pluralStringResource(R.plurals.practice_streak, streakDays, streakDays),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
             }
             Button(onClick = onPractice) {
                 Icon(Icons.Outlined.School, contentDescription = null, modifier = Modifier.padding(end = Spacing.sm).size(18.dp))

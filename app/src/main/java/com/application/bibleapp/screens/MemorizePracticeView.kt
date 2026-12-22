@@ -181,6 +181,8 @@ import com.application.bibleapp.data.model.ReferenceQuestion
 import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.FIRST_DAY_MAX_LEVEL
 import com.application.bibleapp.data.model.buildPracticePages
+import com.application.bibleapp.data.model.localEpochDay
+import com.application.bibleapp.data.repository.dailyVerseDateKey
 import com.application.bibleapp.data.model.daysUntilReview
 import com.application.bibleapp.data.model.startsFirstDay
 import com.application.bibleapp.data.model.movesOnAfterPass
@@ -234,6 +236,9 @@ import kotlinx.coroutines.launch
  * [learn] is "Learn this verse" (#442): each passage starts at the first game, to play all six in
  * a row; on a passage's first day ([startsFirstDay]) each pass raises it, up to level 3. A new
  * passage, and every one in [learn], opens on "Read and listen" first ([showsIntroduction], #479).
+ *
+ * [daily] is today's verse to memorize (#502): [ids] start with it, and it plays one game, the
+ * one for its level, then a page says it's done; the rest of the list follows as usual.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -243,6 +248,7 @@ fun MemorizePracticeView(
     game: PracticeGame?,
     modifier: Modifier = Modifier,
     learn: Boolean = false,
+    daily: Boolean = false,
     onOpenInBible: (MemoryVerse) -> Unit,
     onDone: () -> Unit
 ) {
@@ -254,6 +260,7 @@ fun MemorizePracticeView(
     val catalog by bibleViewModel.availableVersions.collectAsState()
     val streakDays by bibleViewModel.practiceStreakDays.collectAsState()
     val gamePlays by bibleViewModel.gamePlays.collectAsState()
+    val dailyPick by bibleViewModel.dailyMemoryPick.collectAsState()
     LaunchedEffect(Unit) { if (!loaded) bibleViewModel.loadLibrary() }
 
     val seed = rememberSaveable { Random.nextInt() }
@@ -282,7 +289,11 @@ fun MemorizePracticeView(
         textMissing = chosen.size < listed.size
         val random = Random(seed + round)
         firstDayIds = (firstDayIds + bibleViewModel.startFirstDayPractice(chosen)).distinct()
-        pageCodes = buildPracticePages(chosen, PracticeChoice(game), random, learn) { verse ->
+        // Today's verse is first only while its text is there: otherwise the feed is an ordinary one.
+        val dailyFeed = daily && chosen.firstOrNull()?.localId == ids.firstOrNull()
+        pageCodes = buildPracticePages(
+            chosen, PracticeChoice(game), random, learn, localEpochDay(System.currentTimeMillis()), dailyFeed
+        ) { verse ->
             referenceDecoys(
                 verse.passage, verses.map { it.passage }, chapterVerseCount(verse, textByKey), random
             ) { passageText(verse.versionId, it, textByKey).isNotBlank() }.size == com.application.bibleapp.data.model.REFERENCE_DECOYS
@@ -309,6 +320,23 @@ fun MemorizePracticeView(
                 ) { index ->
                     Box(Modifier.fillMaxSize().bringIntoViewResponder(KeepPageInPlace)) {
                         when (val page = currentPages[index]) {
+                            PracticePage.DailyDone -> {
+                                val today = (currentPages.firstOrNull() as? PracticePage.Game)?.verseLocalId
+                                val verse = verses.firstOrNull { it.localId == today }
+                                val next = (currentPages.getOrNull(index + 1) as? PracticePage.Game)?.takeIf { !it.bonus }
+                                    ?.let { n -> verses.firstOrNull { it.localId == n.verseLocalId } }
+                                DailyDonePage(
+                                    done = dailyPick?.let { it.localId == today && it.done && it.day == dailyVerseDateKey() } == true,
+                                    verse = verse,
+                                    text = verse?.let(textOf).orEmpty(),
+                                    reference = verse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
+                                    streakDays = streakDays,
+                                    nextReference = next?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
+                                    onBackToToday = { scope.launch { pagerState.animateScrollToPage(0) } },
+                                    onNext = { scope.launch { pagerState.animateScrollToPage(index + 1) } },
+                                    onDone = onDone
+                                )
+                            }
                             PracticePage.Summary -> {
                                 // Bonus rounds don't count; a passage played in several games counts once.
                                 val played = outcomes.filterKeys { (currentPages[it.page] as? PracticePage.Game)?.bonus == false }
@@ -358,12 +386,15 @@ fun MemorizePracticeView(
                                     }
                                     else -> UpNext.Finish
                                 }
+                                // Today's verse plays one game (#502): a pass moves on to the page saying it's done.
+                                val today = index == 0 && currentPages.getOrNull(1) == PracticePage.DailyDone
                                 PracticePassagePage(
                                     verse = verse,
                                     page = page,
-                                    mixed = game == null,
+                                    mixed = game == null && !today,
                                     learn = learn,
-                                    pageNumber = index + 1,
+                                    today = today,
+                                    pageNumber = currentPages.take(index + 1).count { it is PracticePage.Game },
                                     pageCount = gamePages,
                                     upNext = upNext,
                                     text = textOf(verse),
@@ -434,11 +465,13 @@ private data class PageOutcome(
 
 private fun encodePage(page: PracticePage): String = when (page) {
     PracticePage.Summary -> "S"
+    PracticePage.DailyDone -> "D"
     is PracticePage.Game -> "G:${page.verseLocalId}:${page.game.name}:${page.bonus}"
 }
 
 private fun decodePage(code: String): PracticePage {
     if (code == "S") return PracticePage.Summary
+    if (code == "D") return PracticePage.DailyDone
     val (_, id, game, bonus) = code.split(':')
     return PracticePage.Game(id.toLong(), PracticeGame.valueOf(game), bonus.toBoolean())
 }
@@ -484,7 +517,7 @@ private fun chapterVerseCount(verse: MemoryVerse, textByKey: Map<VerseTextKey, S
     }.maxOfOrNull { it.location.verse } ?: verse.verseEnd
 
 /** The passage's language (ISO 639-3) for reading aloud: KJV's when it's shown in KJV (#78). */
-private fun languageCodeOf(versionId: String, shownInKjv: Boolean, catalog: List<BibleTranslation>): String? = when {
+internal fun languageCodeOf(versionId: String, shownInKjv: Boolean, catalog: List<BibleTranslation>): String? = when {
     shownInKjv || versionId == DEFAULT_VERSION.id -> "eng"
     else -> LicensedBibles.languageCode(versionId) ?: catalog.firstOrNull { it.id == versionId }?.languageCode
 }
@@ -525,6 +558,7 @@ private fun PracticePassagePage(
     page: PracticePage.Game,
     mixed: Boolean,
     learn: Boolean,
+    today: Boolean,
     pageNumber: Int,
     pageCount: Int,
     upNext: UpNext,
@@ -608,6 +642,7 @@ private fun PracticePassagePage(
                 verse = verse,
                 reference = if (page.game == PracticeGame.WHICH_REFERENCE) null else reference,
                 gameLabel = gameLabel,
+                today = today,
                 pageNumber = pageNumber,
                 pageCount = pageCount,
                 gameName = stringResource(game?.let(::gameNameRes) ?: R.string.practice_game_read),
@@ -983,6 +1018,7 @@ private fun PracticeHeader(
     verse: MemoryVerse,
     reference: String?,
     gameLabel: String?,
+    today: Boolean,
     pageNumber: Int,
     pageCount: Int,
     gameName: String,
@@ -992,7 +1028,8 @@ private fun PracticeHeader(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
-                text = stringResource(R.string.practice_page_of, pageNumber, pageCount) +
+                // "Today's verse" in place of "1 of 6" on the daily verse (#502).
+                text = (if (today) stringResource(R.string.practice_daily_header) else stringResource(R.string.practice_page_of, pageNumber, pageCount)) +
                     (gameLabel?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
@@ -2468,7 +2505,7 @@ private fun PracticeSummary(
 
 /** "Psalm 23:1: level 3, next practice tomorrow", on the summary (#442). */
 @Composable
-private fun summaryLine(reference: String, verse: MemoryVerse, nowMillis: Long): String {
+internal fun summaryLine(reference: String, verse: MemoryVerse, nowMillis: Long): String {
     if (verse.status == MemoryStatus.MEMORIZED) return stringResource(R.string.practice_summary_verse_memorized, reference)
     return when (val days = daysUntilReview(verse, nowMillis) ?: 0) {
         0 -> stringResource(R.string.practice_summary_verse_today, reference, verse.level)
