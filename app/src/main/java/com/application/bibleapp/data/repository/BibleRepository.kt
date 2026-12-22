@@ -16,6 +16,7 @@ import com.application.bibleapp.data.model.Footnote
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
+import com.application.bibleapp.data.model.FirstDayVerses
 import com.application.bibleapp.data.model.PracticeStreak
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
@@ -843,6 +844,19 @@ class BibleRepository(
     fun loadPracticeStreak(): PracticeStreak =
         PracticeStreak(prefs.getString(KEY_PRACTICE_STREAK_DAY, null), prefs.getInt(KEY_PRACTICE_STREAK_DAYS, 0))
 
+    /** The passages that began their first day today (#481). Kept on this device only. */
+    fun loadFirstDayVerses(): FirstDayVerses = FirstDayVerses(
+        prefs.getString(KEY_FIRST_DAY_DAY, null),
+        prefs.getString(KEY_FIRST_DAY_IDS, null).orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    )
+
+    fun saveFirstDayVerses(firstDay: FirstDayVerses) {
+        prefs.edit()
+            .putString(KEY_FIRST_DAY_DAY, firstDay.day)
+            .putString(KEY_FIRST_DAY_IDS, firstDay.ids.joinToString(","))
+            .apply()
+    }
+
     fun savePracticeStreak(streak: PracticeStreak) {
         prefs.edit()
             .putString(KEY_PRACTICE_STREAK_DAY, streak.lastDay)
@@ -1103,6 +1117,8 @@ class BibleRepository(
         const val KEY_HOME_MEMORIZE_DAY = "home_memorize_pick_day"
         const val KEY_PRACTICE_STREAK_DAY = "memorize_practice_streak_day"
         const val KEY_PRACTICE_STREAK_DAYS = "memorize_practice_streak_days"
+        const val KEY_FIRST_DAY_DAY = "memorize_first_day_day"
+        const val KEY_FIRST_DAY_IDS = "memorize_first_day_ids"
         const val KEY_HOME_MEMORIZE_ID = "home_memorize_pick_id"
         const val KEY_HOME_MEMORIZE_PREVIOUS_ID = "home_memorize_pick_previous_id"
         const val KEY_VERSE_TEXT_SCALE = "verse_text_scale"

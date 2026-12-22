@@ -1542,6 +1542,17 @@ class BibleViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, _practiceStreak.value.current(dailyVerseDateKey(), previousDailyVerseDateKey()))
 
     /**
+     * A practice of [verses] is starting: which of them are on their first day (#442). Those that
+     * begin it now are remembered for the rest of the day, so leaving Memorize and coming back
+     * doesn't stop their climb (#481).
+     */
+    fun startFirstDayPractice(verses: List<MemoryVerse>): Set<Long> {
+        val (ids, firstDay) = repository.loadFirstDayVerses().starting(verses, dailyVerseDateKey(), System.currentTimeMillis())
+        repository.saveFirstDayVerses(firstDay)
+        return ids
+    }
+
+    /**
      * A practice game finished (#363): moves the passage along the schedule
      * ([applyPracticeResult]), saves the change for sync, and counts today for the streak. The
      * Library list is updated in place, so the next game and the cards see it at once. Null if the

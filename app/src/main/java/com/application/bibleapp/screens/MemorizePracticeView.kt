@@ -219,7 +219,8 @@ fun MemorizePracticeView(
     // Passages left out because their text isn't on the device (a licensed chapter not read yet, offline).
     var textMissing by rememberSaveable { mutableStateOf(false) }
     // Passages on their first day when the practice began (#442), kept through "Practice again"
-    // (it's only one day either way: applyPracticeResult checks the day).
+    // (it's only one day either way: applyPracticeResult checks the day). The view model also
+    // remembers them for the day, for a practice opened again later (#481).
     var firstDayIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val pages = remember(pageCodes) { pageCodes?.map(::decodePage) }
     val outcomes = remember(outcomeCodes) { outcomeCodes.associate(::decodeOutcome) }
@@ -233,8 +234,7 @@ fun MemorizePracticeView(
         val chosen = listed.filter { textOf(it).isNotBlank() }
         textMissing = chosen.size < listed.size
         val random = Random(seed + round)
-        val now = System.currentTimeMillis()
-        firstDayIds = (firstDayIds + chosen.filter { startsFirstDay(it, now) }.map { it.localId }).distinct()
+        firstDayIds = (firstDayIds + bibleViewModel.startFirstDayPractice(chosen)).distinct()
         pageCodes = buildPracticePages(chosen, PracticeChoice(game), random, learn) { verse ->
             referenceDecoys(
                 verse.passage, verses.map { it.passage }, chapterVerseCount(verse, textByKey), random
