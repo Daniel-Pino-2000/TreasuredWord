@@ -152,6 +152,11 @@ before code.
     progress only with strictly newer progress, and answers every create or update with what it
     kept, so a phone that was offline adopts the newer progress instead of overwriting it. A
     stale write isn't an error. Deleting a passage is still last-write-wins, like a highlight.
+22. **The Memorize streak syncs as the days practiced, not as a count** (#462). Two devices can't
+    be merged from "last day + days in a row" (a tablet Monday–Wednesday and a phone Thursday
+    say 3 and 1; the streak is 4). A set of days merges by union, so there are no conflicts and
+    no rule to pick a winner; each device works out the streak from the merged days. Days are
+    the phone's local calendar dates, so the streak follows the person's own day.
 
 ---
 
@@ -347,7 +352,7 @@ Errors: `401 UNAUTHORIZED`
 Auth: required
 Request: `DeleteAccountRequest` with exactly one of `password` or `googleIdToken`, a fresh Google
 ID token for the Google account linked to this account (decision 5)
-Success: `204 No Content` — deletes the account and cascades to all owned highlights, notes, Memorize passages, reading progress, and refresh tokens (decision 6)
+Success: `204 No Content` — deletes the account and cascades to all owned highlights, notes, Memorize passages and practice days, reading progress, and refresh tokens (decision 6)
 Errors: `400 VALIDATION_ERROR` (neither given), `401 UNAUTHORIZED` (bad/missing token),
 `401 INVALID_CREDENTIALS` (wrong password, or a Google account that isn't this account's),
 `401 INVALID_GOOGLE_TOKEN`, `503 GOOGLE_SIGN_IN_UNAVAILABLE`
@@ -601,6 +606,38 @@ Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`
 Auth: required
 Success: `204 No Content` (soft delete)
 Errors: `401 UNAUTHORIZED`, `404 NOT_FOUND`
+
+### Practice days (the Memorize streak)
+
+The days someone passed their daily verse (#462, decision 22), as ISO dates (`"2026-12-22"`) in
+the phone's own calendar. The server keeps the last 400 days per account; older ones are deleted
+on the next push. Deleting the account deletes them (cascade).
+
+```kotlin
+@Serializable
+data class PracticeDaysRequest(val days: List<String> = emptyList())   // at most 400
+
+@Serializable
+data class PracticeDaysResponse(val days: List<String>)   // every day kept, oldest first
+```
+
+### `GET /api/v1/practice-days`
+Auth: required
+Query params: `since` (optional ISO date: only days on or after it)
+Success: `200 OK` → `PracticeDaysResponse`
+Errors: `401 UNAUTHORIZED`
+
+### `POST /api/v1/practice-days`
+Auth: required
+Request: `PracticeDaysRequest` (may be empty: then it's just a pull)
+Success: `200 OK` → `PracticeDaysResponse` with every day kept, so one request both pushes and
+pulls. A day already stored is ignored, so sending the same day twice is harmless; days older
+than the 400-day window are dropped without an error.
+Errors: `400 VALIDATION_ERROR` (not an ISO date, more than a day ahead of the server's UTC date,
+or more than 400 days), `401 UNAUTHORIZED`
+
+The Android app sends this on every sync pass after the Memorize list, with the days practiced
+on the device since the last accepted push. Old app versions never call it.
 
 ---
 

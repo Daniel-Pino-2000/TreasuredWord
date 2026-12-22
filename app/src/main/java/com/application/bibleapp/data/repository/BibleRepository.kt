@@ -19,7 +19,7 @@ import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.DailyMemoryPick
 import com.application.bibleapp.data.model.FirstDayVerses
 import com.application.bibleapp.data.model.PracticeGame
-import com.application.bibleapp.data.model.PracticeStreak
+import com.application.bibleapp.data.model.PracticeDays
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
 import com.application.bibleapp.data.model.Note
@@ -860,8 +860,53 @@ class BibleRepository(
             .apply()
     }
 
-    fun loadPracticeStreak(): PracticeStreak =
-        PracticeStreak(prefs.getString(KEY_PRACTICE_STREAK_DAY, null), prefs.getInt(KEY_PRACTICE_STREAK_DAYS, 0))
+    /**
+     * The Memorize streak's days (#462). The first time after the update, the old streak
+     * (last day and count) becomes its days, unsent, so it survives and reaches the account.
+     */
+    override fun loadPracticeDays(): PracticeDays = synchronized(practiceDaysLock) {
+        if (!prefs.contains(KEY_PRACTICE_DAYS_SYNCED) && !prefs.contains(KEY_PRACTICE_DAYS_PENDING)) {
+            val legacy = PracticeDays.fromLegacyStreak(
+                prefs.getString(KEY_PRACTICE_STREAK_DAY, null),
+                prefs.getInt(KEY_PRACTICE_STREAK_DAYS, 0)
+            )
+            savePracticeDays(legacy)
+            prefs.edit().remove(KEY_PRACTICE_STREAK_DAY).remove(KEY_PRACTICE_STREAK_DAYS).apply()
+            return legacy
+        }
+        PracticeDays(
+            synced = prefs.getString(KEY_PRACTICE_DAYS_SYNCED, null).toDaySet(),
+            pending = prefs.getString(KEY_PRACTICE_DAYS_PENDING, null).toDaySet()
+        )
+    }
+
+    /** Today ([practiceDayKey]) counts for the streak (#502). Returns the days now kept. */
+    fun recordPracticeDay(today: String): PracticeDays = synchronized(practiceDaysLock) {
+        val days = loadPracticeDays().practiced(today)
+        savePracticeDays(days)
+        days
+    }
+
+    override fun markPracticeDaysPushed(sent: Set<String>, serverDays: Set<String>): Boolean = synchronized(practiceDaysLock) {
+        val before = loadPracticeDays()
+        val after = before.pushed(sent, serverDays)
+        savePracticeDays(after)
+        after.all != before.all
+    }
+
+    /** Sign-out or another account (#462): the account's days leave with it, unsent ones stay. */
+    private fun removeAccountPracticeDays() = synchronized(practiceDaysLock) {
+        savePracticeDays(loadPracticeDays().withoutAccountDays())
+    }
+
+    private fun savePracticeDays(days: PracticeDays) {
+        prefs.edit()
+            .putString(KEY_PRACTICE_DAYS_SYNCED, days.synced.sorted().joinToString(","))
+            .putString(KEY_PRACTICE_DAYS_PENDING, days.pending.sorted().joinToString(","))
+            .apply()
+    }
+
+    private fun String?.toDaySet(): Set<String> = orEmpty().split(',').filter { it.isNotBlank() }.toSet()
 
     /** The passages that began their first day today (#481). Kept on this device only. */
     fun loadFirstDayVerses(): FirstDayVerses = FirstDayVerses(
@@ -882,13 +927,6 @@ class BibleRepository(
 
     fun saveGamePlays(game: PracticeGame, plays: Int) {
         prefs.edit().putInt(KEY_GAME_PLAYS_PREFIX + game.name, plays).apply()
-    }
-
-    fun savePracticeStreak(streak: PracticeStreak) {
-        prefs.edit()
-            .putString(KEY_PRACTICE_STREAK_DAY, streak.lastDay)
-            .putInt(KEY_PRACTICE_STREAK_DAYS, streak.days)
-            .apply()
     }
 
     /** The verse image editor's last choices (#254), so the next image starts from them. Before
@@ -1078,6 +1116,7 @@ class BibleRepository(
     suspend fun removeAccountContent() = withContext(Dispatchers.IO) {
         BibleDatabaseManager.deleteAllUserContent(context)
         clearSyncState(context)
+        removeAccountPracticeDays()
         MemorizeWidgetUpdates.refreshNow(context) // its passage left with the account (#364)
     }
 
@@ -1093,6 +1132,7 @@ class BibleRepository(
         if (owner != null && owner != userId) {
             BibleDatabaseManager.deleteContentSyncedToAnAccount(context)
             clearSyncState(context)
+            removeAccountPracticeDays()
         }
         prefs.edit().putString(KEY_CONTENT_OWNER, userId).apply()
     }
@@ -1116,6 +1156,9 @@ class BibleRepository(
         /** Guards the reading position's compare-then-write steps (#82): the reader saves it on
          *  the main thread while a sync pass reads and writes it in the background. */
         private val readingLock = Any()
+
+        /** Guards the streak days' read-then-write (#462): a game and a sync pass both change them. */
+        private val practiceDaysLock = Any()
 
         /** Forgets the sync watermarks and status, so the next sync pulls everything, and which
          *  account the content belongs to. Also forgets when the reading position last changed,
@@ -1148,6 +1191,10 @@ class BibleRepository(
         const val KEY_DAILY_MEMORIZE_PREVIOUS_ID = "daily_memorize_pick_previous_id"
         const val KEY_DAILY_MEMORIZE_DONE = "daily_memorize_pick_done"
         const val KEY_PRACTICE_STREAK_DAYS = "memorize_practice_streak_days"
+        /** The streak's days (#462), comma-separated ISO dates: the account's, and this device's unsent ones.
+         *  They replace the two keys above, which are only read once, to carry the old streak over. */
+        const val KEY_PRACTICE_DAYS_SYNCED = "memorize_practice_days_synced"
+        const val KEY_PRACTICE_DAYS_PENDING = "memorize_practice_days_pending"
         const val KEY_FIRST_DAY_DAY = "memorize_first_day_day"
         const val KEY_FIRST_DAY_IDS = "memorize_first_day_ids"
         /** Followed by a [PracticeGame] name (#476). */

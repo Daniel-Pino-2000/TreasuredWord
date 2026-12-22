@@ -380,15 +380,57 @@ class MemoryPracticeTest {
 
     @Test
     fun `the streak counts days in a row and breaks after a missed day`() {
-        val none = PracticeStreak(null, 0)
-        val first = none.practiced(today = "2026-326", yesterday = "2026-325")
-        assertEquals(PracticeStreak("2026-326", 1), first)
-        assertEquals(first, first.practiced("2026-326", "2026-325"))
-        val second = first.practiced("2026-327", "2026-326")
-        assertEquals(2, second.days)
-        assertEquals(2, second.current("2026-328", "2026-327"))
-        assertEquals(0, second.current("2026-329", "2026-328"))
-        assertEquals(1, second.practiced("2026-330", "2026-329").days)
+        val first = PracticeDays().practiced("2026-11-22")
+        assertEquals(PracticeDays(pending = setOf("2026-11-22")), first)
+        assertEquals(first, first.practiced("2026-11-22"))
+        val second = first.practiced("2026-11-23")
+        assertEquals(2, second.streak("2026-11-23"))
+        assertEquals("yesterday still counts until today is done", 2, second.streak("2026-11-24"))
+        assertEquals(0, second.streak("2026-11-25"))
+        assertEquals(1, second.practiced("2026-11-26").streak("2026-11-26"))
+    }
+
+    @Test
+    fun `the streak runs across month and year ends`() {
+        val days = PracticeDays(synced = setOf("2025-12-30", "2025-12-31"), pending = setOf("2026-01-01", "2026-02-28", "2026-03-01"))
+        assertEquals(3, days.streak("2026-01-01"))
+        assertEquals(2, days.streak("2026-03-01"))
+        assertEquals("2024-02-29", previousPracticeDay("2024-03-01"))
+    }
+
+    @Test
+    fun `a sync keeps the account's days and only what was practiced during it stays unsent`() {
+        val sent = setOf("2026-12-16")
+        val during = PracticeDays(pending = sent).practiced("2026-12-17")
+        val after = during.pushed(sent, serverDays = setOf("2026-12-14", "2026-12-15", "2026-12-16"))
+        assertEquals(PracticeDays(synced = setOf("2026-12-14", "2026-12-15", "2026-12-16"), pending = setOf("2026-12-17")), after)
+        assertEquals(4, after.streak("2026-12-17"))
+        assertEquals(PracticeDays(pending = setOf("2026-12-17")), after.withoutAccountDays())
+    }
+
+    @Test
+    fun `days older than the kept window are dropped`() {
+        val old = practiceDayMinus("2026-12-22", PRACTICE_DAYS_KEPT + 1)
+        val days = PracticeDays(synced = setOf(old)).practiced("2026-12-22")
+        assertEquals(PracticeDays(pending = setOf("2026-12-22")), days)
+    }
+
+    @Test
+    fun `the streak from before the sync becomes its days`() {
+        // Day 356 of 2026 is December 22; a 3-day streak ending then.
+        val days = PracticeDays.fromLegacyStreak("2026-356", 3)
+        assertEquals(PracticeDays(pending = setOf("2026-12-20", "2026-12-21", "2026-12-22")), days)
+        assertEquals(3, days.streak("2026-12-23"))
+        assertEquals(2, PracticeDays.fromLegacyStreak("2026-1", 2).pending.size)
+        assertTrue(PracticeDays.fromLegacyStreak("2026-1", 2).pending.contains("2025-12-31"))
+        assertEquals(PracticeDays(), PracticeDays.fromLegacyStreak(null, 0))
+        assertEquals(PracticeDays(), PracticeDays.fromLegacyStreak("garbage", 4))
+    }
+
+    @Test
+    fun `the day key is the local ISO date`() {
+        val calendar = java.util.Calendar.getInstance().apply { clear(); set(2026, java.util.Calendar.JANUARY, 5) }
+        assertEquals("2026-01-05", practiceDayKey(calendar))
     }
 
     @Test

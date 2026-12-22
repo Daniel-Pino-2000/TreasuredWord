@@ -28,7 +28,8 @@ class AccountContentSync(context: Context) {
     /** Uploads whatever hasn't synced yet, as far as the server can be reached, and returns how
      *  many highlights and notes are still only on this device. */
     suspend fun uploadPendingChanges(): Int = SyncWorker.syncMutex.withLock {
-        if (bibleRepository.countPendingChanges() > 0) {
+        // The streak's unsent days (#462) go too, though they aren't counted in the warning.
+        if (bibleRepository.countPendingChanges() > 0 || bibleRepository.loadPracticeDays().pending.isNotEmpty()) {
             val engine = SyncEngine(bibleRepository, HighlightRepository(), NoteRepository(), ReadingProgressRepository(), MemoryVerseRepository())
             try {
                 engine.pushPending()
