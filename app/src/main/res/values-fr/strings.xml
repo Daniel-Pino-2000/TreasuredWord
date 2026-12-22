@@ -724,15 +724,10 @@
     <string name="practice_game_mixed">Mélangé</string>
     <string name="practice_game_mixed_hint">Chaque verset reçoit le jeu adapté à son niveau</string>
     <string name="practice_game_read">Lire et écouter</string>
-    <string name="practice_game_read_hint">Lisez le verset en entier, ou écoutez-le à voix haute</string>
     <string name="practice_game_gaps">Texte à trous</string>
     <string name="practice_game_gaps_hint">Touchez les mots manquants</string>
     <string name="practice_game_order">Remettre dans l\'ordre</string>
     <string name="practice_game_order_hint">Touchez les morceaux de phrase dans le bon ordre</string>
-    <string name="practice_game_letters">Premières lettres</string>
-    <string name="practice_game_letters_hint">Seule la première lettre de chaque mot est visible</string>
-    <string name="practice_game_fading">Mots qui s\'effacent</string>
-    <string name="practice_game_fading_hint">Les mots disparaissent jusqu\'au dernier</string>
     <string name="practice_game_type">L\'écrire de mémoire</string>
     <string name="practice_game_type_hint">Écrivez tout le verset : la preuve que vous le connaissez</string>
     <string name="practice_game_reference">Quelle référence ?</string>
@@ -753,33 +748,16 @@
     <string name="practice_moving_on">Passage au jeu suivant</string>
     <string name="practice_listen">Écouter</string>
     <string name="practice_stop">Arrêter</string>
-    <string name="practice_read_done">Je l\'ai lu</string>
     <string name="practice_gaps_instructions">Touchez les mots manquants dans l\'ordre.</string>
     <string name="practice_gap_blank">trou</string>
     <string name="practice_not_that_one">Pas celui-là. Réessayez.</string>
     <string name="practice_order_instructions">Touchez les morceaux de phrase dans le bon ordre.</string>
-    <string name="practice_letters_instructions">Récitez le verset dans votre tête, puis vérifiez-le mot par mot.</string>
-    <string name="practice_letters_next_word">Mot suivant</string>
-    <string name="practice_show_all">Tout afficher</string>
-    <string name="practice_got_it">Je le savais</string>
-    <string name="practice_not_yet">Pas encore</string>
-    <string name="practice_fading_instructions">Lisez le verset à voix haute. Chaque appui cache plus de mots.</string>
-    <string name="practice_fading_hide">Cacher plus de mots</string>
-    <string name="practice_fading_recite">Récitez-le maintenant de mémoire, puis vérifiez.</string>
-    <string name="practice_fading_show">Afficher le verset</string>
-    <string name="practice_check_yourself">L\'avez-vous bien récité ?</string>
     <string name="practice_type_instructions">Écrivez tout le passage de mémoire.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">Comment jouer : %1$s</string>
     <string name="practice_help_close">Compris</string>
     <string name="practice_read_instructions">Lisez le verset, ou touchez Écouter pour l\'entendre.</string>
     <string name="practice_reference_instructions">Touchez la bonne réponse parmi les quatre.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Lisez le verset lentement, à voix haute si possible.</item>
-        <item>Touchez Écouter pour l\'entendre lu à voix haute.</item>
-        <item>Touchez « Je l\'ai lu » quand vous avez fini.</item>
-    </string-array>
-    <string name="practice_help_read_pass">Rien à rater : il suffit de le lire.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Certains mots du verset sont cachés.</item>
         <item>Touchez les mots manquants ci-dessous, dans l\'ordre du verset.</item>
@@ -809,6 +787,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Lampe</string>
     <string name="practice_game_lamp_hint">Devinez les mots cachés lettre par lettre avant que l\'huile ne s\'épuise</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Lampe : tous les mots</string>
+    <string name="practice_game_lamp_all_hint">Tous les mots cachés : devinez-les lettre par lettre</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Continuer</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Passer</string>
     <string name="practice_lamp_instructions">Touchez des lettres pour compléter le mot en surbrillance. Une lettre fausse brûle une goutte d\'huile.</string>
     <string-array name="practice_help_lamp_steps">
         <item>La moitié des mots est cachée, ou tous quand le verset est plus avancé. Ils viennent un par un, dans l\'ordre, et les mots d\'avant sont votre indice.</item>
@@ -832,16 +817,6 @@
     <string name="practice_lamp_too_many_shown">Plus d\'un quart des mots ont été montrés. Réessayez avec moins.</string>
     <string name="practice_lamp_lost">La lampe s\'est éteinte.</string>
     <string name="practice_lamp_legend">Les mots en rouge ont été montrés ou pas atteints.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Seule la première lettre de chaque mot s\'affiche.</item>
-        <item>Récitez le verset dans votre tête, puis vérifiez avec « Mot suivant ».</item>
-        <item>Dites ensuite honnêtement si vous le saviez.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Lisez le verset à voix haute.</item>
-        <item>Touchez « Cacher plus de mots » et relisez, jusqu\'à ce qu\'il n\'en reste plus.</item>
-        <item>Récitez-le de mémoire, puis affichez le verset pour vérifier.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Écrivez tout le verset sans regarder.</item>
         <item>Touchez Vérifier pour voir chaque mot marqué.</item>
@@ -853,7 +828,6 @@
         <item>Touchez l\'un des quatre choix.</item>
     </string-array>
     <string name="practice_help_reference_pass">Votre premier choix doit être le bon.</string>
-    <string name="practice_help_self_check_pass">Réussi quand vous touchez « Je le savais ». Soyez honnête.</string>
     <string name="practice_type_label">Le verset</string>
     <string name="practice_type_check">Vérifier</string>
     <string name="practice_type_score">%1$d %% juste</string>

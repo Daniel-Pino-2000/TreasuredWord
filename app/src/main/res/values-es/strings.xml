@@ -741,15 +741,10 @@
     <string name="practice_game_mixed">Mixto</string>
     <string name="practice_game_mixed_hint">Cada versículo tiene el juego de su nivel</string>
     <string name="practice_game_read">Leer y escuchar</string>
-    <string name="practice_game_read_hint">Lee el versículo completo o escúchalo en voz alta</string>
     <string name="practice_game_gaps">Completa los huecos</string>
     <string name="practice_game_gaps_hint">Toca las palabras que faltan</string>
     <string name="practice_game_order">Ponlo en orden</string>
     <string name="practice_game_order_hint">Toca las frases en el orden correcto</string>
-    <string name="practice_game_letters">Primeras letras</string>
-    <string name="practice_game_letters_hint">Solo se ve la primera letra de cada palabra</string>
-    <string name="practice_game_fading">Palabras que se borran</string>
-    <string name="practice_game_fading_hint">Las palabras desaparecen hasta que no queda ninguna</string>
     <string name="practice_game_type">Escríbelo de memoria</string>
     <string name="practice_game_type_hint">Escribe el versículo completo: la prueba de que lo sabes</string>
     <string name="practice_game_reference">¿Qué cita es?</string>
@@ -770,33 +765,16 @@
     <string name="practice_moving_on">Pasando al siguiente juego</string>
     <string name="practice_listen">Escuchar</string>
     <string name="practice_stop">Detener</string>
-    <string name="practice_read_done">Ya lo leí</string>
     <string name="practice_gaps_instructions">Toca las palabras que faltan, en orden.</string>
     <string name="practice_gap_blank">hueco</string>
     <string name="practice_not_that_one">Esa no. Inténtalo de nuevo.</string>
     <string name="practice_order_instructions">Toca las frases en el orden correcto.</string>
-    <string name="practice_letters_instructions">Di el versículo mentalmente y luego compruébalo palabra por palabra.</string>
-    <string name="practice_letters_next_word">Siguiente palabra</string>
-    <string name="practice_show_all">Mostrar todo</string>
-    <string name="practice_got_it">Lo sabía</string>
-    <string name="practice_not_yet">Todavía no</string>
-    <string name="practice_fading_instructions">Lee el versículo en voz alta. Cada toque oculta más palabras.</string>
-    <string name="practice_fading_hide">Ocultar más palabras</string>
-    <string name="practice_fading_recite">Ahora dilo de memoria y luego compruébalo.</string>
-    <string name="practice_fading_show">Mostrar el versículo</string>
-    <string name="practice_check_yourself">¿Te lo sabías bien?</string>
     <string name="practice_type_instructions">Escribe todo el pasaje de memoria.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">Cómo se juega: %1$s</string>
     <string name="practice_help_close">Entendido</string>
     <string name="practice_read_instructions">Lee el versículo o toca Escuchar para oírlo.</string>
     <string name="practice_reference_instructions">Toca la correcta entre las cuatro opciones.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Lee el versículo despacio, en voz alta si puedes.</item>
-        <item>Toca Escuchar para oírlo leído en voz alta.</item>
-        <item>Toca «Ya lo leí» cuando termines.</item>
-    </string-array>
-    <string name="practice_help_read_pass">No hay nada que fallar: basta con leerlo.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Faltan algunas palabras del versículo.</item>
         <item>Toca abajo las palabras que faltan, en su orden.</item>
@@ -826,6 +804,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Lámpara</string>
     <string name="practice_game_lamp_hint">Adivina palabras ocultas letra a letra antes de que se acabe el aceite</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Lámpara: todas</string>
+    <string name="practice_game_lamp_all_hint">Todas las palabras ocultas: adivínalas letra a letra</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Continuar</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Omitir</string>
     <string name="practice_lamp_instructions">Toca letras para completar la palabra resaltada. Una letra equivocada quema una gota de aceite.</string>
     <string-array name="practice_help_lamp_steps">
         <item>Se oculta la mitad de las palabras, o todas cuando el versículo está más avanzado. Llegan de una en una, en orden, y las palabras anteriores son tu pista.</item>
@@ -849,16 +834,6 @@
     <string name="practice_lamp_too_many_shown">Se mostró más de una cuarta parte de las palabras. Inténtalo otra vez con menos.</string>
     <string name="practice_lamp_lost">La lámpara se apagó.</string>
     <string name="practice_lamp_legend">Las palabras en rojo se mostraron o no se alcanzaron.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Solo se ve la primera letra de cada palabra.</item>
-        <item>Di el versículo en tu mente y compruébalo con «Siguiente palabra».</item>
-        <item>Luego di con sinceridad si lo sabías.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Lee el versículo en voz alta.</item>
-        <item>Toca «Ocultar más palabras» y léelo otra vez, hasta que no quede ninguna.</item>
-        <item>Dilo de memoria y luego muestra el versículo para comprobarlo.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Escribe todo el versículo sin mirar.</item>
         <item>Toca Comprobar para ver cada palabra marcada.</item>
@@ -870,7 +845,6 @@
         <item>Toca una de las cuatro opciones.</item>
     </string-array>
     <string name="practice_help_reference_pass">Tu primera elección tiene que ser la correcta.</string>
-    <string name="practice_help_self_check_pass">Pasas al tocar «Lo sabía». Responde con sinceridad.</string>
     <string name="practice_type_label">El versículo</string>
     <string name="practice_type_check">Comprobar</string>
     <string name="practice_type_score">%1$d %% bien</string>

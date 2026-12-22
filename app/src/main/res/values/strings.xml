@@ -803,15 +803,10 @@
     <string name="practice_game_mixed">Mixed</string>
     <string name="practice_game_mixed_hint">Each verse gets the game that fits its level</string>
     <string name="practice_game_read">Read and listen</string>
-    <string name="practice_game_read_hint">Read the whole verse, or hear it read aloud</string>
     <string name="practice_game_gaps">Fill the gaps</string>
     <string name="practice_game_gaps_hint">Tap the missing words</string>
     <string name="practice_game_order">Put it in order</string>
     <string name="practice_game_order_hint">Tap the phrases in the right order</string>
-    <string name="practice_game_letters">First letters</string>
-    <string name="practice_game_letters_hint">Only the first letter of each word shows</string>
-    <string name="practice_game_fading">Fading words</string>
-    <string name="practice_game_fading_hint">Words disappear until none are left</string>
     <string name="practice_game_type">Type it from memory</string>
     <string name="practice_game_type_hint">Type the whole verse: the proof you know it</string>
     <string name="practice_game_reference">Which reference?</string>
@@ -843,22 +838,11 @@
     <string name="practice_moving_on">Moving on to the next game</string>
     <string name="practice_listen">Listen</string>
     <string name="practice_stop">Stop</string>
-    <string name="practice_read_done">I\'ve read it</string>
     <string name="practice_gaps_instructions">Tap the missing words in order.</string>
     <!-- Spoken in place of a missing word, for TalkBack -->
     <string name="practice_gap_blank">blank</string>
     <string name="practice_not_that_one">Not that one. Try again.</string>
     <string name="practice_order_instructions">Tap the phrases in the right order.</string>
-    <string name="practice_letters_instructions">Say the verse in your head, then check it word by word.</string>
-    <string name="practice_letters_next_word">Next word</string>
-    <string name="practice_show_all">Show all</string>
-    <string name="practice_got_it">Got it</string>
-    <string name="practice_not_yet">Not yet</string>
-    <string name="practice_fading_instructions">Read the verse aloud. Each tap hides more words.</string>
-    <string name="practice_fading_hide">Hide more words</string>
-    <string name="practice_fading_recite">Now say it from memory, then check.</string>
-    <string name="practice_fading_show">Show the verse</string>
-    <string name="practice_check_yourself">Did you get it right?</string>
     <string name="practice_type_instructions">Type the whole passage from memory.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <!-- Title of a game's "How to play" sheet (#476), and the spoken label of the ? button on every game. %1$s is the game's name -->
@@ -867,12 +851,6 @@
     <string name="practice_help_close">Got it</string>
     <string name="practice_read_instructions">Read the verse, or tap Listen to hear it.</string>
     <string name="practice_reference_instructions">Tap the right one of the four choices.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Read the verse slowly, out loud if you can.</item>
-        <item>Tap Listen to hear it read aloud.</item>
-        <item>Tap “I\'ve read it” when you\'re done.</item>
-    </string-array>
-    <string name="practice_help_read_pass">There\'s nothing to get wrong: reading it is enough.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Some words of the verse are blanks.</item>
         <item>Tap the missing words below, in the order they come.</item>
@@ -902,6 +880,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Lamp</string>
     <string name="practice_game_lamp_hint">Guess hidden words letter by letter before the oil runs out</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Lamp: all words</string>
+    <string name="practice_game_lamp_all_hint">Every word hidden: guess them letter by letter</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Continue</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Skip</string>
     <string name="practice_lamp_instructions">Tap letters to fill in the highlighted word. A wrong letter burns a drop of oil.</string>
     <string-array name="practice_help_lamp_steps">
         <item>About half the words are hidden, or all of them once the verse is further along. They come one at a time, in order, and the words before them are your clue.</item>
@@ -925,16 +910,6 @@
     <string name="practice_lamp_too_many_shown">More than a quarter of the words were shown. Try it again with fewer.</string>
     <string name="practice_lamp_lost">The lamp went out.</string>
     <string name="practice_lamp_legend">Words in red were shown or not reached.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Only the first letter of each word shows.</item>
-        <item>Say the verse in your head, then check it with Next word.</item>
-        <item>Then say honestly whether you knew it.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Read the verse aloud.</item>
-        <item>Tap “Hide more words” and read it again, until none are left.</item>
-        <item>Say it from memory, then show the verse to check.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Type the whole verse without looking.</item>
         <item>Tap Check to see each word marked.</item>
@@ -946,7 +921,6 @@
         <item>Tap one of the four choices.</item>
     </string-array>
     <string name="practice_help_reference_pass">Your first choice has to be the right one.</string>
-    <string name="practice_help_self_check_pass">You pass when you tap “Got it”. Be honest with yourself.</string>
     <string name="practice_type_label">The verse</string>
     <string name="practice_type_check">Check</string>
     <!-- %1$d is the percentage of words right -->

@@ -709,15 +709,10 @@
     <string name="practice_game_mixed">Mchanganyiko</string>
     <string name="practice_game_mixed_hint">Kila mstari unapata mchezo unaofaa kiwango chake</string>
     <string name="practice_game_read">Soma na usikilize</string>
-    <string name="practice_game_read_hint">Soma mstari wote, au uusikie ukisomwa kwa sauti</string>
     <string name="practice_game_gaps">Jaza mapengo</string>
     <string name="practice_game_gaps_hint">Gusa maneno yanayokosekana</string>
     <string name="practice_game_order">Panga kwa mpangilio</string>
     <string name="practice_game_order_hint">Gusa vifungu kwa mpangilio sahihi</string>
-    <string name="practice_game_letters">Herufi za kwanza</string>
-    <string name="practice_game_letters_hint">Herufi ya kwanza tu ya kila neno inaonekana</string>
-    <string name="practice_game_fading">Maneno yanayofifia</string>
-    <string name="practice_game_fading_hint">Maneno yanatoweka hadi hakuna lililobaki</string>
     <string name="practice_game_type">Andika kwa kumbukumbu</string>
     <string name="practice_game_type_hint">Andika mstari wote: uthibitisho kwamba unaujua</string>
     <string name="practice_game_reference">Ni mstari upi?</string>
@@ -738,33 +733,16 @@
     <string name="practice_moving_on">Tunaenda kwenye mchezo unaofuata</string>
     <string name="practice_listen">Sikiliza</string>
     <string name="practice_stop">Simamisha</string>
-    <string name="practice_read_done">Nimesoma</string>
     <string name="practice_gaps_instructions">Gusa maneno yanayokosekana kwa mpangilio.</string>
     <string name="practice_gap_blank">pengo</string>
     <string name="practice_not_that_one">Si hilo. Jaribu tena.</string>
     <string name="practice_order_instructions">Gusa vifungu kwa mpangilio sahihi.</string>
-    <string name="practice_letters_instructions">Sema mstari moyoni, kisha uukague neno kwa neno.</string>
-    <string name="practice_letters_next_word">Neno linalofuata</string>
-    <string name="practice_show_all">Onyesha yote</string>
-    <string name="practice_got_it">Nimeweza</string>
-    <string name="practice_not_yet">Bado</string>
-    <string name="practice_fading_instructions">Soma mstari kwa sauti. Kila mguso unaficha maneno zaidi.</string>
-    <string name="practice_fading_hide">Ficha maneno zaidi</string>
-    <string name="practice_fading_recite">Sasa useme kwa kumbukumbu, kisha ukague.</string>
-    <string name="practice_fading_show">Onyesha mstari</string>
-    <string name="practice_check_yourself">Je, uliupata sawa?</string>
     <string name="practice_type_instructions">Andika kifungu chote kwa kumbukumbu.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">Jinsi ya kucheza %1$s</string>
     <string name="practice_help_close">Sawa</string>
     <string name="practice_read_instructions">Soma mstari, au gusa Sikiliza ili kuusikia.</string>
     <string name="practice_reference_instructions">Gusa jibu sahihi kati ya chaguo nne.</string>
-    <string-array name="practice_help_read_steps">
-        <item>Soma mstari polepole, kwa sauti ukiweza.</item>
-        <item>Gusa Sikiliza ili kuusikia ukisomwa kwa sauti.</item>
-        <item>Gusa “Nimesoma” ukimaliza.</item>
-    </string-array>
-    <string name="practice_help_read_pass">Hakuna cha kukosea: kuusoma kunatosha.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Baadhi ya maneno ya mstari yamefichwa.</item>
         <item>Gusa maneno yanayokosekana hapa chini, kwa mpangilio wake.</item>
@@ -794,6 +772,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">Taa</string>
     <string name="practice_game_lamp_hint">Kisia maneno yaliyofichwa herufi kwa herufi kabla mafuta hayajaisha</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">Taa: maneno yote</string>
+    <string name="practice_game_lamp_all_hint">Maneno yote yamefichwa: yakisie herufi kwa herufi</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">Endelea</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">Ruka</string>
     <string name="practice_lamp_instructions">Gusa herufi ili kujaza neno lililoangaziwa. Herufi isiyo sahihi huchoma tone moja la mafuta.</string>
     <string-array name="practice_help_lamp_steps">
         <item>Nusu ya maneno yamefichwa, au yote mstari ukiwa umeendelea zaidi. Yanakuja moja moja, kwa mpangilio, na maneno yaliyotangulia ni kidokezo chako.</item>
@@ -817,16 +802,6 @@
     <string name="practice_lamp_too_many_shown">Zaidi ya robo ya maneno yalionyeshwa. Jaribu tena ukionyesha machache.</string>
     <string name="practice_lamp_lost">Taa ilizimika.</string>
     <string name="practice_lamp_legend">Maneno mekundu yalionyeshwa au hayakufikiwa.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>Herufi ya kwanza tu ya kila neno inaonekana.</item>
-        <item>Sema mstari moyoni, kisha ukague kwa “Neno linalofuata”.</item>
-        <item>Kisha sema kwa uaminifu kama uliujua.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>Soma mstari kwa sauti.</item>
-        <item>Gusa “Ficha maneno zaidi” na usome tena, hadi yasibaki.</item>
-        <item>Usema kwa kumbukumbu, kisha onyesha mstari ili kukagua.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>Andika mstari mzima bila kuangalia.</item>
         <item>Gusa Kagua uone kila neno likiwa na alama.</item>
@@ -838,7 +813,6 @@
         <item>Gusa mojawapo ya chaguo nne.</item>
     </string-array>
     <string name="practice_help_reference_pass">Chaguo lako la kwanza lazima liwe sahihi.</string>
-    <string name="practice_help_self_check_pass">Unafaulu ukigusa “Nimeweza”. Kuwa mkweli kwako mwenyewe.</string>
     <string name="practice_type_label">Mstari</string>
     <string name="practice_type_check">Kagua</string>
     <string name="practice_type_score">%1$d%% sahihi</string>

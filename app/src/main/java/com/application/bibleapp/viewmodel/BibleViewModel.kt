@@ -1562,10 +1562,17 @@ class BibleViewModel(
      * ([applyPracticeResult]), saves the change for sync, and counts today for the streak. The
      * Library list is updated in place, so the next game and the cards see it at once. Null if the
      * passage was removed meanwhile. [firstDay]: the practice began on the passage's first day (#442).
+     * [lampPlayable]: false when the passage plays Unscramble in place of Lamp (#478).
      */
-    fun recordMemoryPractice(localId: Long, game: PracticeGame, passed: Boolean, firstDay: Boolean = false): PracticeOutcome? {
+    fun recordMemoryPractice(
+        localId: Long,
+        game: PracticeGame,
+        passed: Boolean,
+        firstDay: Boolean = false,
+        lampPlayable: Boolean = true
+    ): PracticeOutcome? {
         val verse = _libraryMemoryVerses.value.firstOrNull { it.localId == localId } ?: return null
-        val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay)
+        val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay, lampPlayable = lampPlayable)
         _practiceStreak.update { it.practiced(dailyVerseDateKey(), previousDailyVerseDateKey()) }
         repository.savePracticeStreak(_practiceStreak.value)
         val plays = (_gamePlays.value[game] ?: 0) + 1

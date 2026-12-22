@@ -116,27 +116,6 @@ class MemoryGamesTest {
     }
 
     @Test
-    fun `first letters, and Chinese shows each phrase's first character`() {
-        val words = practiceWords("For God so loved the world,")
-        assertEquals("F G s l t w,", words.indices.joinToString(" ") { firstLetterHint(words, it) })
-        val zh = practiceWords(chinese)
-        assertEquals("神", firstLetterHint(zh, 0))
-        assertEquals("○", firstLetterHint(zh, 1))
-        assertEquals("○，", firstLetterHint(zh, 3))
-        assertEquals("甚", firstLetterHint(zh, 4))
-    }
-
-    @Test
-    fun `words fade in four steps until none are left`() {
-        val words = practiceWords(john316)
-        val order = fadingOrder(words, Random(2))
-        assertEquals(words.size, order.toSet().size)
-        assertEquals(0, fadingHiddenCount(order.size, 0))
-        assertEquals(7, fadingHiddenCount(order.size, 1))
-        assertEquals(order.size, fadingHiddenCount(order.size, FADING_STEPS))
-    }
-
-    @Test
     fun `tapping games pass at three in four right the first time`() {
         assertTrue(tapGamePassed(3, 4))
         assertFalse(tapGamePassed(2, 4))

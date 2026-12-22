@@ -235,32 +235,6 @@ fun shuffledOrder(count: Int, random: Random): List<Int> {
     return shuffled
 }
 
-/**
- * "Fading words": the order words disappear in, over [FADING_STEPS] taps. Step k hides the first
- * [fadingHiddenCount] of these.
- */
-fun fadingOrder(words: List<PracticeWord>, random: Random): List<Int> = words.playable().shuffled(random)
-
-const val FADING_STEPS = 4
-
-fun fadingHiddenCount(total: Int, step: Int): Int = ceil(total * step.coerceIn(0, FADING_STEPS) / FADING_STEPS.toDouble()).toInt()
-
-/**
- * "First letters": each word cut to its first letter, keeping its punctuation ("F G s l t w,").
- * Chinese, where a word is one character, shows each phrase's first character and a circle for
- * the rest, which is how the method is used there.
- */
-fun firstLetterHint(words: List<PracticeWord>, index: Int): String {
-    val word = words[index]
-    if (word.key.isEmpty()) return word.text
-    if (word.isCharacter) {
-        val startsPhrase = index == 0 || words[index - 1].endsPhrase
-        return word.leading + (if (startsPhrase) word.core else "○") + word.trailing
-    }
-    val first = word.core.substring(0, word.core.offsetByCodePoints(0, 1))
-    return word.leading + first + word.trailing
-}
-
 /** At least this share of first tries right passes the tapping games. */
 const val TAP_GAME_PASS_SHARE = 0.75
 

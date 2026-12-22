@@ -692,15 +692,10 @@
     <string name="practice_game_mixed">섞어서</string>
     <string name="practice_game_mixed_hint">구절마다 단계에 맞는 게임이 나와요</string>
     <string name="practice_game_read">읽고 듣기</string>
-    <string name="practice_game_read_hint">구절 전체를 읽거나 소리 내어 읽어 주는 것을 들어요</string>
     <string name="practice_game_gaps">빈칸 채우기</string>
     <string name="practice_game_gaps_hint">빠진 단어를 눌러요</string>
     <string name="practice_game_order">순서 맞추기</string>
     <string name="practice_game_order_hint">구절 조각을 바른 순서대로 눌러요</string>
-    <string name="practice_game_letters">첫 글자</string>
-    <string name="practice_game_letters_hint">단어마다 첫 글자만 보여요</string>
-    <string name="practice_game_fading">사라지는 단어</string>
-    <string name="practice_game_fading_hint">단어가 하나도 남지 않을 때까지 사라져요</string>
     <string name="practice_game_type">외워서 입력하기</string>
     <string name="practice_game_type_hint">구절 전체를 입력해요: 외웠다는 증거예요</string>
     <string name="practice_game_reference">어느 구절일까요?</string>
@@ -721,33 +716,16 @@
     <string name="practice_moving_on">다음 게임으로 넘어가는 중</string>
     <string name="practice_listen">듣기</string>
     <string name="practice_stop">정지</string>
-    <string name="practice_read_done">다 읽었어요</string>
     <string name="practice_gaps_instructions">빠진 단어를 순서대로 눌러요.</string>
     <string name="practice_gap_blank">빈칸</string>
     <string name="practice_not_that_one">그 단어가 아니에요. 다시 해 보세요.</string>
     <string name="practice_order_instructions">구절 조각을 바른 순서대로 눌러요.</string>
-    <string name="practice_letters_instructions">마음속으로 구절을 말해 본 뒤 한 단어씩 확인해요.</string>
-    <string name="practice_letters_next_word">다음 단어</string>
-    <string name="practice_show_all">모두 보기</string>
-    <string name="practice_got_it">맞혔어요</string>
-    <string name="practice_not_yet">아직이에요</string>
-    <string name="practice_fading_instructions">구절을 소리 내어 읽어요. 누를 때마다 단어가 더 가려져요.</string>
-    <string name="practice_fading_hide">단어 더 가리기</string>
-    <string name="practice_fading_recite">이제 외워서 말해 본 뒤 확인해요.</string>
-    <string name="practice_fading_show">구절 보기</string>
-    <string name="practice_check_yourself">맞게 말했나요?</string>
     <string name="practice_type_instructions">본문 전체를 외워서 입력해요.</string>
     <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
     <string name="practice_how_to_play">%1$s 하는 방법</string>
     <string name="practice_help_close">알겠어요</string>
     <string name="practice_read_instructions">구절을 읽거나 듣기를 눌러 들어 보세요.</string>
     <string name="practice_reference_instructions">네 가지 보기 중 맞는 것을 눌러요.</string>
-    <string-array name="practice_help_read_steps">
-        <item>구절을 천천히, 가능하면 소리 내어 읽어요.</item>
-        <item>듣기를 누르면 구절을 읽어 줘요.</item>
-        <item>다 읽으면 \'다 읽었어요\'를 눌러요.</item>
-    </string-array>
-    <string name="practice_help_read_pass">틀릴 일이 없어요. 읽기만 하면 돼요.</string>
     <string-array name="practice_help_gaps_steps">
         <item>구절의 몇몇 단어가 빈칸으로 되어 있어요.</item>
         <item>아래에서 빠진 단어를 순서대로 눌러요.</item>
@@ -777,6 +755,13 @@
     <!-- Lamp (#478): hangman with an oil lamp; the lives are drops of oil. -->
     <string name="practice_game_lamp">등불</string>
     <string name="practice_game_lamp_hint">기름이 다 떨어지기 전에 숨은 낱말을 글자 하나씩 맞혀요</string>
+    <!-- Lamp with every word hidden, the game for level 4 (#479) -->
+    <string name="practice_game_lamp_all">등불: 모든 낱말</string>
+    <string name="practice_game_lamp_all_hint">모든 낱말이 숨어 있어요: 글자 하나씩 맞혀요</string>
+    <!-- "Read and listen", a new verse's introduction before its first game (#479): go on to the games -->
+    <string name="practice_intro_continue">계속</string>
+    <!-- The same, for a verse already known, without reading it first -->
+    <string name="practice_intro_skip">건너뛰기</string>
     <string name="practice_lamp_instructions">글자를 눌러 강조된 낱말을 채우세요. 틀린 글자를 누르면 기름 한 방울이 타요.</string>
     <string-array name="practice_help_lamp_steps">
         <item>낱말의 절반이 숨겨지고, 구절이 더 익숙해지면 전부 숨겨져요. 하나씩 차례대로 나오고, 앞의 낱말들이 힌트예요.</item>
@@ -800,16 +785,6 @@
     <string name="practice_lamp_too_many_shown">낱말의 4분의 1이 넘게 보기로 봤어요. 더 적게 보고 다시 해 보세요.</string>
     <string name="practice_lamp_lost">등불이 꺼졌어요.</string>
     <string name="practice_lamp_legend">빨간 낱말은 보기로 봤거나 닿지 못한 낱말이에요.</string>
-    <string-array name="practice_help_letters_steps">
-        <item>각 단어의 첫 글자만 보여요.</item>
-        <item>마음속으로 구절을 말해 보고 \'다음 단어\'로 확인해요.</item>
-        <item>그런 다음 알았는지 솔직하게 답해요.</item>
-    </string-array>
-    <string-array name="practice_help_fading_steps">
-        <item>구절을 소리 내어 읽어요.</item>
-        <item>\'단어 더 가리기\'를 누르고 다시 읽어요. 단어가 다 사라질 때까지요.</item>
-        <item>외워서 말한 뒤 구절을 보고 확인해요.</item>
-    </string-array>
     <string-array name="practice_help_type_steps">
         <item>보지 않고 구절 전체를 입력해요.</item>
         <item>확인을 누르면 단어마다 표시돼요.</item>
@@ -821,7 +796,6 @@
         <item>네 가지 보기 중 하나를 눌러요.</item>
     </string-array>
     <string name="practice_help_reference_pass">처음 고른 답이 맞아야 해요.</string>
-    <string name="practice_help_self_check_pass">\'맞혔어요\'를 누르면 통과예요. 스스로에게 솔직해지세요.</string>
     <string name="practice_type_label">구절</string>
     <string name="practice_type_check">확인</string>
     <string name="practice_type_score">%1$d%% 맞음</string>

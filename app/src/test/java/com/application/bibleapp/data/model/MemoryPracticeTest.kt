@@ -38,13 +38,44 @@ class MemoryPracticeTest {
 
     @Test
     fun `Mixed gives each level its game, and a Memorized passage the typing proof`() {
-        assertEquals(PracticeGame.READ_AND_LISTEN, gameForProgress(verse(level = 0)))
-        assertEquals(PracticeGame.FILL_THE_GAPS, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 1)))
-        assertEquals(PracticeGame.PUT_IN_ORDER, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 2)))
-        assertEquals(PracticeGame.FIRST_LETTERS, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 3)))
-        assertEquals(PracticeGame.FADING_WORDS, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 4)))
-        assertEquals(PracticeGame.TYPE_FROM_MEMORY, gameForProgress(verse(status = MemoryStatus.LEARNING, level = 5)))
+        // The new ladder (#479): stored levels keep their meaning, only the game for each changes.
+        val ladder = listOf(
+            PracticeGame.FILL_THE_GAPS, PracticeGame.PUT_IN_ORDER, PracticeGame.UNSCRAMBLE,
+            PracticeGame.LAMP, PracticeGame.LAMP_ALL, PracticeGame.TYPE_FROM_MEMORY
+        )
+        assertEquals(PracticeGame.FILL_THE_GAPS, gameForProgress(verse(level = 0)))
+        (0..MAX_MEMORY_LEVEL).forEach { level ->
+            assertEquals("$level", ladder[level], gameForProgress(verse(status = MemoryStatus.LEARNING, level = level)))
+        }
+        assertEquals(ladder, PRACTICE_LADDER)
         assertEquals(PracticeGame.TYPE_FROM_MEMORY, gameForProgress(verse(status = MemoryStatus.MEMORIZED, level = 5)))
+        assertEquals(PracticeGame.TYPE_FROM_MEMORY, TOP_LEVEL_GAMES.first())
+    }
+
+    @Test
+    fun `Read and listen introduces a new passage and every one in Learn this verse, and isn't a game`() {
+        assertTrue(showsIntroduction(verse(), PracticeGame.FILL_THE_GAPS, learn = false))
+        // Whatever game was picked for the practice, but never before Which reference?
+        assertTrue(showsIntroduction(verse(), PracticeGame.TYPE_FROM_MEMORY, learn = false))
+        assertFalse(showsIntroduction(verse(), PracticeGame.WHICH_REFERENCE, learn = false))
+        // Once practiced it's not new, even back at level 0 after a failed review.
+        val practiced = verse(status = MemoryStatus.LEARNING, level = 0, lastPracticedAt = formatIsoTimestamp(now - day))
+        assertFalse(showsIntroduction(practiced, PracticeGame.FILL_THE_GAPS, learn = false))
+        assertFalse(showsIntroduction(verse(status = MemoryStatus.LEARNING, level = 3), PracticeGame.LAMP, learn = false))
+        assertTrue(showsIntroduction(verse(status = MemoryStatus.LEARNING, level = 3), PracticeGame.FILL_THE_GAPS, learn = true))
+        // No game checks itself any more (#479): every one on the ladder is a real check.
+        assertEquals(6, PRACTICE_LADDER.size)
+        assertEquals(setOf("FILL_THE_GAPS", "PUT_IN_ORDER", "UNSCRAMBLE", "LAMP", "LAMP_ALL", "TYPE_FROM_MEMORY", "WHICH_REFERENCE"),
+            PracticeGame.entries.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `a stored game that no longer exists falls back to Mixed`() {
+        assertNull(PracticeGame.fromStored("FIRST_LETTERS"))
+        assertNull(PracticeGame.fromStored("FADING_WORDS"))
+        assertNull(PracticeGame.fromStored("READ_AND_LISTEN"))
+        assertNull(PracticeGame.fromStored(null))
+        assertEquals(PracticeGame.LAMP_ALL, PracticeGame.fromStored("LAMP_ALL"))
     }
 
     @Test
@@ -149,7 +180,7 @@ class MemoryPracticeTest {
         var v = verse()
         assertTrue(startsFirstDay(v, now, utc))
         var at = now
-        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3, 3, 3))) {
+        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3))) {
             val outcome = applyPracticeResult(v, game, passed = true, nowMillis = at, timeZone = utc, firstDay = true)
             assertEquals("$game", expected, outcome.levelAfter)
             outcome.progress?.let { progress ->
@@ -158,9 +189,8 @@ class MemoryPracticeTest {
                 assertEquals(startOfDay(at, 1, utc), parseIsoTimestamp(progress.nextReviewAt!!))
                 v = v.withProgress(progress)
             }
-            // Past level 3 it's extra practice, and says why. Unscramble (#477), at level 2 until
-            // the new ladder (#479), is then easier than the verse: plain extra practice.
-            assertEquals("$game", expected == 3 && outcome.progress == null && game.level >= 3, outcome.firstDayCapped)
+            // Past level 3 it's extra practice, and says why.
+            assertEquals("$game", expected == 3 && outcome.progress == null, outcome.firstDayCapped)
             at += 60_000
         }
         assertEquals(MemoryStatus.LEARNING, v.status)
@@ -173,13 +203,13 @@ class MemoryPracticeTest {
     fun `a first day's easier games and fails change nothing after the first game`() {
         val first = play(verse(), passed = true, at = now)
         val v = verse().withProgress(first.progress!!)
-        val easier = applyPracticeResult(v, PracticeGame.READ_AND_LISTEN, true, now + 60_000, utc, firstDay = true)
+        val easier = applyPracticeResult(v, PracticeGame.FILL_THE_GAPS, true, now + 60_000, utc, firstDay = true)
         assertNull(easier.progress)
-        val failed = applyPracticeResult(v, PracticeGame.FILL_THE_GAPS, false, now + 60_000, utc, firstDay = true)
+        val failed = applyPracticeResult(v, PracticeGame.PUT_IN_ORDER, false, now + 60_000, utc, firstDay = true)
         assertNull(failed.progress)
         // A failed first game leaves it at 0, and the next pass still climbs that day.
         val down = verse().withProgress(play(verse(), passed = false, at = now).progress!!)
-        val retry = applyPracticeResult(down, PracticeGame.READ_AND_LISTEN, true, now + 60_000, utc, firstDay = true)
+        val retry = applyPracticeResult(down, PracticeGame.FILL_THE_GAPS, true, now + 60_000, utc, firstDay = true)
         assertEquals(1, retry.levelAfter)
     }
 
@@ -266,8 +296,8 @@ class MemoryPracticeTest {
         val verses = listOf(verse(1), verse(2, MemoryStatus.LEARNING, level = 2), verse(3))
         val pages = buildPracticePages(verses, PracticeChoice(null), Random(1)) { true }
         assertEquals(5, pages.size)
-        assertEquals(PracticePage.Game(1, PracticeGame.READ_AND_LISTEN), pages[0])
-        assertEquals(PracticePage.Game(2, PracticeGame.PUT_IN_ORDER), pages[1])
+        assertEquals(PracticePage.Game(1, PracticeGame.FILL_THE_GAPS), pages[0])
+        assertEquals(PracticePage.Game(2, PracticeGame.UNSCRAMBLE), pages[1])
         // The bonus goes to a passage past the first level when there is one.
         assertEquals(PracticePage.Game(2, PracticeGame.WHICH_REFERENCE, bonus = true), pages[3])
         assertEquals(PracticePage.Summary, pages.last())
@@ -276,9 +306,9 @@ class MemoryPracticeTest {
     @Test
     fun `one chosen game is played on every passage, with no bonus`() {
         val verses = listOf(verse(1), verse(2, MemoryStatus.LEARNING, level = 4))
-        val pages = buildPracticePages(verses, PracticeChoice(PracticeGame.FIRST_LETTERS), Random(1)) { true }
+        val pages = buildPracticePages(verses, PracticeChoice(PracticeGame.LAMP), Random(1)) { true }
         assertEquals(
-            listOf(PracticePage.Game(1, PracticeGame.FIRST_LETTERS), PracticePage.Game(2, PracticeGame.FIRST_LETTERS), PracticePage.Summary),
+            listOf(PracticePage.Game(1, PracticeGame.LAMP), PracticePage.Game(2, PracticeGame.LAMP), PracticePage.Summary),
             pages
         )
         assertTrue(buildPracticePages(emptyList(), PracticeChoice(null), Random(1)) { true }.isEmpty())
@@ -289,7 +319,7 @@ class MemoryPracticeTest {
         val verses = listOf(verse(1, MemoryStatus.LEARNING, level = 4), verse(2))
         val pages = buildPracticePages(verses, PracticeChoice(null), Random(1), learn = true) { true }
         assertEquals(
-            listOf(PracticePage.Game(1, PracticeGame.READ_AND_LISTEN), PracticePage.Game(2, PracticeGame.READ_AND_LISTEN), PracticePage.Summary),
+            listOf(PracticePage.Game(1, PracticeGame.FILL_THE_GAPS), PracticePage.Game(2, PracticeGame.FILL_THE_GAPS), PracticePage.Summary),
             pages
         )
         // And a pass leads on through all six games.
@@ -335,8 +365,9 @@ class MemoryPracticeTest {
     @Test
     fun `a passed game leads to the passage's next game in Mixed, and to the next passage otherwise`() {
         assertEquals(PracticeGame.entries.filter { it != PracticeGame.WHICH_REFERENCE }, PRACTICE_LADDER)
-        assertEquals(PracticeGame.FILL_THE_GAPS, nextGameAfterPass(PracticeGame.READ_AND_LISTEN, mixed = true))
-        assertEquals(PracticeGame.TYPE_FROM_MEMORY, nextGameAfterPass(PracticeGame.FADING_WORDS, mixed = true))
+        assertEquals(PracticeGame.PUT_IN_ORDER, nextGameAfterPass(PracticeGame.FILL_THE_GAPS, mixed = true))
+        assertEquals(PracticeGame.LAMP_ALL, nextGameAfterPass(PracticeGame.LAMP, mixed = true))
+        assertEquals(PracticeGame.TYPE_FROM_MEMORY, nextGameAfterPass(PracticeGame.LAMP_ALL, mixed = true))
         // The top of the ladder, a bonus round, and one game for all go to the next passage (#416).
         assertNull(nextGameAfterPass(PracticeGame.TYPE_FROM_MEMORY, mixed = true))
         assertNull(nextGameAfterPass(PracticeGame.WHICH_REFERENCE, mixed = true))
@@ -344,20 +375,22 @@ class MemoryPracticeTest {
     }
 
     @Test
-    fun `Lamp shares level 3 with First letters, and Chinese or Korean passages play Unscramble instead`() {
-        // No passage's own game changes until the new ladder (#479).
-        assertEquals(PracticeGame.FIRST_LETTERS, gameForProgress(verse(level = 3)))
-        assertEquals(PracticeGame.LAMP, nextGameAfterPass(PracticeGame.FIRST_LETTERS, mixed = true))
-        assertEquals(PracticeGame.FADING_WORDS, nextGameAfterPass(PracticeGame.LAMP, mixed = true))
+    fun `Chinese or Korean passages play Unscramble at levels 3 and 4, and it counts there`() {
         val noLamp = practiceLadder(lampPlayable = false)
-        assertFalse(PracticeGame.LAMP in noLamp)
-        assertEquals(PracticeGame.FADING_WORDS, nextGameAfterPass(PracticeGame.FIRST_LETTERS, mixed = true, ladder = noLamp))
+        assertEquals(listOf(PracticeGame.FILL_THE_GAPS, PracticeGame.PUT_IN_ORDER, PracticeGame.UNSCRAMBLE, PracticeGame.TYPE_FROM_MEMORY), noLamp)
+        assertEquals(PracticeGame.TYPE_FROM_MEMORY, nextGameAfterPass(PracticeGame.UNSCRAMBLE, mixed = true, ladder = noLamp))
         assertEquals(PracticeGame.UNSCRAMBLE, playableGame(PracticeGame.LAMP, lampPlayable = false))
-        assertEquals(PracticeGame.LAMP, playableGame(PracticeGame.LAMP, lampPlayable = true))
-        // Half the words at level 3, all of them from level 4 (#478).
-        assertFalse(lampHidesAll(verse(level = 3)))
-        assertTrue(lampHidesAll(verse(level = 4)))
-        assertTrue(lampHidesAll(verse(status = MemoryStatus.MEMORIZED, level = 5)))
+        assertEquals(PracticeGame.UNSCRAMBLE, playableGame(PracticeGame.LAMP_ALL, lampPlayable = false))
+        assertEquals(PracticeGame.LAMP_ALL, playableGame(PracticeGame.LAMP_ALL, lampPlayable = true))
+        for (level in 3..4) {
+            val v = verse(status = MemoryStatus.LEARNING, level = level, nextReviewAt = formatIsoTimestamp(now - day))
+            assertEquals(PracticeGame.UNSCRAMBLE, gameForProgress(v, lampPlayable = false))
+            val outcome = applyPracticeResult(v, PracticeGame.UNSCRAMBLE, true, now, utc, lampPlayable = false)
+            assertTrue("$level", outcome.counted)
+            assertEquals(level + 1, outcome.levelAfter)
+            // Where Lamp can be played, Unscramble is easier than these levels and doesn't count.
+            assertFalse(applyPracticeResult(v, PracticeGame.UNSCRAMBLE, true, now, utc).counted)
+        }
     }
 
     @Test

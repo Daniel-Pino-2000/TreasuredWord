@@ -13,26 +13,24 @@ import kotlin.random.Random
  */
 
 /**
- * The practice games, easiest first. [level] is the passage level a game belongs to, which
- * Mixed mode picks by; [WHICH_REFERENCE] is a bonus round with no level of its own.
- * [UNSCRAMBLE] (#477) shares level 2 with [PUT_IN_ORDER] until the new ladder (#479) gives it the
- * level: [gameForProgress] still picks the first game of a level, so no passage's game changes yet,
- * and it plays from the ladder's tabs, after Put it in order in Mixed, and from the game picker.
- * [LAMP] (#478) shares level 3 with [FIRST_LETTERS] the same way, hiding half the words, or all of
- * them for a passage at level 4 or above, until #479 gives it levels 3 and 4.
+ * The practice games (#479): one for each passage level, 0 to [MAX_MEMORY_LEVEL], easiest first,
+ * and every one checks the answer, so no level can be passed on a self-report. [level] is the
+ * passage level a game belongs to, which Mixed mode picks by; [WHICH_REFERENCE] is a bonus round
+ * with no level of its own. [LAMP] hides about half the words and [LAMP_ALL] every word (#478).
+ * "Read and listen" isn't a game: it introduces a new passage ([showsIntroduction]) and never
+ * counts.
  */
 enum class PracticeGame(val level: Int) {
-    READ_AND_LISTEN(0),
-    FILL_THE_GAPS(1),
-    PUT_IN_ORDER(2),
+    FILL_THE_GAPS(0),
+    PUT_IN_ORDER(1),
     UNSCRAMBLE(2),
-    FIRST_LETTERS(3),
     LAMP(3),
-    FADING_WORDS(4),
+    LAMP_ALL(4),
     TYPE_FROM_MEMORY(5),
     WHICH_REFERENCE(-1);
 
     companion object {
+        /** A stored game, or null (Mixed) for one that's gone, such as First letters (#479). */
         fun fromStored(value: String?): PracticeGame? = entries.firstOrNull { it.name == value }
     }
 }
@@ -41,10 +39,17 @@ enum class PracticeGame(val level: Int) {
 data class PracticeChoice(val game: PracticeGame?)
 
 /**
- * The games a passage's page swipes through sideways, easiest first (#416): every game with a
- * level. "Which reference?" isn't one of them; it gets a page of its own.
+ * The games a passage's page swipes through sideways, easiest first (#416), one per level (#479).
+ * "Which reference?" isn't one of them; it gets a page of its own.
  */
-val PRACTICE_LADDER: List<PracticeGame> = PracticeGame.entries.filter { it.level >= 0 }
+val PRACTICE_LADDER: List<PracticeGame> = PracticeGame.entries.filter { it.level >= 0 }.sortedBy { it.level }
+
+/**
+ * The games that prove a passage at the top of the ladder: a Memorized passage, or one at
+ * [MAX_MEMORY_LEVEL]. Today it always plays the first; the daily verse (#502) is to take turns
+ * among them, so a known verse isn't the same game every time.
+ */
+val TOP_LEVEL_GAMES: List<PracticeGame> = listOf(PracticeGame.TYPE_FROM_MEMORY, PracticeGame.LAMP_ALL, PracticeGame.UNSCRAMBLE)
 
 /**
  * Where a passed game leads (#416). In Mixed, the passage's next game, so a passage climbs the
@@ -54,19 +59,19 @@ val PRACTICE_LADDER: List<PracticeGame> = PracticeGame.entries.filter { it.level
 fun nextGameAfterPass(game: PracticeGame, mixed: Boolean, ladder: List<PracticeGame> = PRACTICE_LADDER): PracticeGame? =
     if (!mixed) null else ladder.getOrNull(ladder.indexOf(game) + 1)?.takeIf { game in ladder }
 
+private val LAMP_GAMES = setOf(PracticeGame.LAMP, PracticeGame.LAMP_ALL)
+
 /**
- * A passage's ladder (#478): [PRACTICE_LADDER], without Lamp when the passage can't be played with
- * letter keys (Chinese, Korean, any other script). Unscramble, already on the ladder, stands in.
+ * A passage's ladder (#478): [PRACTICE_LADDER], without the Lamp games when the passage can't be
+ * played with letter keys (Chinese, Korean, any other script). Unscramble, already on the ladder,
+ * stands in for them.
  */
 fun practiceLadder(lampPlayable: Boolean): List<PracticeGame> =
-    if (lampPlayable) PRACTICE_LADDER else PRACTICE_LADDER - PracticeGame.LAMP
+    if (lampPlayable) PRACTICE_LADDER else PRACTICE_LADDER - LAMP_GAMES
 
 /** The game a passage really plays for [game]: Unscramble in place of Lamp where Lamp can't be played (#478). */
 fun playableGame(game: PracticeGame, lampPlayable: Boolean): PracticeGame =
-    if (game == PracticeGame.LAMP && !lampPlayable) PracticeGame.UNSCRAMBLE else game
-
-/** Whether Lamp hides every word of [verse] rather than about half (#478): from level 4 up. */
-fun lampHidesAll(verse: MemoryVerse): Boolean = verse.status == MemoryStatus.MEMORIZED || verse.level >= 4
+    if (game in LAMP_GAMES && !lampPlayable) PracticeGame.UNSCRAMBLE else game
 
 /**
  * Whether a pass moves on by itself after a moment (#416). Not after "Type it from memory": its
@@ -74,10 +79,24 @@ fun lampHidesAll(verse: MemoryVerse): Boolean = verse.status == MemoryStatus.MEM
  */
 fun movesOnAfterPass(game: PracticeGame): Boolean = game != PracticeGame.TYPE_FROM_MEMORY
 
-/** The game for a passage's level; a Memorized passage keeps proving itself by typing it. */
-fun gameForProgress(verse: MemoryVerse): PracticeGame =
-    if (verse.status == MemoryStatus.MEMORIZED) PracticeGame.TYPE_FROM_MEMORY
-    else PracticeGame.entries.first { it.level == verse.level.coerceIn(0, MAX_MEMORY_LEVEL) }
+/**
+ * The game for a passage's level (#479), as the passage can play it ([playableGame]); a Memorized
+ * passage keeps proving itself with the top level's game ([TOP_LEVEL_GAMES]).
+ */
+fun gameForProgress(verse: MemoryVerse, lampPlayable: Boolean = true): PracticeGame = playableGame(
+    if (verse.status == MemoryStatus.MEMORIZED) TOP_LEVEL_GAMES.first()
+    else PRACTICE_LADDER.first { it.level == verse.level.coerceIn(0, MAX_MEMORY_LEVEL) },
+    lampPlayable
+)
+
+/**
+ * Whether a passage's page opens on "Read and listen" (#479): the verse, read or heard once before
+ * its first game. For a passage never practiced, and in "Learn this verse" (#442). Not before
+ * "Which reference?", which mustn't show the reference.
+ */
+fun showsIntroduction(verse: MemoryVerse, game: PracticeGame, learn: Boolean): Boolean =
+    game != PracticeGame.WHICH_REFERENCE &&
+        (learn || (verse.status != MemoryStatus.MEMORIZED && verse.level == 0 && verse.lastPracticedAt == null))
 
 /**
  * Days until the next review after passing at each level (0..5): 1, 2, 4, 7, 14, then 30, the
@@ -137,6 +156,8 @@ data class PracticeOutcome(
  *   [FIRST_DAY_MAX_LEVEL], even though it's no longer due; its first review is then tomorrow.
  *   A lot of practice at first helps learn a verse, and spacing the reviews out makes it stay,
  *   so the climb stops well short of Memorized, which still needs the typing passes above.
+ * - [lampPlayable]: false for a passage that plays Unscramble in place of Lamp (#478), so its
+ *   Unscramble counts at levels 3 and 4.
  */
 fun applyPracticeResult(
     verse: MemoryVerse,
@@ -144,9 +165,10 @@ fun applyPracticeResult(
     passed: Boolean,
     nowMillis: Long,
     timeZone: TimeZone = TimeZone.getDefault(),
-    firstDay: Boolean = false
+    firstDay: Boolean = false,
+    lampPlayable: Boolean = true
 ): PracticeOutcome {
-    val levelGame = gameForProgress(verse)
+    val levelGame = gameForProgress(verse, lampPlayable)
     val level = verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
     val counts = game != PracticeGame.WHICH_REFERENCE && isDueToday(verse, nowMillis, timeZone) &&
         (game == levelGame || (passed && game.level > levelGame.level))
@@ -265,7 +287,7 @@ sealed interface PracticePage {
  * level's game and adds one "Which reference?" bonus round at the end, on a passage already past
  * the first level when there is one, if [canAskReference] says there are enough choices for it.
  * [learn] is "Learn this verse" (#442): every passage starts at the first game, to play all six
- * in a row, with no bonus round.
+ * in a row (after "Read and listen", [showsIntroduction]), with no bonus round.
  */
 fun buildPracticePages(
     verses: List<MemoryVerse>,
