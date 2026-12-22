@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -90,6 +91,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -111,6 +114,7 @@ import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.VideoThumbnailColors
+import com.application.bibleapp.ui.theme.MaxContentWidth
 import com.application.bibleapp.ui.theme.centeredContentWidth
 import com.application.bibleapp.ui.theme.highlightFill
 import com.application.bibleapp.ui.theme.isCompactHeight
@@ -199,13 +203,16 @@ fun HomeView(
     val licensedNotice = LicensedBibles.notice(selectedVersion.id)?.takeIf { publisherUrl != null }
 
     val greeting: @Composable () -> Unit = { HomeGreeting() }
-    // [imageSide]: landscape's fixed size for the image; portrait fills the width.
+    // [imageSide]: landscape's size for the image, with the greeting beside it (#483); portrait
+    // fills the width and the greeting sits above the card. Until today's verse is ready,
+    // landscape shows the greeting alone.
     val verseCard: @Composable (imageSide: Dp?) -> Unit = { imageSide ->
         val verse = verseOfTheDay
         if (verse != null && imageContent != null) {
             VerseOfTheDayImageCard(
                 content = if (licensedNotice != null) imageContent.copy(notice = null) else imageContent,
                 imageSide = imageSide,
+                greeting = greeting,
                 notice = licensedNotice?.let { notice ->
                     { LicensedTextCredit(versionLabel, publisherUrl!!, notice, externalLinks::openPage) }
                 },
@@ -231,6 +238,8 @@ fun HomeView(
                 },
                 onShareImage = { bibleViewModel.shareVerseOfTheDayAsImage(verseOfTheDayLabel) }
             )
+        } else if (imageSide != null) {
+            greeting()
         }
     }
     val tiles: @Composable () -> Unit = {
@@ -347,26 +356,48 @@ fun HomeView(
     }
 
     // One centered column in both orientations, in the same order, so nothing moves when the
-    // phone turns (#433); it stops at the reader's 600 dp. Landscape gives the verse image a fixed
-    // size beside its buttons instead of a screen-high square.
-    Column(
-        modifier = modifier
-            .centeredContentWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md)
-    ) {
-        greeting()
-        verseCard(if (compactHeight) LandscapeVerseImageSide else null)
-        tiles()
-        goDeeper()
-        highlightsSection()
+    // phone turns (#433); it stops at the reader's 600 dp. Landscape (#483) makes the verse image a
+    // square as tall as the screen allows, with the greeting and its buttons in a column beside it,
+    // so the whole first screen is the card.
+    BoxWithConstraints(modifier = modifier) {
+        val landscapeImageSide = if (compactHeight) {
+            landscapeVerseImageSide(
+                viewportHeight = maxHeight,
+                contentWidth = minOf(maxWidth, MaxContentWidth) - Spacing.lg * 2
+            )
+        } else {
+            null
+        }
+        Column(
+            modifier = Modifier
+                .centeredContentWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            if (landscapeImageSide == null) greeting()
+            verseCard(landscapeImageSide)
+            tiles()
+            goDeeper()
+            highlightsSection()
+        }
     }
 }
 
-/** Landscape's verse image (#433): small enough that the greeting and the image fit on the first
- *  screen of a phone on its side (~300 dp tall), big enough to read. */
-private val LandscapeVerseImageSide = 200.dp
+/**
+ * Landscape's verse image side (#483): the screen's height under the column's padding, between
+ * [LandscapeImageMin] and [LandscapeImageMax], and never so wide that the column beside it (the
+ * greeting and the buttons) gets less than [LandscapeSideColumnMin]. About 320 dp on an S23.
+ */
+internal fun landscapeVerseImageSide(viewportHeight: Dp, contentWidth: Dp): Dp {
+    val byHeight = (viewportHeight - Spacing.lg * 2).coerceIn(LandscapeImageMin, LandscapeImageMax)
+    val byWidth = contentWidth - Spacing.lg - LandscapeSideColumnMin
+    return minOf(byHeight, byWidth).coerceAtLeast(LandscapeImageMin)
+}
+
+private val LandscapeImageMin = 240.dp
+private val LandscapeImageMax = 340.dp
+private val LandscapeSideColumnMin = 200.dp
 
 /** Home's greeting for an hour of the day (0–23): morning 5–11, afternoon 12–17, else evening. */
 internal fun homeGreetingRes(hour: Int): Int = when (hour) {
@@ -444,6 +475,7 @@ private fun HomeGreeting() {
 private fun VerseOfTheDayImageCard(
     content: VerseImageContent,
     imageSide: Dp?,
+    greeting: @Composable () -> Unit,
     notice: (@Composable () -> Unit)?,
     description: String,
     onOpen: () -> Unit,
@@ -500,21 +532,40 @@ private fun VerseOfTheDayImageCard(
         }
     }
     if (imageSide != null) {
-        // Landscape (#433): the image at its fixed size, its buttons beside it, the notice under both.
-        Column {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                image()
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(imageSide),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)
+        // Landscape (#483): the image as tall as the screen allows; beside it the greeting, Share
+        // image, Open in Bible (the image opens it too, but nothing says so) and the copy/share
+        // icons, with the licensed notice under that column.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            image()
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = imageSide),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)
+            ) {
+                greeting()
+                shareImageButton()
+                OutlinedButton(
+                    onClick = onOpen,
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
                 ) {
-                    shareImageButton()
-                    Row(verticalAlignment = Alignment.CenterVertically) { iconButtons() }
+                    Icon(
+                        Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                    FitOnOneLineText(
+                        text = stringResource(R.string.verse_of_the_day_open),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) { iconButtons() }
+                notice?.invoke()
             }
-            notice?.invoke()
         }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
