@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
@@ -106,12 +107,14 @@ import com.application.bibleapp.components.LicensedTextCredit
 import com.application.bibleapp.components.withThemeLook
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookResources
+import com.application.bibleapp.data.model.DailyVerseStatus
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.MAX_MEMORY_LEVEL
 import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.chapterCount
+import com.application.bibleapp.data.model.dailyVerseStatus
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.VideoThumbnailColors
 import com.application.bibleapp.ui.theme.MaxContentWidth
@@ -122,9 +125,9 @@ import com.application.bibleapp.utils.NetworkUtils
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.bookNameInVersion
 import com.application.bibleapp.utils.isSpanishUi
-import com.application.bibleapp.utils.parseIsoTimestamp
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberIsOnline
+import com.application.bibleapp.utils.shortReviewDate
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.verseimage.VerseImageContent
 import com.application.bibleapp.verseimage.VerseImageOptions
@@ -155,7 +158,7 @@ fun HomeView(
     onHighlightClick: (Highlight) -> Unit,
     onVerseOfTheDayClick: () -> Unit,
     onSeeAllHighlightsClick: () -> Unit,
-    onMemoryVerseClick: (MemoryVerse) -> Unit
+    onMemorizePracticeClick: (List<Long>) -> Unit
 ) {
     // The recent-highlights strip and the memorize tile read the Library's data; reload on every
     // visit so a change made in the reader shows up here straight away.
@@ -243,7 +246,7 @@ fun HomeView(
         }
     }
     val tiles: @Composable () -> Unit = {
-        val verse = memoryVerse
+        val verse = memoryVerse?.verse
         // Side by side, the same height; Continue Reading alone fills the row with an empty list.
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -262,9 +265,11 @@ fun HomeView(
             if (verse != null) {
                 MemorizeTile(
                     verse = verse,
+                    done = memoryVerse?.done == true,
                     reference = verseRefsText(verse.verses) { bookName(verse.versionId, it) },
                     text = resolveVerseText(verse.versionId, verse.verses, verseTextByKey),
-                    onClick = { onMemoryVerseClick(verse) },
+                    // Today's practice, today's verse first, as the Memorize tab's Play opens it (#525).
+                    onClick = { bibleViewModel.dailyPracticeIds()?.let(onMemorizePracticeClick) },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -351,7 +356,7 @@ fun HomeView(
         // Recent highlights and the memorize tile in a translation that isn't downloaded show KJV text (#78).
         MissingVersionBanners(
             bibleViewModel,
-            versionIds = recentHighlights.mapTo(mutableSetOf()) { it.versionId } + listOfNotNull(memoryVerse?.versionId)
+            versionIds = recentHighlights.mapTo(mutableSetOf()) { it.versionId } + listOfNotNull(memoryVerse?.verse?.versionId)
         )
     }
 
@@ -677,30 +682,40 @@ private fun ContinueReadingTile(
 }
 
 /**
- * Today's passage from the Memorize list (#362), picked by the widget's rules (#364): its
- * reference, the first-letter hint, five dots for its level and a Due badge once practice (#363)
- * has scheduled a review that's come round. In the theme's second accent (#365).
+ * Today's verse to memorize (#502), the same one the Memorize tab's card and the widget show
+ * (#525): its reference, the first-letter hint, five dots for its level, a Due badge, and below
+ * them where it stands as the widget says it (done for today, Memorized, or the next review).
+ * In the theme's second accent (#365).
  */
 @Composable
 private fun MemorizeTile(
     verse: MemoryVerse,
+    done: Boolean,
     reference: String,
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val filled = if (verse.status == MemoryStatus.MEMORIZED) MAX_MEMORY_LEVEL else verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
-    // Only a review date practice has set; a passage that's never been practiced isn't flagged.
-    val due = verse.nextReviewAt?.let(::parseIsoTimestamp)?.let { it <= System.currentTimeMillis() } == true
+    val daily = dailyVerseStatus(verse, done, System.currentTimeMillis())
+    val due = daily == DailyVerseStatus.DUE
     val status = when (verse.status) {
         MemoryStatus.NEW -> stringResource(R.string.memorize_status_new)
         MemoryStatus.LEARNING -> stringResource(R.string.memorize_status_learning, verse.level, MAX_MEMORY_LEVEL)
         MemoryStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
     }
+    val locale = LocalConfiguration.current.locales[0]
+    val dailyLabel = when (daily) {
+        DailyVerseStatus.DONE -> stringResource(R.string.memorize_daily_done)
+        DailyVerseStatus.DUE -> stringResource(R.string.memorize_daily_due)
+        DailyVerseStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
+        DailyVerseStatus.NEXT_REVIEW -> stringResource(R.string.widget_memorize_next_review, shortReviewDate(verse.nextReviewAt!!, locale))
+        DailyVerseStatus.NONE -> null
+    }
     val title = stringResource(R.string.widget_memorize_title)
     val dueLabel = stringResource(R.string.home_memorize_due)
     // The first-letter hint means nothing read aloud, so TalkBack hears the passage's name and progress.
-    val description = listOfNotNull(title, reference, status, dueLabel.takeIf { due }).joinToString(". ")
+    val description = listOfNotNull(title, reference, status.takeIf { it != dailyLabel }, dailyLabel).joinToString(". ")
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -761,6 +776,29 @@ private fun MemorizeTile(
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
                             .padding(horizontal = Spacing.sm, vertical = 2.dp)
+                    )
+                }
+            }
+            // Not due: where it stands, on its own line so a long translation isn't squeezed
+            // beside the dots. Due says so in the badge.
+            if (dailyLabel != null && !due) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    if (daily == DailyVerseStatus.DONE) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = dailyLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

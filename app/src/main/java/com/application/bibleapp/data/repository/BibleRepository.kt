@@ -73,7 +73,6 @@ import java.io.IOException
 import java.util.Calendar
 import com.application.bibleapp.widget.DailyVerseWidgetUpdates
 import com.application.bibleapp.widget.MemorizeWidgetUpdates
-import com.application.bibleapp.widget.MemorizePick
 import com.application.bibleapp.widget.WidgetColors
 
 /**
@@ -862,22 +861,6 @@ class BibleRepository(
         recentSearchPrefs.edit().putString(KEY_RECENT_SEARCHES, RecentSearches.encode(list)).apply()
     }
 
-    /** Home's Verse to memorize tile (#365) keeps its own daily pick, by the widget's rules (#364). */
-    internal fun loadHomeMemorizePick(): MemorizePick? {
-        val day = prefs.getString(KEY_HOME_MEMORIZE_DAY, null) ?: return null
-        val id = prefs.getLong(KEY_HOME_MEMORIZE_ID, -1L).takeIf { it >= 0 } ?: return null
-        val previous = prefs.getLong(KEY_HOME_MEMORIZE_PREVIOUS_ID, -1L).takeIf { it >= 0 }
-        return MemorizePick(day, id, previous)
-    }
-
-    internal fun saveHomeMemorizePick(pick: MemorizePick) {
-        prefs.edit()
-            .putString(KEY_HOME_MEMORIZE_DAY, pick.day)
-            .putLong(KEY_HOME_MEMORIZE_ID, pick.localId)
-            .putLong(KEY_HOME_MEMORIZE_PREVIOUS_ID, pick.previousLocalId ?: -1L)
-            .apply()
-    }
-
     /** The Memorize practice's daily streak (#363). Kept on this device only. */
     /** Today's verse to memorize (#502), as picked on this device. */
     fun loadDailyMemoryPick(): DailyMemoryPick? {
@@ -1223,7 +1206,6 @@ class BibleRepository(
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_THEME_PALETTE = "theme_palette"
         const val KEY_WIDGET_COLORS = "widget_colors"
-        const val KEY_HOME_MEMORIZE_DAY = "home_memorize_pick_day"
         const val KEY_PRACTICE_STREAK_DAY = "memorize_practice_streak_day"
         const val KEY_DAILY_MEMORIZE_DAY = "daily_memorize_pick_day"
         const val KEY_DAILY_MEMORIZE_ID = "daily_memorize_pick_id"
@@ -1238,8 +1220,6 @@ class BibleRepository(
         const val KEY_FIRST_DAY_IDS = "memorize_first_day_ids"
         /** Followed by a [PracticeGame] name (#476). */
         const val KEY_GAME_PLAYS_PREFIX = "memorize_game_plays_"
-        const val KEY_HOME_MEMORIZE_ID = "home_memorize_pick_id"
-        const val KEY_HOME_MEMORIZE_PREVIOUS_ID = "home_memorize_pick_previous_id"
         const val KEY_VERSE_TEXT_SCALE = "verse_text_scale"
         const val KEY_VERSE_IMAGE_STYLE = "verse_image_style"
         const val KEY_VERSE_IMAGE_MATCH_THEME = "verse_image_match_theme"

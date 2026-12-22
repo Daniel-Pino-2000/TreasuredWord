@@ -37,13 +37,12 @@ import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.DailyVerseLine
 import com.application.bibleapp.data.model.DailyVerseUI
 import com.application.bibleapp.data.model.MemoryPassage
-import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
-import com.application.bibleapp.data.model.isDueToday
+import com.application.bibleapp.data.model.DailyVerseStatus
+import com.application.bibleapp.data.model.dailyVerseStatus
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.practiceDayKey
-import com.application.bibleapp.utils.parseIsoTimestamp
-import java.util.Locale
+import com.application.bibleapp.utils.shortReviewDate
 import com.application.bibleapp.data.remote.HelloAoBibleDataSource
 import com.application.bibleapp.data.remote.OurMannaBibleDataSource
 import com.application.bibleapp.data.repository.BibleRepository
@@ -314,18 +313,22 @@ class MemorizeWidget : GlanceAppWidget() {
         /** The status chip (#463), as the Memorize tab's card says it (#502): done for today once
          *  it has passed, else due today, Memorized, or when its next review is. */
         private fun memorizeStatus(verse: MemoryVerse, done: Boolean, nowMillis: Long, localized: Context): WidgetStatusChip? {
-            val kind = when {
-                done -> StatusKind.DONE
-                isDueToday(verse, nowMillis) -> StatusKind.DUE
+            // The same status as Home's tile (#525).
+            val status = dailyVerseStatus(verse, done, nowMillis)
+            val kind = when (status) {
+                DailyVerseStatus.DONE -> StatusKind.DONE
+                DailyVerseStatus.DUE -> StatusKind.DUE
                 else -> StatusKind.QUIET
             }
-            val label = when {
-                done -> localized.getString(R.string.memorize_daily_done)
-                kind == StatusKind.DUE -> localized.getString(R.string.memorize_daily_due)
-                verse.status == MemoryStatus.MEMORIZED -> localized.getString(R.string.memorize_status_memorized)
-                else -> verse.nextReviewAt?.let {
-                    localized.getString(R.string.widget_memorize_next_review, shortReviewDate(it, localized.resources.configuration.locales[0]))
-                } ?: return null
+            val label = when (status) {
+                DailyVerseStatus.DONE -> localized.getString(R.string.memorize_daily_done)
+                DailyVerseStatus.DUE -> localized.getString(R.string.memorize_daily_due)
+                DailyVerseStatus.MEMORIZED -> localized.getString(R.string.memorize_status_memorized)
+                DailyVerseStatus.NEXT_REVIEW -> localized.getString(
+                    R.string.widget_memorize_next_review,
+                    shortReviewDate(verse.nextReviewAt!!, localized.resources.configuration.locales[0])
+                )
+                DailyVerseStatus.NONE -> return null
             }
             return kind.chip(label)
         }
@@ -350,14 +353,6 @@ private data class MemorizeContent(
     val mode: ThemeMode,
     val colors: WidgetColors
 )
-
-/** A review date for the status chip (#463), short to fit beside the streak: "Dec 24", "24. Dez.",
- *  in the phone's own calendar day. The review is never more than a few months ahead, so no year. */
-private fun shortReviewDate(iso: String, locale: Locale): String {
-    val millis = parseIsoTimestamp(iso) ?: return iso
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
-    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(millis))
-}
 
 /** The status chip's kind (#463), stored by [name]. */
 private enum class StatusKind {

@@ -24,6 +24,8 @@ import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MAX_MEMORY_PASSAGE_VERSES
 import com.application.bibleapp.data.model.MemorySelection
 import com.application.bibleapp.data.model.DailyMemoryPick
+import com.application.bibleapp.data.model.TodaysMemoryVerse
+import com.application.bibleapp.data.model.todaysMemoryVerse
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.dailyFeedOrder
 import com.application.bibleapp.data.model.MemoryPassage
@@ -60,7 +62,6 @@ import com.application.bibleapp.data.repository.dailyVerseDateKey
 import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
 import com.application.bibleapp.widget.WidgetColors
-import com.application.bibleapp.widget.pickMemorizeVerse
 import com.application.bibleapp.ui.theme.ReadingSettings
 import com.application.bibleapp.ui.theme.VerseTextScale
 import com.application.bibleapp.utils.buildVerseShareText
@@ -157,10 +158,6 @@ private const val LEGACY_PARAGRAPH_MARKER = "¶ "
 
 /** How long "Share image" from the notification or widget waits for today's verse (#256). */
 private const val DAILY_VERSE_WAIT_MS = 10_000L
-
-/** Home's tile picks with the widget's rules (#364), seeded as if it were a widget with this id;
- *  real widget ids start at 1, so a widget on the home screen usually shows a different passage. */
-private const val HOME_MEMORIZE_PICK_ID = 0
 
 /** (bookId, chapter) to take verse 1 from for [BibleViewModel.textSizeSample]: Genesis 1, then John 1. */
 private val TEXT_SIZE_SAMPLE_CHAPTERS = listOf(1 to 1, 43 to 1)
@@ -323,11 +320,10 @@ class BibleViewModel(
     /** Today's verse to memorize (#502), picked from the Memorize list once a day; null for an empty list. */
     val dailyMemoryPick: StateFlow<DailyMemoryPick?> = _dailyMemoryPick.asStateFlow()
 
-    /** Today's passage for Home's Verse to memorize tile (#365), picked like the widget's (#364).
-     *  Null with an empty list, or once the picked passage is removed (until the next visit). */
-    private val _homeMemoryVerseId = MutableStateFlow<Long?>(null)
-    val homeMemoryVerse: StateFlow<MemoryVerse?> =
-        combine(_libraryMemoryVerses, _homeMemoryVerseId) { verses, id -> verses.firstOrNull { it.localId == id } }
+    /** Home's Verse to memorize tile (#365): today's verse to memorize (#502), the same one the
+     *  Memorize card and widget show (#525), and whether it's done. Null with an empty list. */
+    val homeMemoryVerse: StateFlow<TodaysMemoryVerse?> =
+        combine(_libraryMemoryVerses, _dailyMemoryPick) { verses, pick -> todaysMemoryVerse(verses, pick, dailyVerseDateKey()) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     // Scripture text for every verse a library highlight/note covers, keyed by the version it was
@@ -1507,7 +1503,6 @@ class BibleViewModel(
             _libraryHighlights.value = highlights
             _libraryNotes.value = notes
             _libraryMemoryVerses.value = memoryVerses
-            _homeMemoryVerseId.value = pickHomeMemoryVerse(memoryVerses)
             refreshDailyMemoryPick(memoryVerses)
             _startupLibraryLoaded.value = true
         }
@@ -1536,14 +1531,6 @@ class BibleViewModel(
             repository.deleteHighlight(highlight.localId)
             reloadHighlightsInChapter()
         }
-    }
-
-    private fun pickHomeMemoryVerse(verses: List<MemoryVerse>): Long? {
-        val pick = pickMemorizeVerse(
-            verses, dailyVerseDateKey(), HOME_MEMORIZE_PICK_ID, repository.loadHomeMemorizePick(), System.currentTimeMillis()
-        ) ?: return null
-        repository.saveHomeMemorizePick(pick)
-        return pick.localId
     }
 
     /** Picks today's verse, or keeps the one picked earlier today ([pickDailyMemoryVerse]). */
@@ -1651,6 +1638,12 @@ class BibleViewModel(
      *  an empty list. */
     suspend fun dailyPracticeIdsWhenStarted(): List<Long>? {
         _startupLibraryLoaded.first { it }
+        return dailyPracticeIds()
+    }
+
+    /** The daily feed's passages (#502), today's verse first: what the Memorize tab's Play, the
+     *  widget's Practice and Home's tile (#525) open. Null with an empty list. */
+    fun dailyPracticeIds(): List<Long>? {
         val pick = _dailyMemoryPick.value ?: return null
         return dailyFeedOrder(_libraryMemoryVerses.value, pick.localId, System.currentTimeMillis())
             .map { it.localId }

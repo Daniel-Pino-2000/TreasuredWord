@@ -149,4 +149,39 @@ class DailyMemoryVerseTest {
         assertEquals(localEpochDay(lateEvening, tz) + 1, localEpochDay(justAfter, tz))
         assertNotEquals(localEpochDay(lateEvening, utc), localEpochDay(lateEvening, tz))
     }
+
+    @Test
+    fun `Home, the card and the widget read the same saved pick, all day and after a restart`() {
+        val verses = listOf(
+            verse(1, level = 1, nextReviewAt = "2026-12-21T00:00:00Z"),
+            verse(2, level = 3, nextReviewAt = "2026-12-30T00:00:00Z")
+        )
+        val saved = pick(verses)!!
+        // A restart later today reads the saved pick back: the same passage, not done yet.
+        val again = pick(verses, stored = saved)
+        assertEquals(saved, again)
+        assertEquals(TodaysMemoryVerse(verses[0], done = false), todaysMemoryVerse(verses, again, today))
+        // Once it has passed today it's done, until tomorrow's pick.
+        assertEquals(true, todaysMemoryVerse(verses, saved.copy(done = true), today)?.done)
+        assertEquals(false, todaysMemoryVerse(verses, saved.copy(done = true), tomorrow)?.done)
+    }
+
+    @Test
+    fun `no verse for Home with no pick or once its passage is removed`() {
+        val verses = listOf(verse(1))
+        assertNull(todaysMemoryVerse(verses, null, today))
+        assertNull(todaysMemoryVerse(verses, DailyMemoryPick(today, localId = 9, previousLocalId = null), today))
+    }
+
+    @Test
+    fun `today's status is done, due, memorized, or the next review`() {
+        val due = verse(1, nextReviewAt = "2026-12-22T00:00:00Z")
+        assertEquals(DailyVerseStatus.DONE, dailyVerseStatus(due, done = true, nowMillis = now, timeZone = utc))
+        assertEquals(DailyVerseStatus.DUE, dailyVerseStatus(due, done = false, nowMillis = now, timeZone = utc))
+        assertEquals(DailyVerseStatus.DUE, dailyVerseStatus(verse(2, MemoryStatus.NEW, level = 0), false, now, utc))
+        val memorized = verse(3, MemoryStatus.MEMORIZED, level = 5, nextReviewAt = "2027-01-20T00:00:00Z")
+        assertEquals(DailyVerseStatus.MEMORIZED, dailyVerseStatus(memorized, false, now, utc))
+        val later = verse(4, nextReviewAt = "2026-12-24T00:00:00Z")
+        assertEquals(DailyVerseStatus.NEXT_REVIEW, dailyVerseStatus(later, false, now, utc))
+    }
 }
