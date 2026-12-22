@@ -602,6 +602,10 @@
     <plurals name="ai_remaining_today">
         <item quantity="other">오늘 남은 질문 %1$d개</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · %2$s부터 초기화</string>
+    <plurals name="ai_usage_today">
+        <item quantity="other">오늘 남은 질문 %1$d/%2$d개</item>
+    </plurals>
     <string name="ai_notice_title">질문하기 전에</string>
     <string name="ai_notice_ai">성경 도우미는 AI예요. 실수할 수 있어요.</string>
     <string name="ai_notice_baptist">성경을 바탕으로, Baptist Faith and Message 2000에 맞게 답해요.</string>

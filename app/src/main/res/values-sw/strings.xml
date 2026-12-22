@@ -616,6 +616,11 @@
         <item quantity="one">Limebaki swali %1$d leo</item>
         <item quantity="other">Yamebaki maswali %1$d leo</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · yanaanza upya kuanzia %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">Limebaki swali %1$d kati ya %2$d leo</item>
+        <item quantity="other">Yamebaki maswali %1$d kati ya %2$d leo</item>
+    </plurals>
     <string name="ai_notice_title">Kabla ya kuuliza</string>
     <string name="ai_notice_ai">Msaidizi wa Biblia ni AI. Anaweza kukosea.</string>
     <string name="ai_notice_baptist">Anajibu kutoka kwenye Biblia, kwa kupatana na Baptist Faith and Message 2000.</string>

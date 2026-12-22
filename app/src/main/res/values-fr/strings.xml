@@ -628,6 +628,12 @@
         <item quantity="many">Encore %1$d questions aujourd\'hui</item>
         <item quantity="other">Encore %1$d questions aujourd\'hui</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · renouvelées à partir de : %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">Encore %1$d question sur %2$d aujourd\'hui</item>
+        <item quantity="many">Encore %1$d questions sur %2$d aujourd\'hui</item>
+        <item quantity="other">Encore %1$d questions sur %2$d aujourd\'hui</item>
+    </plurals>
     <string name="ai_notice_title">Avant de demander</string>
     <string name="ai_notice_ai">L\'Assistant biblique est une IA. Il peut se tromper.</string>
     <string name="ai_notice_baptist">Il répond à partir de la Bible, en accord avec la confession Baptist Faith and Message 2000.</string>

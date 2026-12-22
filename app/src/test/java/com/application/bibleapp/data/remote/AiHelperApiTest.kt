@@ -54,6 +54,23 @@ class AiHelperApiTest {
         api(handler).ask(QUESTION)
 
     @Test
+    fun `usage reads the count and the allowance, with the next UTC midnight (#465)`() = runTest {
+        val usage = api { json(HttpStatusCode.OK, """{"remainingToday":12,"limit":15,"resetsAt":"2026-11-01T00:00:00Z"}""") }.usage()
+
+        assertEquals(AiUsage(12, 15, nextUtcMidnight(NOW)), usage)
+        assertEquals("/api/v1/ai/usage", sent.single().url.encodedPath)
+        assertEquals("GET", sent.single().method.value)
+    }
+
+    @Test
+    fun `usage is null when it can't be read (#465)`() = runTest {
+        assertEquals(null, api { json(HttpStatusCode.Unauthorized, """{"code":"UNAUTHORIZED","message":"x"}""") }.usage())
+        // A server from before the endpoint.
+        assertEquals(null, api { json(HttpStatusCode.NotFound, "{}") }.usage())
+        assertEquals(null, api { throw IOException("offline") }.usage())
+    }
+
+    @Test
     fun `an answer comes back with its crisis flag, count and prompt version`() = runTest {
         val result = ask {
             json(HttpStatusCode.OK, """{"answer":"Yes. [[JHN 3:16]]","crisis":true,"remainingToday":12,"promptVersion":"1"}""")

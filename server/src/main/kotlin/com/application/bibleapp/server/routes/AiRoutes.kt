@@ -21,6 +21,7 @@ import com.application.bibleapp.server.db.tables.AiStarterAnswers
 import com.application.bibleapp.server.models.AiAskRequest
 import com.application.bibleapp.server.models.AiAskResponse
 import com.application.bibleapp.server.models.AiReportRequest
+import com.application.bibleapp.server.models.AiUsageResponse
 import com.application.bibleapp.server.models.ErrorResponse
 import com.application.bibleapp.server.plugins.AI_RATE_LIMIT
 import com.application.bibleapp.server.plugins.AI_REPORT_RATE_LIMIT
@@ -33,6 +34,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.CancellationException
@@ -220,6 +222,17 @@ internal suspend fun aiAnswersUsedToday(userId: UUID, clock: Clock): Int = dbQue
     AiDailyUsage.selectAll()
         .where { (AiDailyUsage.userId eq userId) and (AiDailyUsage.day eq today) }
         .singleOrNull()?.get(AiDailyUsage.count) ?: 0
+}
+
+/** `GET /ai/usage`'s answer (#465): [remaining] of the day's questions, never below 0, and the
+ *  next 00:00 UTC, when the count starts again. */
+internal fun aiUsage(remaining: Int, clock: Clock): AiUsageResponse {
+    val tomorrow = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).plusDays(1)
+    return AiUsageResponse(
+        remainingToday = remaining.coerceIn(0, AI_DAILY_LIMIT),
+        limit = AI_DAILY_LIMIT,
+        resetsAt = tomorrow.atStartOfDay(ZoneOffset.UTC).toInstant().toString()
+    )
 }
 
 /** Gives back an answer taken by [reserveAnswer] when none came: only answers count. */
@@ -448,6 +461,13 @@ fun Route.aiRoutes(aiProvider: AiProvider?, clock: Clock, guides: TopicGuideMatc
     SystemPrompt.forLanguage("en")
 
     authenticate("auth-jwt") {
+        // The day's count before any question (#465): one indexed read, no AI. Not in the `ai`
+        // rate-limit zone, so looking can never use up the 5 questions a minute.
+        get("/ai/usage") {
+            val userId = call.currentUserId()
+            call.respond(aiUsage(AI_DAILY_LIMIT - aiAnswersUsedToday(userId, clock), clock))
+        }
+
         rateLimit(AI_RATE_LIMIT) {
             post("/ai/ask") { call.answerQuestion(aiProvider, clock, streaming = false, guides) }
             post("/ai/ask/stream") { call.answerQuestion(aiProvider, clock, streaming = true, guides) }

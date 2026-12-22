@@ -615,6 +615,11 @@
         <item quantity="one">Heute noch %1$d Frage</item>
         <item quantity="other">Heute noch %1$d Fragen</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · neue ab %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">Heute noch %1$d von %2$d Fragen</item>
+        <item quantity="other">Heute noch %1$d von %2$d Fragen</item>
+    </plurals>
     <string name="ai_notice_title">Bevor du fragst</string>
     <string name="ai_notice_ai">Der Bibelhelfer ist eine KI. Er kann Fehler machen.</string>
     <string name="ai_notice_baptist">Er antwortet aus der Bibel, im Einklang mit dem Baptist Faith and Message 2000.</string>

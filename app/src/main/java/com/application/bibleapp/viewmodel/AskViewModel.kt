@@ -15,6 +15,7 @@ import com.application.bibleapp.data.remote.AiReportReason
 import com.application.bibleapp.data.remote.AiReportRequestDto
 import com.application.bibleapp.data.remote.AiReportResult
 import com.application.bibleapp.data.remote.AiHelperApi
+import com.application.bibleapp.data.remote.AiUsage
 import com.application.bibleapp.data.remote.RenderServerWake
 import com.application.bibleapp.data.remote.ServerWake
 import com.application.bibleapp.data.repository.AiHelperRepository
@@ -64,6 +65,14 @@ data class AskUiState(
 data class RemainingToday(val count: Int, val resetsAtMillis: Long)
 
 /**
+ * The day's questions left for the conversations screen's "12 of 15" (#465): none while the daily
+ * limit lasts, the last known count, or the whole allowance when none is known yet today (the
+ * last one reset at midnight UTC).
+ */
+fun AskUiState.questionsLeft(dailyLimit: Int): Int =
+    if (limit is AiAskResult.DailyLimit) 0 else (remainingToday ?: dailyLimit).coerceIn(0, dailyLimit)
+
+/**
  * The Bible Helper's settings on the phone ([SharedPreferencesAskSettings] in the app): whether
  * "Got it" was tapped on the one-time notice (#128), and the limit the last question hit and the
  * questions left, so a restart or a new conversation still knows them until they reset (#271).
@@ -73,7 +82,12 @@ interface AskSettings {
     /** An [AiAskResult.DailyLimit] or [AiAskResult.Resting], or null. */
     var limit: AiAskResult.Failure?
     var remainingToday: RemainingToday?
+    /** The day's allowance, as `GET /ai/usage` last said (#465). */
+    var dailyLimit: Int
 }
+
+/** The server's allowance until `GET /ai/usage` says otherwise (#465). */
+const val DEFAULT_AI_DAILY_LIMIT = 15
 
 class SharedPreferencesAskSettings(context: Context) : AskSettings {
     private val prefs = context.applicationContext.getSharedPreferences("ai_helper", Context.MODE_PRIVATE)
@@ -114,7 +128,12 @@ class SharedPreferencesAskSettings(context: Context) : AskSettings {
             }
         }
 
+    override var dailyLimit: Int
+        get() = prefs.getInt(KEY_DAILY_LIMIT, DEFAULT_AI_DAILY_LIMIT)
+        set(value) = prefs.edit { putInt(KEY_DAILY_LIMIT, value) }
+
     private companion object {
+        const val KEY_DAILY_LIMIT = "daily_limit"
         const val KEY_NOTICE_ACCEPTED = "notice_accepted"
         const val KEY_LIMIT = "limit"
         const val KEY_LIMIT_RESETS_AT = "limit_resets_at"
@@ -139,6 +158,16 @@ class AskViewModel(
         AskUiState(remainingToday = settings.remainingToday?.takeIf { now() < it.resetsAtMillis }?.count)
     )
     val state: StateFlow<AskUiState> = _state.asStateFlow()
+
+    private val _dailyLimit = MutableStateFlow(settings.dailyLimit)
+    /** The day's allowance (15), for "12 of 15 questions left today" (#465). */
+    val dailyLimit: StateFlow<Int> = _dailyLimit.asStateFlow()
+
+    /** When `GET /ai/usage` was last asked ([now]), so it's asked at most every few minutes. */
+    private var usageReadAt: Long? = null
+
+    /** Answers that came back, so a count read while one was on its way isn't taken over its own. */
+    private var answersFinished = 0
 
     /** Clears [AskUiState.limit] when it resets, if the app is still open then. */
     private var limitReset: Job? = null
@@ -352,8 +381,49 @@ class AskViewModel(
             limitReset?.cancel()
             settings.limit = null
             settings.remainingToday = null
+            usageReadAt = null
         }
         signedIn = isSignedIn
+    }
+
+    /**
+     * Reads the day's questions left from the server (#465), when the Ask tab or its conversations
+     * open: before the first question of the day, and with questions asked on another device. Only
+     * while the server is known to be awake, at most every [USAGE_INTERVAL_MILLIS]: it never wakes
+     * a sleeping one (Render's free plan) just for the count, which then stays the last known one.
+     */
+    fun refreshUsage() {
+        val wake = serverWake ?: return
+        if (signedIn != true || _state.value.isSending || !wake.isAwake()) return
+        val time = now()
+        if (usageReadAt?.let { time - it < USAGE_INTERVAL_MILLIS } == true) return
+        usageReadAt = time
+        val answersBefore = answersFinished
+        viewModelScope.launch {
+            val usage = repository.usage() ?: return@launch
+            // A question sent meanwhile brings a newer count with its answer.
+            if (answersFinished != answersBefore || _state.value.isSending || signedIn != true) return@launch
+            applyUsage(usage)
+        }
+    }
+
+    private fun applyUsage(usage: AiUsage) {
+        settings.dailyLimit = usage.limit
+        _dailyLimit.value = usage.limit
+        if (usage.remaining <= 0) {
+            // Used up, perhaps on another device: the limit's banner, as if a question had hit it.
+            if (_state.value.limit !is AiAskResult.DailyLimit) {
+                val limit = AiAskResult.DailyLimit(usage.resetsAtMillis)
+                settings.limit = limit
+                applyLimit(limit)
+            }
+            settings.remainingToday = null
+            _state.update { it.copy(remainingToday = 0) }
+        } else {
+            if (_state.value.limit is AiAskResult.DailyLimit) clearLimit()
+            settings.remainingToday = RemainingToday(usage.remaining, usage.resetsAtMillis)
+            _state.update { it.copy(remainingToday = usage.remaining) }
+        }
     }
 
     fun refreshConversations() {
@@ -426,6 +496,7 @@ class AskViewModel(
     }
 
     private suspend fun finish(conversationId: Long, result: AiAskResult, fromStarter: Boolean = false) {
+        answersFinished++
         rememberLimits(result, fromStarter)
         val messages = repository.messages(conversationId)
         _conversations.value = repository.conversations()
@@ -457,6 +528,9 @@ class AskViewModel(
 
     private companion object {
         const val PENDING_ID = -1L
+
+        /** Often enough to catch another device's questions, rarely enough to cost nothing. */
+        const val USAGE_INTERVAL_MILLIS = 5 * 60 * 1000L
     }
 }
 

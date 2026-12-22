@@ -628,6 +628,12 @@
         <item quantity="many">Restam %1$d perguntas hoje</item>
         <item quantity="other">Restam %1$d perguntas hoje</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · renovam a partir de: %2$s</string>
+    <plurals name="ai_usage_today">
+        <item quantity="one">Resta %1$d de %2$d perguntas hoje</item>
+        <item quantity="many">Restam %1$d de %2$d perguntas hoje</item>
+        <item quantity="other">Restam %1$d de %2$d perguntas hoje</item>
+    </plurals>
     <string name="ai_notice_title">Antes de perguntar</string>
     <string name="ai_notice_ai">O Ajudante bíblico é uma IA. Ele pode errar.</string>
     <string name="ai_notice_baptist">Ele responde a partir da Bíblia, de acordo com a Baptist Faith and Message 2000.</string>

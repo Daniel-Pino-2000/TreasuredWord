@@ -70,6 +70,7 @@ class AskPassageChipTest {
         override var noticeAccepted = true
         override var limit: AiAskResult.Failure? = null
         override var remainingToday: RemainingToday? = null
+        override var dailyLimit = 15
     }
 
     private val store = FakeStore()

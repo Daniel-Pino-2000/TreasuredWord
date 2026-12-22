@@ -41,6 +41,15 @@ data class AiAskResponseDto(
     val promptVersion: String? = null
 )
 
+/** `GET /ai/usage` (#465): the day's questions left on the account, from every device. The app
+ *  works out the reset (00:00 UTC) itself, so `resetsAt` isn't read. */
+@Serializable
+data class AiUsageResponseDto(
+    val remainingToday: Int,
+    val limit: Int,
+    val resetsAt: String? = null
+)
+
 /** Why an answer was reported (#130). */
 @Serializable
 enum class AiReportReason { WRONG_TEACHING, WRONG_VERSE, HARMFUL, OTHER }

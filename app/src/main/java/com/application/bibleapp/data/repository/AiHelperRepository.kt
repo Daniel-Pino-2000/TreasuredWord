@@ -14,6 +14,7 @@ import com.application.bibleapp.data.remote.AiMessageDto
 import com.application.bibleapp.data.remote.AiPartialAnswer
 import com.application.bibleapp.data.remote.AiReportRequestDto
 import com.application.bibleapp.data.remote.AiReportResult
+import com.application.bibleapp.data.remote.AiUsage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -181,6 +182,9 @@ class AiHelperRepository(
 
     /** Reports an answer (#130); stored on the server without the user's ID. */
     suspend fun report(request: AiReportRequestDto): AiReportResult = api.report(request)
+
+    /** The day's questions left on the account (#465), or null when they couldn't be read. */
+    suspend fun usage(): AiUsage? = api.usage()
 
     /** Sends the conversation's last question, with the passage saved with it (#281), and as the
      *  [starter] it came from when it's the conversation's only question (#284). */

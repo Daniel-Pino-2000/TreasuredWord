@@ -601,6 +601,10 @@
     <plurals name="ai_remaining_today">
         <item quantity="other">今天还可以提问 %1$d 次</item>
     </plurals>
+    <string name="ai_remaining_with_reset">%1$s · %2$s起重置</string>
+    <plurals name="ai_usage_today">
+        <item quantity="other">今天还可以提问 %1$d/%2$d 次</item>
+    </plurals>
     <string name="ai_notice_title">提问之前</string>
     <string name="ai_notice_ai">圣经助手是 AI，可能会出错。</string>
     <string name="ai_notice_baptist">它根据圣经回答，与《浸信会信仰与信息 2000》（Baptist Faith and Message 2000）一致。</string>
