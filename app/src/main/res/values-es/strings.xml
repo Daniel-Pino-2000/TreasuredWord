@@ -809,6 +809,20 @@
         <item>Una frase equivocada tiembla. Prueba con otra.</item>
     </string-array>
     <string name="practice_help_order_pass">Pasas con 3 de cada 4 frases correctas al primer intento.</string>
+    <string name="practice_game_unscramble">Descifra</string>
+    <string name="practice_game_unscramble_hint">Arma las palabras ocultas con sus letras</string>
+    <string name="practice_unscramble_instructions">Toca las letras en orden para formar la palabra resaltada.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Cerca de la mitad de las palabras están ocultas. Van una a una, en orden, y las anteriores son tu pista.</item>
+        <item>Toca las letras desordenadas de abajo en el orden correcto para llenar los espacios de la palabra.</item>
+        <item>Una letra equivocada tiembla y se queda. Prueba con otra.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Aciertas si 3 de cada 4 palabras salen bien al primer intento.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Letra %1$d de %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: resuelta</string>
+    <string name="practice_unscramble_legend">Las palabras en rojo necesitaron más de un intento.</string>
     <string-array name="practice_help_letters_steps">
         <item>Solo se ve la primera letra de cada palabra.</item>
         <item>Di el versículo en tu mente y compruébalo con «Siguiente palabra».</item>

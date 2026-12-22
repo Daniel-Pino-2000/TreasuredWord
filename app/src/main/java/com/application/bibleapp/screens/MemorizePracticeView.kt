@@ -35,6 +35,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import com.application.bibleapp.components.rememberAnimationsEnabled
+import com.application.bibleapp.utils.isNextTile
+import com.application.bibleapp.utils.pickScrambleTargets
+import com.application.bibleapp.utils.scrambledTiles
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
@@ -817,6 +822,7 @@ private fun PracticeGamePage(
             PracticeGame.READ_AND_LISTEN -> ReadAndListen(words, text, languageCode, finished, pageHeader, result, finish)
             PracticeGame.FILL_THE_GAPS -> FillTheGaps(words, seed, finished, pageHeader, result, finish)
             PracticeGame.PUT_IN_ORDER -> PutInOrder(words, seed, finished, pageHeader, result, finish)
+            PracticeGame.UNSCRAMBLE -> Unscramble(words, seed, finished, pageHeader, result, finish)
             PracticeGame.FIRST_LETTERS -> FirstLetters(words, finished, pageHeader, result, finish)
             PracticeGame.FADING_WORDS -> FadingWords(words, seed, finished, pageHeader, result, finish)
             PracticeGame.TYPE_FROM_MEMORY -> TypeFromMemory(words, finished, pageHeader, result, finish)
@@ -993,6 +999,7 @@ private fun gameNameRes(game: PracticeGame): Int = when (game) {
     PracticeGame.READ_AND_LISTEN -> R.string.practice_game_read
     PracticeGame.FILL_THE_GAPS -> R.string.practice_game_gaps
     PracticeGame.PUT_IN_ORDER -> R.string.practice_game_order
+    PracticeGame.UNSCRAMBLE -> R.string.practice_game_unscramble
     PracticeGame.FIRST_LETTERS -> R.string.practice_game_letters
     PracticeGame.FADING_WORDS -> R.string.practice_game_fading
     PracticeGame.TYPE_FROM_MEMORY -> R.string.practice_game_type
@@ -1004,6 +1011,7 @@ internal fun gameHintRes(game: PracticeGame): Int = when (game) {
     PracticeGame.READ_AND_LISTEN -> R.string.practice_game_read_hint
     PracticeGame.FILL_THE_GAPS -> R.string.practice_game_gaps_hint
     PracticeGame.PUT_IN_ORDER -> R.string.practice_game_order_hint
+    PracticeGame.UNSCRAMBLE -> R.string.practice_game_unscramble_hint
     PracticeGame.FIRST_LETTERS -> R.string.practice_game_letters_hint
     PracticeGame.FADING_WORDS -> R.string.practice_game_fading_hint
     PracticeGame.TYPE_FROM_MEMORY -> R.string.practice_game_type_hint
@@ -1387,6 +1395,225 @@ private fun PutInOrder(
         },
         result = result
     )
+}
+
+// ---- Unscramble (level 2, #477) ----
+
+/**
+ * About half the words are hidden, the longest first, and rebuilt one at a time, in reading
+ * order, from their own letters shuffled into tiles. A right tile fills the next slot; a wrong one
+ * shakes and stays, and that word no longer counts as right the first time. Repeated letters: any
+ * tile with the right letter will do. Korean shuffles a word's syllables; Chinese, which has no
+ * spaces, shuffles the characters of short stretches between its punctuation.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Unscramble(
+    words: List<PracticeWord>,
+    seed: Int,
+    finished: Boolean,
+    header: @Composable ColumnScope.() -> Unit,
+    result: @Composable ColumnScope.() -> Unit,
+    onFinished: (Boolean) -> Unit
+) {
+    val targets = remember(words, seed) { pickScrambleTargets(words, Random(seed + 2)) }
+    val targetOf = remember(targets) { targets.flatMapIndexed { t, target -> target.words.map { it to t } }.toMap() }
+    var current by rememberSaveable { mutableIntStateOf(0) }
+    var placed by rememberSaveable { mutableIntStateOf(0) }
+    var used by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    var firstTryRight by rememberSaveable { mutableIntStateOf(0) }
+    var missedCurrent by rememberSaveable { mutableStateOf(false) }
+    var missed by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    var wrongTap by remember { mutableStateOf<Pair<Int, Int>?>(null) } // tile position, count
+    var solved by remember { mutableStateOf<Int?>(null) } // the word just solved, glowing
+    val glow = remember { Animatable(0f) }
+    val animate = rememberAnimationsEnabled()
+    val view = LocalView.current
+    val colors = MaterialTheme.colorScheme
+    val blank = stringResource(R.string.practice_gap_blank)
+    val missedMark = stringResource(R.string.practice_mark_missed)
+    val notThatOne = stringResource(R.string.practice_not_that_one)
+    val done = finished || current >= targets.size
+    val target = targets.getOrNull(current)?.takeIf { !done }
+    val tiles = remember(target, seed, current) { target?.let { scrambledTiles(it, Random(seed * 31 + current)) }.orEmpty() }
+    // Letters shown in the current word's slots: the ones placed, and any apostrophe or hyphen.
+    val shownLetters = remember(target, placed) {
+        target?.let { t -> t.fixed + t.tilePositions.take(placed) }.orEmpty()
+    }
+
+    // A passage with nothing to unscramble (a word or two of one letter) has nothing to fail.
+    LaunchedEffect(targets) { if (targets.isEmpty() && !finished) onFinished(true) }
+    LaunchedEffect(solved) {
+        if (solved == null) return@LaunchedEffect
+        if (animate) {
+            glow.snapTo(1f)
+            glow.animateTo(0f, tween(900))
+        } else glow.snapTo(0f)
+    }
+
+    val glowing = glow.value
+    val shown = remember(words, targets, current, placed, done, missed, solved, glowing, colors) {
+        buildAnnotatedString {
+            words.forEachIndexed { i, word ->
+                if (i > 0 && word.spaceBefore) append(' ')
+                val t = targetOf[i]
+                when {
+                    t == null -> append(word.text)
+                    done -> {
+                        append(word.leading)
+                        val style = if (t in missed) SpanStyle(color = colors.error, fontWeight = FontWeight.Bold)
+                        else SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold)
+                        withStyle(style) { append(word.core) }
+                        append(word.trailing)
+                    }
+                    t < current -> {
+                        append(word.leading)
+                        val style = if (t == solved && glowing > 0f) {
+                            SpanStyle(color = colors.onPrimaryContainer, background = colors.primaryContainer.copy(alpha = glowing), fontWeight = FontWeight.SemiBold)
+                        } else SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold)
+                        withStyle(style) { append(word.core) }
+                        append(word.trailing)
+                    }
+                    t == current -> {
+                        // A Chinese stretch is several words: its slots are drawn once, at its first.
+                        val stretch = targets[t]
+                        if (i == stretch.words.first) append(word.leading)
+                        if (i == stretch.words.first) {
+                            withStyle(SpanStyle(color = colors.onPrimaryContainer, background = colors.primaryContainer)) {
+                                stretch.letters.forEachIndexed { k, letter ->
+                                    append(if (k in shownLetters) letter else if (word.isCharacter) "＿" else "_")
+                                }
+                            }
+                        }
+                        if (i == stretch.words.last) append(word.trailing)
+                    }
+                    else -> append(word.leading + blankFor(word) + word.trailing)
+                }
+            }
+        }
+    }
+    val spoken = remember(words, targets, current, done, missed, blank, missedMark) {
+        words.indices.joinToString(" ") { i ->
+            val t = targetOf[i]
+            when {
+                t == null -> words[i].text
+                done -> if (t in missed) "${words[i].text} ($missedMark)" else words[i].text
+                t < current -> words[i].text
+                else -> blank
+            }
+        }
+    }
+    val solvedAnnouncement = solved?.let { t ->
+        stringResource(R.string.practice_unscramble_solved, words.subList(targets[t].words.first, targets[t].words.last + 1).joinWords { it.core })
+    }
+
+    PracticePageLayout(
+        header = header,
+        verse = {
+            VerseText(shown, Modifier.semantics { contentDescription = spoken })
+            if (done) {
+                if (missed.isNotEmpty()) Instructions(R.string.practice_unscramble_legend)
+            } else if (wrongTap != null) {
+                Feedback(notThatOne)
+            } else if (solvedAnnouncement != null) {
+                Text(
+                    text = solvedAnnouncement,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.primary,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+        },
+        controls = {
+            if (target != null) {
+                GameHint()
+                // One slot per letter, underlined; a long word wraps onto a second row.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    target.letters.forEachIndexed { k, letter ->
+                        val filled = k in shownLetters
+                        val description = stringResource(
+                            R.string.practice_unscramble_slot, k + 1, target.letters.size, if (filled) letter else blank
+                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.width(36.dp).semantics(mergeDescendants = true) { contentDescription = description }
+                        ) {
+                            Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.BottomCenter) {
+                                // Keyed by the word, so a new word's slots start empty instead of fading out.
+                                key(current) { SlotLetter(letter, filled, animate) }
+                            }
+                            Box(Modifier.fillMaxWidth().height(2.dp).background(colors.primary))
+                        }
+                    }
+                }
+                // The tiles, shuffled; a right one leaves for its slot, a wrong one shakes.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm)
+                ) {
+                    tiles.forEachIndexed { position, letterIndex ->
+                        if (position in used) return@forEachIndexed
+                        val letter = target.letters[letterIndex]
+                        val shake = wrongTap?.takeIf { it.first == position }?.second ?: 0
+                        Surface(
+                            onClick = {
+                                if (isNextTile(target, placed, letter)) {
+                                    used = used + position
+                                    wrongTap = null
+                                    placed++
+                                    if (placed >= target.tilePositions.size) {
+                                        val right = if (missedCurrent) firstTryRight else firstTryRight + 1
+                                        firstTryRight = right
+                                        if (missedCurrent) missed = missed + current
+                                        missedCurrent = false
+                                        solved = current
+                                        used = emptyList()
+                                        placed = 0
+                                        current++
+                                        if (current >= targets.size) onFinished(tapGamePassed(right, targets.size))
+                                        else view.tickHaptic()
+                                    } else view.tickHaptic()
+                                } else {
+                                    missedCurrent = true
+                                    wrongTap = position to ((wrongTap?.second ?: 0) + 1)
+                                    view.rejectHaptic()
+                                }
+                            },
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                            modifier = Modifier.shakeOn(shake)
+                        ) {
+                            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                Text(letter, style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        result = result
+    )
+}
+
+/** A slot's letter: pops in when its tile is tapped, or just appears with animations off. */
+@Composable
+private fun SlotLetter(letter: String, filled: Boolean, animate: Boolean) {
+    AnimatedVisibility(
+        visible = filled,
+        enter = if (animate) scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn() else fadeIn(tween(0))
+    ) {
+        Text(
+            text = letter,
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
 }
 
 // ---- 4. First letters (level 3) ----

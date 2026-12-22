@@ -1,6 +1,7 @@
 package com.application.bibleapp.utils
 
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
+import java.text.BreakIterator
 import kotlin.math.ceil
 import kotlin.random.Random
 
@@ -356,3 +357,141 @@ internal fun editDistance(a: String, b: String): Int {
     }
     return d[a.length][b.length]
 }
+
+/*
+ * "Unscramble" (#477): about half the passage's words are hidden, the longer ones first, and each
+ * is rebuilt from its own letters, shuffled, one word at a time in reading order.
+ */
+
+/**
+ * One hidden piece of the passage for "Unscramble": [words] is the range of word indices it covers
+ * (one word, or in Chinese a short run of characters), [letters] its visible characters in order,
+ * and [fixed] the positions in [letters] that aren't letters (the apostrophe of "LORD's", the
+ * hyphen of "well-pleased"): those show in their slot from the start and get no tile.
+ */
+data class ScrambleTarget(val words: IntRange, val letters: List<String>, val fixed: Set<Int>) {
+    /** The positions in [letters] that are played with tiles, in order. */
+    val tilePositions: List<Int> get() = letters.indices.filter { it !in fixed }
+}
+
+/** About this share of the passage's words is hidden. */
+const val UNSCRAMBLE_SHARE = 0.5
+
+/** Words this long or longer are hidden first: shorter ones make a poor puzzle. */
+const val UNSCRAMBLE_MIN_LETTERS = 3
+
+/** A Korean word or a Chinese stretch needs only this many: a syllable or character carries more. */
+const val UNSCRAMBLE_MIN_SYLLABLES = 2
+
+/** A Chinese stretch is at most this many characters, so its tiles stay a puzzle, not a pile. */
+const val UNSCRAMBLE_MAX_CHARACTERS = 6
+
+/**
+ * [text] as whole visible characters, the way a reader sees them: "é" is one tile however it's
+ * stored, and so is a Korean syllable. Nothing is folded, since the tiles show the real letters.
+ */
+fun letterTiles(text: String): List<String> {
+    val breaks = BreakIterator.getCharacterInstance()
+    breaks.setText(text)
+    val out = mutableListOf<String>()
+    var start = breaks.first()
+    var end = breaks.next()
+    while (end != BreakIterator.DONE) {
+        out += text.substring(start, end)
+        start = end
+        end = breaks.next()
+    }
+    return out
+}
+
+private fun isLetterTile(tile: String): Boolean = tile.isNotEmpty() && Character.isLetter(tile.codePointAt(0))
+
+private fun scrambleTarget(words: List<PracticeWord>, range: IntRange): ScrambleTarget {
+    val letters = range.flatMap { letterTiles(words[it].core) }
+    return ScrambleTarget(range, letters, letters.indices.filterNot { isLetterTile(letters[it]) }.toSet())
+}
+
+/** Whether [target]'s tiles can be put in a wrong order at all: two different letters or more. */
+private fun ScrambleTarget.canScramble(): Boolean = tilePositions.map { letters[it] }.distinct().size >= 2
+
+/** A Chinese stretch (more than one word) or a Korean word: counted by syllable, not letter. */
+private fun ScrambleTarget.isSyllabic(): Boolean = words.count() > 1 ||
+    letters.any { tile -> Character.UnicodeScript.of(tile.codePointAt(0)) == Character.UnicodeScript.HANGUL }
+
+/**
+ * Every piece of [words] that "Unscramble" could hide, in reading order. A word with spaces
+ * around it is one piece. Chinese, written without spaces, is cut into stretches between its
+ * punctuation, each at most [UNSCRAMBLE_MAX_CHARACTERS] long (a longer one cut into even parts),
+ * and a lone character is left out. A piece needs two different letters to be shuffled.
+ */
+fun scrambleCandidates(words: List<PracticeWord>): List<ScrambleTarget> {
+    val out = mutableListOf<ScrambleTarget>()
+    var i = 0
+    while (i < words.size) {
+        if (words[i].isCharacter) {
+            var end = i
+            while (end + 1 < words.size && words[end + 1].isCharacter && !words[end].endsPhrase &&
+                words[end].trailing.isEmpty() && words[end + 1].leading.isEmpty()
+            ) end++
+            val length = end - i + 1
+            val parts = ceil(length / UNSCRAMBLE_MAX_CHARACTERS.toDouble()).toInt()
+            var start = i
+            for (p in 0 until parts) {
+                val size = ceil((end + 1 - start) / (parts - p).toDouble()).toInt()
+                val range = start until start + size
+                if (size >= UNSCRAMBLE_MIN_SYLLABLES) {
+                    scrambleTarget(words, range).takeIf { it.canScramble() }?.let { out += it }
+                }
+                start += size
+            }
+            i = end + 1
+        } else {
+            if (words[i].key.isNotEmpty()) {
+                scrambleTarget(words, i..i).takeIf { it.canScramble() }?.let { out += it }
+            }
+            i++
+        }
+    }
+    return out
+}
+
+/**
+ * The pieces "Unscramble" hides (#477), in reading order: about [UNSCRAMBLE_SHARE] of the
+ * passage's words (of its Chinese stretches), the longest first, ties at random. Only words of
+ * [UNSCRAMBLE_MIN_LETTERS] letters or more ([UNSCRAMBLE_MIN_SYLLABLES] Korean syllables) are
+ * hidden, unless the passage has none, as in a very short one.
+ */
+fun pickScrambleTargets(words: List<PracticeWord>, random: Random): List<ScrambleTarget> {
+    val candidates = scrambleCandidates(words)
+    if (candidates.isEmpty()) return emptyList()
+    val characters = words.count { it.isCharacter } * 2 > words.size
+    val pieces = if (characters) candidates.size else words.playable().size
+    val count = kotlin.math.round(pieces * UNSCRAMBLE_SHARE).toInt().coerceIn(1, candidates.size)
+    val long = candidates.filter { it.tilePositions.size >= if (it.isSyllabic()) UNSCRAMBLE_MIN_SYLLABLES else UNSCRAMBLE_MIN_LETTERS }
+    return long.ifEmpty { candidates }
+        .shuffled(random)
+        .sortedByDescending { it.tilePositions.size }
+        .take(count)
+        .sortedBy { it.words.first }
+}
+
+/**
+ * The order [target]'s tiles are shown in: positions in [ScrambleTarget.letters], shuffled so the
+ * letters never read in the right order (repeated letters make some shuffles the same word, and
+ * those are drawn again).
+ */
+fun scrambledTiles(target: ScrambleTarget, random: Random): List<Int> {
+    val positions = target.tilePositions
+    if (!target.canScramble()) return positions
+    val right = positions.map { target.letters[it] }
+    var order: List<Int>
+    do { order = positions.shuffled(random) } while (order.map { target.letters[it] } == right)
+    return order
+}
+
+/**
+ * Whether a tile with [letter] is right for [target] once [placed] of its tiles are in: any tile
+ * with the next letter is, so the two "o"s of "good" are both right for either slot.
+ */
+fun isNextTile(target: ScrambleTarget, placed: Int, letter: String): Boolean =
+    target.tilePositions.getOrNull(placed)?.let { target.letters[it] == letter } == true

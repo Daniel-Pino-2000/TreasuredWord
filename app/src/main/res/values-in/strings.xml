@@ -760,6 +760,20 @@
         <item>Frasa yang salah akan bergoyang. Coba frasa lain.</item>
     </string-array>
     <string name="practice_help_order_pass">Lulus jika 3 dari 4 frasa benar pada percobaan pertama.</string>
+    <string name="practice_game_unscramble">Susun Huruf</string>
+    <string name="practice_game_unscramble_hint">Susun kata tersembunyi dari hurufnya</string>
+    <string name="practice_unscramble_instructions">Ketuk huruf secara berurutan untuk menyusun kata yang ditandai.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Sekitar separuh kata disembunyikan. Kata-kata itu muncul satu per satu, berurutan, dan kata sebelumnya menjadi petunjukmu.</item>
+        <item>Ketuk huruf acak di bawah dengan urutan yang benar untuk mengisi kotak kata.</item>
+        <item>Huruf yang salah bergetar dan tetap di tempatnya. Coba huruf lain.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Lulus jika 3 dari setiap 4 kata benar pada percobaan pertama.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Huruf %1$d dari %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: terpecahkan</string>
+    <string name="practice_unscramble_legend">Kata berwarna merah perlu lebih dari satu percobaan.</string>
     <string-array name="practice_help_letters_steps">
         <item>Hanya huruf pertama tiap kata yang terlihat.</item>
         <item>Ucapkan ayat dalam hati, lalu periksa dengan “Kata berikutnya”.</item>

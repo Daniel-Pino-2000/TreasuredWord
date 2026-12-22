@@ -885,6 +885,20 @@
         <item>A wrong phrase shakes. Try another one.</item>
     </string-array>
     <string name="practice_help_order_pass">Get 3 of every 4 phrases right on the first try to pass.</string>
+    <string name="practice_game_unscramble">Unscramble</string>
+    <string name="practice_game_unscramble_hint">Rebuild hidden words from their letters</string>
+    <string name="practice_unscramble_instructions">Tap the letters in order to rebuild the highlighted word.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>About half the words are hidden. They come one at a time, in order, and the words before them are your clue.</item>
+        <item>Tap the shuffled letters below in the right order to fill the word\'s slots.</item>
+        <item>A wrong letter shakes and stays. Try another one.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Get 3 of every 4 words right on the first try to pass.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Letter %1$d of %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: solved</string>
+    <string name="practice_unscramble_legend">Words in red took more than one try.</string>
     <string-array name="practice_help_letters_steps">
         <item>Only the first letter of each word shows.</item>
         <item>Say the verse in your head, then check it with Next word.</item>

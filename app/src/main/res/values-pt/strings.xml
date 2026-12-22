@@ -792,6 +792,20 @@
         <item>Um trecho errado treme. Tente outro.</item>
     </string-array>
     <string name="practice_help_order_pass">Você passa acertando 3 de cada 4 trechos na primeira tentativa.</string>
+    <string name="practice_game_unscramble">Desembaralhe</string>
+    <string name="practice_game_unscramble_hint">Monte as palavras ocultas com suas letras</string>
+    <string name="practice_unscramble_instructions">Toque nas letras em ordem para montar a palavra destacada.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Cerca de metade das palavras está oculta. Elas vêm uma de cada vez, em ordem, e as palavras antes delas são sua pista.</item>
+        <item>Toque nas letras embaralhadas abaixo na ordem certa para preencher os espaços da palavra.</item>
+        <item>Uma letra errada treme e fica onde está. Tente outra.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Passa se acertar 3 de cada 4 palavras na primeira tentativa.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Letra %1$d de %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: resolvida</string>
+    <string name="practice_unscramble_legend">As palavras em vermelho precisaram de mais de uma tentativa.</string>
     <string-array name="practice_help_letters_steps">
         <item>Só aparece a primeira letra de cada palavra.</item>
         <item>Diga o versículo em pensamento e confira com “Próxima palavra”.</item>

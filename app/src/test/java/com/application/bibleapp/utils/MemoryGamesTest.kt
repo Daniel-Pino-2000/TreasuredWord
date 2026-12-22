@@ -205,4 +205,114 @@ class MemoryGamesTest {
         assertEquals(1, editDistance("world", "word"))
         assertEquals(2, editDistance("abc", "cab"))
     }
+
+    // ---- Unscramble (#477) ----
+
+    @Test
+    fun `Unscramble hides about half the words, the longest first, in reading order`() {
+        val words = practiceWords(john316)
+        val targets = pickScrambleTargets(words, Random(7))
+        // 25 words: 12 of them hidden (half, rounded to even), all from the 22 of 3 letters or more.
+        assertEquals(12, targets.size)
+        assertEquals(targets.sortedBy { it.words.first }, targets)
+        assertTrue(targets.all { it.words.count() == 1 && it.letters.size >= UNSCRAMBLE_MIN_LETTERS })
+        // The longest word is always among them, and no hidden word is shorter than one left shown.
+        assertTrue(targets.any { words[it.words.first].core == "everlasting" })
+        val hidden = targets.map { it.words.first }.toSet()
+        val shortestHidden = targets.minOf { it.letters.size }
+        val longestShown = words.indices.filter { it !in hidden }.maxOf { words[it].core.length }
+        assertTrue(shortestHidden >= longestShown)
+    }
+
+    @Test
+    fun `Unscramble never hides a one or two letter word while longer ones are left`() {
+        val words = practiceWords("I am the way, the truth, and the life: no man cometh unto the Father, but by me.")
+        val targets = pickScrambleTargets(words, Random(3))
+        assertTrue(targets.isNotEmpty())
+        assertTrue(targets.all { it.letters.size >= UNSCRAMBLE_MIN_LETTERS })
+    }
+
+    @Test
+    fun `a passage of short words still hides one`() {
+        val targets = pickScrambleTargets(practiceWords("Go ye."), Random(1))
+        assertEquals(1, targets.size)
+        assertEquals(2, targets[0].letters.size)
+    }
+
+    @Test
+    fun `tiles are never in the right order`() {
+        val words = practiceWords(john316)
+        for (target in scrambleCandidates(words)) {
+            repeat(50) { seed ->
+                val order = scrambledTiles(target, Random(seed))
+                assertEquals(target.tilePositions.sorted(), order.sorted())
+                assertNotEquals(target.tilePositions.map { target.letters[it] }, order.map { target.letters[it] })
+            }
+        }
+        // Repeated letters: "see" has only two other orders, and neither is "see".
+        val see = scrambleCandidates(practiceWords("see")).single()
+        repeat(50) { seed -> assertNotEquals("see", scrambledTiles(see, Random(seed)).joinToString("") { see.letters[it] }) }
+    }
+
+    @Test
+    fun `any tile with the right letter is right`() {
+        val good = scrambleCandidates(practiceWords("good")).single()
+        assertTrue(isNextTile(good, 0, "g"))
+        assertTrue(isNextTile(good, 1, "o"))
+        assertTrue(isNextTile(good, 2, "o"))
+        assertFalse(isNextTile(good, 1, "d"))
+        assertFalse(isNextTile(good, 4, "d"))
+    }
+
+    @Test
+    fun `a word of one letter repeated, or of one letter, is never hidden`() {
+        assertTrue(scrambleCandidates(practiceWords("a I oo")).isEmpty())
+    }
+
+    @Test
+    fun `punctuation inside a word stays in its slot and gets no tile`() {
+        val lords = scrambleCandidates(practiceWords("LORD's")).single()
+        assertEquals(listOf("L", "O", "R", "D", "'", "s"), lords.letters)
+        assertEquals(setOf(4), lords.fixed)
+        repeat(20) { seed -> assertFalse(4 in scrambledTiles(lords, Random(seed))) }
+    }
+
+    @Test
+    fun `Spanish and German tiles keep their accents and umlauts whole`() {
+        // "amó" stored decomposed (o + combining accent) is still three tiles.
+        assertEquals(listOf("a", "m", "o\u0301"), letterTiles("amo\u0301"))
+        val spanishTargets = scrambleCandidates(practiceWords(spanish))
+        assertEquals(listOf("u", "n", "i", "g", "é", "n", "i", "t", "o"), spanishTargets.first { it.letters.contains("é") }.letters)
+        val german = scrambleCandidates(practiceWords("Also hat Gott die Welt geliebt, daß er seinen eingeborenen Sohn gab."))
+        assertEquals(listOf("d", "a", "ß"), german.first { "ß" in it.letters }.letters)
+        assertTrue(isNextTile(german.first { "ß" in it.letters }, 2, "ß"))
+    }
+
+    @Test
+    fun `Korean shuffles the syllables of a word and skips one-syllable words`() {
+        val words = practiceWords(korean + " 곧 그")
+        val candidates = scrambleCandidates(words)
+        assertEquals(listOf("하", "나", "님", "이"), candidates.first().letters)
+        assertTrue(candidates.none { it.letters.size < 2 })
+        // Two-syllable Korean words count as long enough.
+        val targets = pickScrambleTargets(practiceWords("주는 나의 목자시니"), Random(2))
+        assertTrue(targets.isNotEmpty())
+        assertTrue(targets.all { it.letters.size >= UNSCRAMBLE_MIN_SYLLABLES })
+    }
+
+    @Test
+    fun `Chinese shuffles stretches of 2 to 6 characters between punctuation`() {
+        val words = practiceWords(chinese)
+        val candidates = scrambleCandidates(words)
+        // "神爱世人" up to the comma, then "甚至将他的独生子赐给他们" (12) cut in two even halves.
+        assertEquals(listOf("神爱世人", "甚至将他的独", "生子赐给他们"), candidates.map { it.letters.joinToString("") })
+        assertTrue(candidates.all { it.letters.size in UNSCRAMBLE_MIN_SYLLABLES..UNSCRAMBLE_MAX_CHARACTERS })
+        // Half of the stretches are hidden, the longest first.
+        val targets = pickScrambleTargets(words, Random(5))
+        assertEquals(2, targets.size)
+        assertTrue(targets.all { it.letters.size == 6 })
+        // A lone character between punctuation is never a stretch.
+        assertTrue(scrambleCandidates(practiceWords("主，我信。")).none { it.letters.size < 2 })
+    }
 }
+

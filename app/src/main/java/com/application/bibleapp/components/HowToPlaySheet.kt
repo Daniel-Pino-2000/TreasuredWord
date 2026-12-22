@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -66,6 +67,9 @@ fun gameHelp(game: PracticeGame): GameHelp = when (game) {
     )
     PracticeGame.PUT_IN_ORDER -> GameHelp(
         Icons.Outlined.SwapVert, R.string.practice_order_instructions, R.array.practice_help_order_steps, R.string.practice_help_order_pass
+    )
+    PracticeGame.UNSCRAMBLE -> GameHelp(
+        Icons.Outlined.Shuffle, R.string.practice_unscramble_instructions, R.array.practice_help_unscramble_steps, R.string.practice_help_unscramble_pass
     )
     PracticeGame.FIRST_LETTERS -> GameHelp(
         Icons.Outlined.Abc, R.string.practice_letters_instructions, R.array.practice_help_letters_steps, R.string.practice_help_self_check_pass
