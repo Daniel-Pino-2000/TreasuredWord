@@ -619,6 +619,16 @@ class BibleViewModel(
     private val _notificationTime = MutableStateFlow(repository.loadNotificationTime())
     val notificationTime: StateFlow<NotificationTime> = _notificationTime.asStateFlow()
 
+    // The Memorize reminder (#464) and its one-time offer after the first passage is added.
+    private val _memorizeReminderEnabled = MutableStateFlow(repository.isMemorizeReminderEnabled())
+    val memorizeReminderEnabled: StateFlow<Boolean> = _memorizeReminderEnabled.asStateFlow()
+
+    private val _memorizeReminderTime = MutableStateFlow(repository.loadMemorizeReminderTime())
+    val memorizeReminderTime: StateFlow<NotificationTime> = _memorizeReminderTime.asStateFlow()
+
+    private val _showMemorizeReminderOffer = MutableStateFlow(false)
+    val showMemorizeReminderOffer: StateFlow<Boolean> = _showMemorizeReminderOffer.asStateFlow()
+
     // The daily verse wallpaper (#257), in Settings › Daily verse.
     private val _dailyWallpaper = MutableStateFlow(repository.loadDailyWallpaper())
     val dailyWallpaper: StateFlow<DailyWallpaperSettings> = _dailyWallpaper.asStateFlow()
@@ -1312,6 +1322,7 @@ class BibleViewModel(
             val added = if (repository.findActiveMemoryVerse(passage) == null) repository.addMemoryVerse(versionId, passage) else null
             if (added != null) {
                 maybeOfferSignIn()
+                maybeOfferMemorizeReminder()
                 // Loaded before the message, since its "Learn it" opens a practice that looks the
                 // passage and its text up in the Library's lists.
                 loadLibrary()
@@ -1558,6 +1569,7 @@ class BibleViewModel(
             if (repository.findActiveMemoryVerse(passage) == null) {
                 repository.addMemoryVerse(versionId, passage)
                 maybeOfferSignIn()
+                maybeOfferMemorizeReminder()
             }
             loadLibrary()
         }
@@ -1889,6 +1901,28 @@ class BibleViewModel(
     fun setNotificationTime(hour: Int, minute: Int) {
         _notificationTime.value = NotificationTime(hour, minute)
         repository.setNotificationTime(hour, minute)
+    }
+
+    fun setMemorizeReminderEnabled(enabled: Boolean) {
+        _memorizeReminderEnabled.value = enabled
+        repository.setMemorizeReminderEnabled(enabled)
+    }
+
+    fun setMemorizeReminderTime(hour: Int, minute: Int) {
+        _memorizeReminderTime.value = NotificationTime(hour, minute)
+        repository.setMemorizeReminderTime(hour, minute)
+    }
+
+    /** After a passage is added (#464): asks once ever, unless the reminder is already on. Marked
+     *  as offered when shown, so "Not now" (or leaving the dialog) never brings it back. */
+    private fun maybeOfferMemorizeReminder() {
+        if (repository.wasMemorizeReminderOffered()) return
+        repository.markMemorizeReminderOffered()
+        if (!_memorizeReminderEnabled.value) _showMemorizeReminderOffer.value = true
+    }
+
+    fun dismissMemorizeReminderOffer() {
+        _showMemorizeReminderOffer.value = false
     }
 
     fun loadAvailableVersions() {

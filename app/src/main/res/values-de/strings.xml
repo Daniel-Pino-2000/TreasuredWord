@@ -901,4 +901,22 @@
         <item quantity="one">Du kannst bis zu %1$d Vers auf einmal vergleichen.</item>
         <item quantity="other">Du kannst bis zu %1$d Verse auf einmal vergleichen.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">Erinnerung zum Auswendiglernen</string>
+    <string name="settings_memorize_reminder_subtitle">Wenn ein Vers fällig ist und du noch nicht geübt hast</string>
+    <string name="notification_channel_memorize">Auswendiglernen</string>
+    <string name="notification_channel_memorize_description">Eine Erinnerung, wenn ein Vers zum Auswendiglernen fällig ist</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">%1$s ist fällig</string>
+    <string name="memorize_reminder_text">Ein paar Minuten Übung halten ihn frisch.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="one">Halte deine Serie von %1$d Tag am Laufen</item>
+        <item quantity="other">Halte deine Serie von %1$d Tagen am Laufen</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">Erinnern, wenn ein Vers fällig ist?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">Eine Benachrichtigung um %1$s, nur an Tagen, an denen ein Vers fällig ist und du noch nicht geübt hast. Die Uhrzeit kannst du in den Einstellungen ändern.</string>
+    <string name="memorize_reminder_not_now">Nicht jetzt</string>
 </resources>

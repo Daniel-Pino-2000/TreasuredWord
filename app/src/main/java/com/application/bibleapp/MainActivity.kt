@@ -141,6 +141,7 @@ import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.isSpanishUi
 import com.application.bibleapp.widget.DailyVerseWidgetUpdates
 import com.application.bibleapp.widget.EXTRA_PRACTICE_DAILY_VERSE
+import com.application.bibleapp.screens.settings.MemorizeReminderOffer
 import com.application.bibleapp.widget.memoryPassageExtra
 import com.application.bibleapp.worker.SyncScheduler
 
@@ -224,8 +225,8 @@ class MainActivity : AppCompatActivity() {
         // Play's rating card at a good moment (#426); counts the days the app is opened on.
         val inAppReview = InAppReview(this)
         enableEdgeToEdge()
-        // Names the channel (shown in the system's notification settings) in the app language.
-        createDailyVerseNotificationChannel(this)
+        // Names the channels (shown in the system's notification settings) in the app language.
+        createNotificationChannels(this)
 
         setContent {
             val bibleViewModel: BibleViewModel = viewModel(
@@ -383,6 +384,8 @@ class MainActivity : AppCompatActivity() {
                 // Deletion-undo and copy-confirmation messages from BibleViewModel. collectLatest
                 // so a newer message replaces (dismisses) one still showing instead of queueing.
                 val snackbarHostState = remember { SnackbarHostState() }
+                // Asked once, after the first passage is added to Memorize (#464).
+                MemorizeReminderOffer(bibleViewModel)
                 if (widgetPassage != null) {
                     LaunchedEffect(Unit) {
                         bibleViewModel.openMemoryPassageWhenStarted(widgetPassage)
@@ -866,6 +869,6 @@ class MainActivity : AppCompatActivity() {
             // the views too, or Compose keeps showing the old language.
             window.decorView.dispatchConfigurationChanged(newConfig)
         }
-        createDailyVerseNotificationChannel(this)
+        createNotificationChannels(this)
     }
 }

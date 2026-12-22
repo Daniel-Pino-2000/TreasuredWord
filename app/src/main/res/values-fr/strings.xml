@@ -922,4 +922,23 @@
         <item quantity="one">Vous pouvez comparer jusqu\'à %1$d verset à la fois.</item>
         <item quantity="other">Vous pouvez comparer jusqu\'à %1$d versets à la fois.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">Rappel de mémorisation</string>
+    <string name="settings_memorize_reminder_subtitle">Quand un verset est à revoir et que vous n\'avez pas encore pratiqué</string>
+    <string name="notification_channel_memorize">Mémoriser</string>
+    <string name="notification_channel_memorize_description">Un rappel quand un verset à mémoriser est à revoir</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">%1$s est à revoir</string>
+    <string name="memorize_reminder_text">Quelques minutes de pratique le gardent bien en tête.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="one">Gardez votre série de %1$d jour</item>
+        <item quantity="many">Gardez votre série de %1$d jours</item>
+        <item quantity="other">Gardez votre série de %1$d jours</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">Recevoir un rappel quand un verset est à revoir ?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">Une notification à %1$s, seulement les jours où un verset est à revoir et où vous n\'avez pas pratiqué. Vous pouvez changer l\'heure dans les Paramètres.</string>
+    <string name="memorize_reminder_not_now">Pas maintenant</string>
 </resources>

@@ -1029,4 +1029,22 @@
         <item quantity="one">You can compare up to %1$d verse at a time.</item>
         <item quantity="other">You can compare up to %1$d verses at a time.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">Memorize reminder</string>
+    <string name="settings_memorize_reminder_subtitle">When a verse is due and you haven\'t practiced yet</string>
+    <string name="notification_channel_memorize">Memorize</string>
+    <string name="notification_channel_memorize_description">A reminder when a verse to memorize is due</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">%1$s is due</string>
+    <string name="memorize_reminder_text">A few minutes of practice keeps it fresh.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="one">Keep your %1$d-day streak going</item>
+        <item quantity="other">Keep your %1$d-day streak going</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">Get a reminder when a verse is due?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">One notification at %1$s, only on days a verse is due and you haven\'t practiced. You can change the time in Settings.</string>
+    <string name="memorize_reminder_not_now">Not now</string>
 </resources>

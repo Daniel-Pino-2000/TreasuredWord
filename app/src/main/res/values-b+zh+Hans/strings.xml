@@ -878,4 +878,21 @@
     <plurals name="message_compare_too_many">
         <item quantity="other">一次最多可以对照 %1$d 节经文。</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">背诵提醒</string>
+    <string name="settings_memorize_reminder_subtitle">有经文该复习而你还没练习时</string>
+    <string name="notification_channel_memorize">背诵</string>
+    <string name="notification_channel_memorize_description">背诵经文该复习时提醒你</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">该复习 %1$s 了</string>
+    <string name="memorize_reminder_text">练习几分钟，让它记得更牢。</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="other">保持你连续 %1$d 天的记录</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">经文该复习时提醒你吗？</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">只在有经文该复习而你当天还没练习时，于 %1$s 发送一条通知。可以在设置中更改时间。</string>
+    <string name="memorize_reminder_not_now">暂不</string>
 </resources>

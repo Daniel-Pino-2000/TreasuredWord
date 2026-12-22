@@ -879,4 +879,21 @@
     <plurals name="message_compare_too_many">
         <item quantity="other">한 번에 최대 %1$d개 절까지 비교할 수 있어요.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">암송 알림</string>
+    <string name="settings_memorize_reminder_subtitle">복습할 구절이 있고 아직 연습하지 않았을 때</string>
+    <string name="notification_channel_memorize">암송</string>
+    <string name="notification_channel_memorize_description">암송 구절을 복습할 때가 되면 알려 드려요</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">%1$s 복습할 시간이에요</string>
+    <string name="memorize_reminder_text">몇 분만 연습해도 오래 기억돼요.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="other">%1$d일 연속 기록을 이어가세요</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">복습할 구절이 있을 때 알림을 받을까요?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">복습할 구절이 있고 아직 연습하지 않은 날에만 %1$s에 알림을 한 번 보내 드려요. 시간은 설정에서 바꿀 수 있어요.</string>
+    <string name="memorize_reminder_not_now">나중에</string>
 </resources>

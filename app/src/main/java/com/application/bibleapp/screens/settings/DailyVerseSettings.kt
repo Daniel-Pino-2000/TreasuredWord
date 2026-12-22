@@ -83,30 +83,7 @@ internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
         ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) bibleViewModel.setNotificationEnabled(true) }
 
-    // Passive nudge, not an automatic system prompt: Play policy reserves the
-    // "ignore battery optimizations" dialog for apps whose core function needs
-    // guaranteed background execution, which a devotional reminder isn't. This
-    // just points the user at the OS's own App Info screen and lets them decide
-    // whether to grant it — re-checked on resume so it disappears on its own
-    // once they've turned it on there.
-    var batteryUnrestricted by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
-    // A separate, stricter OS-level toggle from battery optimization ("Restrict
-    // background usage" in App Info, or an OEM's own "sleeping apps" equivalent
-    // on top of it): when set, WorkManager's queued jobs simply don't run until
-    // the app is opened again, which is exactly "reminder works while the app is
-    // open, never fires once it's closed" — this app's actual reported symptom.
-    var backgroundRestricted by remember { mutableStateOf(isBackgroundRestricted(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                batteryUnrestricted = isIgnoringBatteryOptimizations(context)
-                backgroundRestricted = isBackgroundRestricted(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val delivery = rememberReminderDelivery()
 
     GroupedSection(title = stringResource(R.string.settings_section_daily_verse)) {
         GroupedSwitchRow(
@@ -115,11 +92,7 @@ internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
             icon = Icons.Outlined.NotificationsActive,
             checked = notificationEnabled,
             onCheckedChange = { checked ->
-                val needsPermission = checked &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                        PackageManager.PERMISSION_GRANTED
-                if (needsPermission) {
+                if (checked && needsNotificationPermission(context)) {
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     bibleViewModel.setNotificationEnabled(checked)
@@ -134,25 +107,7 @@ internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
                 value = formatNotificationTime(context, notificationTime.hour, notificationTime.minute),
                 onClick = { showTimePicker = true }
             )
-            if (backgroundRestricted) {
-                GroupedDivider()
-                GroupedRow(
-                    title = stringResource(R.string.settings_background_restricted),
-                    titleColor = MaterialTheme.colorScheme.error,
-                    subtitle = stringResource(R.string.settings_background_restricted_subtitle),
-                    icon = Icons.Outlined.BatteryAlert,
-                    iconTint = MaterialTheme.colorScheme.error,
-                    onClick = { openAppSettings(context) }
-                )
-            } else if (!batteryUnrestricted) {
-                GroupedDivider()
-                GroupedRow(
-                    title = stringResource(R.string.settings_reminders_late),
-                    subtitle = stringResource(R.string.settings_reminders_late_subtitle),
-                    icon = Icons.Outlined.BatteryAlert,
-                    onClick = { openAppSettings(context) }
-                )
-            }
+            ReminderDeliveryRows(delivery)
         }
         // The daily verse wallpaper (#257), hidden where the phone doesn't let apps change it.
         if (canSetWallpaper) {
@@ -234,34 +189,109 @@ internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
     }
 
     if (showTimePicker) {
-        val pickerState = rememberTimePickerState(
-            initialHour = notificationTime.hour,
-            initialMinute = notificationTime.minute,
-            is24Hour = DateFormat.is24HourFormat(context)
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    bibleViewModel.setNotificationTime(pickerState.hour, pickerState.minute)
-                    showTimePicker = false
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            text = {
-                // A landscape phone leaves the dialog ~200 dp: the 256 dp clock dial overflowed it
-                // and drew over the time (#232). Typing the time fits; portrait keeps the dial.
-                if (isCompactHeight()) TimeInput(state = pickerState) else TimePicker(state = pickerState)
-            }
+        ReminderTimeDialog(
+            hour = notificationTime.hour,
+            minute = notificationTime.minute,
+            onConfirm = { hour, minute -> bibleViewModel.setNotificationTime(hour, minute) },
+            onDismiss = { showTimePicker = false }
         )
     }
 }
 
+/** Whether reminders can arrive on time: battery optimization and background restriction. */
+internal class ReminderDelivery(val batteryUnrestricted: Boolean, val backgroundRestricted: Boolean)
+
+/**
+ * Passive nudge, not an automatic system prompt: Play policy reserves the "ignore battery
+ * optimizations" dialog for apps whose core function needs guaranteed background execution,
+ * which a devotional reminder isn't. The rows just point at the OS's own App Info screen, and
+ * this is re-checked on resume so they disappear on their own once that's turned on there.
+ *
+ * Background restriction is a separate, stricter OS toggle ("Restrict background usage" in App
+ * Info, or an OEM's own "sleeping apps" on top of it): when set, WorkManager's queued jobs don't
+ * run until the app is opened again — "the reminder works while the app is open, never once it's
+ * closed", this app's actual reported symptom.
+ */
+@Composable
+internal fun rememberReminderDelivery(): ReminderDelivery {
+    val context = LocalContext.current
+    var delivery by remember { mutableStateOf(readReminderDelivery(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) delivery = readReminderDelivery(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return delivery
+}
+
+private fun readReminderDelivery(context: Context) =
+    ReminderDelivery(isIgnoringBatteryOptimizations(context), isBackgroundRestricted(context))
+
+/** "Reminders arriving late?" (or the stronger background-restricted warning), under a reminder that's on. */
+@Composable
+internal fun ReminderDeliveryRows(delivery: ReminderDelivery) {
+    val context = LocalContext.current
+    if (delivery.backgroundRestricted) {
+        GroupedDivider()
+        GroupedRow(
+            title = stringResource(R.string.settings_background_restricted),
+            titleColor = MaterialTheme.colorScheme.error,
+            subtitle = stringResource(R.string.settings_background_restricted_subtitle),
+            icon = Icons.Outlined.BatteryAlert,
+            iconTint = MaterialTheme.colorScheme.error,
+            onClick = { openAppSettings(context) }
+        )
+    } else if (!delivery.batteryUnrestricted) {
+        GroupedDivider()
+        GroupedRow(
+            title = stringResource(R.string.settings_reminders_late),
+            subtitle = stringResource(R.string.settings_reminders_late_subtitle),
+            icon = Icons.Outlined.BatteryAlert,
+            onClick = { openAppSettings(context) }
+        )
+    }
+}
+
+/** A reminder's time picker; [onConfirm] gets the chosen hour and minute, then it closes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReminderTimeDialog(hour: Int, minute: Int, onConfirm: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val pickerState = rememberTimePickerState(
+        initialHour = hour,
+        initialMinute = minute,
+        is24Hour = DateFormat.is24HourFormat(context)
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm(pickerState.hour, pickerState.minute)
+                onDismiss()
+            }) { Text(stringResource(R.string.action_ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+        text = {
+            // A landscape phone leaves the dialog ~200 dp: the 256 dp clock dial overflowed it
+            // and drew over the time (#232). Typing the time fits; portrait keeps the dial.
+            if (isCompactHeight()) TimeInput(state = pickerState) else TimePicker(state = pickerState)
+        }
+    )
+}
+
+/** Whether a reminder switch turned on must first ask for POST_NOTIFICATIONS (Android 13+). */
+internal fun needsNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
 /** "8:05 AM" or "08:05", per the device's 12/24-hour setting and the app language — the
  *  platform's own time format, so the AM/PM marker is translated too. */
-private fun formatNotificationTime(context: Context, hour: Int, minute: Int): String {
+internal fun formatNotificationTime(context: Context, hour: Int, minute: Int): String {
     val time = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, hour)
         set(Calendar.MINUTE, minute)

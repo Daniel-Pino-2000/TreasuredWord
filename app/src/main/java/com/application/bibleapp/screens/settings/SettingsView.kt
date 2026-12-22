@@ -86,6 +86,7 @@ fun SettingsView(
         }
         AppearanceSettings(bibleViewModel)
         DailyVerseSettings(bibleViewModel)
+        MemorizeReminderSettings(bibleViewModel)
         // Sync's switches mean nothing signed out — the Account section's sign-in row covers it.
         if (isLoggedIn) SyncSettings(bibleViewModel)
         AccountSettings(authViewModel, bibleViewModel, onSignInClick)

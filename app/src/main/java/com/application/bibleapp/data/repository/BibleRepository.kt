@@ -582,6 +582,40 @@ class BibleRepository(
         }
     }
 
+    /** The Memorize reminder (#464): off by default, 7 pm, away from the morning's daily verse. */
+    fun isMemorizeReminderEnabled(): Boolean = prefs.getBoolean(KEY_MEMORIZE_REMINDER_ENABLED, false)
+
+    fun loadMemorizeReminderTime(): NotificationTime = NotificationTime(
+        hour = prefs.getInt(KEY_MEMORIZE_REMINDER_HOUR, DEFAULT_MEMORIZE_REMINDER_HOUR),
+        minute = prefs.getInt(KEY_MEMORIZE_REMINDER_MINUTE, 0)
+    )
+
+    /** Persists the toggle and (de)schedules the job, as [setNotificationEnabled] does. */
+    fun setMemorizeReminderEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MEMORIZE_REMINDER_ENABLED, enabled).apply()
+        if (enabled) {
+            val time = loadMemorizeReminderTime()
+            DailyVerseScheduler.scheduleMemorizeReminder(context, time.hour, time.minute)
+        } else {
+            DailyVerseScheduler.cancelMemorizeReminder(context)
+        }
+    }
+
+    fun setMemorizeReminderTime(hour: Int, minute: Int) {
+        prefs.edit()
+            .putInt(KEY_MEMORIZE_REMINDER_HOUR, hour)
+            .putInt(KEY_MEMORIZE_REMINDER_MINUTE, minute)
+            .apply()
+        if (isMemorizeReminderEnabled()) DailyVerseScheduler.scheduleMemorizeReminder(context, hour, minute)
+    }
+
+    /** Whether the one-time "Get a reminder when a verse is due?" was shown (#464), answered or not. */
+    fun wasMemorizeReminderOffered(): Boolean = prefs.getBoolean(KEY_MEMORIZE_REMINDER_OFFERED, false)
+
+    fun markMemorizeReminderOffered() {
+        prefs.edit().putBoolean(KEY_MEMORIZE_REMINDER_OFFERED, true).apply()
+    }
+
     /**
      * The translation catalog, restricted to standard 66-book Bibles. The helloao API's
      * catalog also lists NT-only, OT-only, and single-book portions (roughly 1,000 of the
@@ -1229,6 +1263,11 @@ class BibleRepository(
         const val KEY_NOTIFICATION_ENABLED = "notification_enabled"
         const val KEY_NOTIFICATION_HOUR = "notification_hour"
         const val KEY_NOTIFICATION_MINUTE = "notification_minute"
+        const val KEY_MEMORIZE_REMINDER_ENABLED = "memorize_reminder_enabled"
+        const val KEY_MEMORIZE_REMINDER_HOUR = "memorize_reminder_hour"
+        const val KEY_MEMORIZE_REMINDER_MINUTE = "memorize_reminder_minute"
+        const val KEY_MEMORIZE_REMINDER_OFFERED = "memorize_reminder_offered"
+        const val DEFAULT_MEMORIZE_REMINDER_HOUR = 19
         const val KEY_HIGHLIGHTS_SYNC_WATERMARK = "highlights_sync_watermark"
         const val KEY_NOTES_SYNC_WATERMARK = "notes_sync_watermark"
         const val KEY_MEMORY_VERSES_SYNC_WATERMARK = "memory_verses_sync_watermark"
