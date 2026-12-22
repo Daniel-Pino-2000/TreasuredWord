@@ -6,8 +6,8 @@ import android.content.Intent
 import com.application.bibleapp.ensureDailyVerseJobsScheduled
 
 /**
- * Re-arms the daily-verse background jobs after the device reboots or this app is
- * updated. Both events can leave WorkManager's persisted schedule for the reminder
+ * Re-arms the daily-verse and Memorize reminder jobs after the device reboots, this app is
+ * updated, or the clock or time zone changes. Both events can leave WorkManager's persisted schedule for the reminder
  * notification gone — a reboot clears in-memory JobScheduler/AlarmManager state that
  * WorkManager itself normally restores, but OEM battery managers (common on Xiaomi,
  * Samsung, Huawei, etc., especially under low-battery power saving) are known to
@@ -25,7 +25,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> ensureDailyVerseJobsScheduled(context)
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            // A clock or time zone change (#464, both allowed for manifest receivers): a reminder
+            // job set for the old 7 pm is moved to the new one now, not at the next app start.
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> ensureDailyVerseJobsScheduled(context)
         }
     }
 }

@@ -15,7 +15,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * Schedules both background jobs as self-rescheduling one-time work requests anchored
+ * Schedules the background jobs (the daily verse fetch, its reminder, and the Memorize reminder,
+ * #464) as self-rescheduling one-time work requests anchored
  * to a specific time of day, rather than [androidx.work.PeriodicWorkRequest] — periodic
  * requests can't be pinned to a wall-clock time like "00:05" or "the user's chosen
  * time," only to an interval, and drift over repeated runs. Each worker re-enqueues
@@ -30,9 +31,12 @@ import kotlin.math.abs
  */
 object DailyVerseScheduler {
     const val NOTIFICATION_CHANNEL_ID = "daily_verse"
+    /** Its own channel (#464), so it can be turned off apart from the daily verse in Android's settings. */
+    const val MEMORIZE_CHANNEL_ID = "memorize_reminder"
 
     private const val FETCH_WORK_NAME = "daily_verse_fetch"
     private const val NOTIFICATION_WORK_NAME = "daily_verse_notification"
+    private const val MEMORIZE_WORK_NAME = "memorize_reminder"
     private const val TAG = "DailyVerseScheduler"
 
     // The "is the reminder job stuck?" limits (#493), see reminderJobRepair.
@@ -78,16 +82,7 @@ object DailyVerseScheduler {
         minute: Int,
         policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
         runNow: Boolean = false
-    ) {
-        // runNow: a stuck reminder that was due a little while ago runs at once instead of
-        // waiting a day (#493); the worker then schedules tomorrow's as usual.
-        val delay = if (runNow) 0L else delayUntilNext(hour, minute)
-        val request = OneTimeWorkRequestBuilder<DailyVerseNotificationWorker>()
-            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(NOTIFICATION_WORK_NAME, policy, request)
-    }
+    ) = scheduleReminder(context, Reminder.DAILY_VERSE, hour, minute, policy, runNow)
 
     /**
      * The startup safety net for the reminder (#493). KEEP alone trusted WorkManager's word
@@ -98,13 +93,63 @@ object DailyVerseScheduler {
      * Asynchronous: the lookup reads WorkManager's database, which must not block
      * Application.onCreate or the boot receiver on the main thread.
      */
-    fun ensureNotificationScheduled(context: Context, hour: Int, minute: Int) {
+    fun ensureNotificationScheduled(context: Context, hour: Int, minute: Int) =
+        ensureReminderScheduled(context, Reminder.DAILY_VERSE, hour, minute)
+
+    fun cancelNotification(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(Reminder.DAILY_VERSE.workName)
+    }
+
+    /** The Memorize reminder (#464): the same self-rescheduling, self-healing job as the daily
+     *  verse's, under its own name. See [scheduleNotification]. */
+    fun scheduleMemorizeReminder(
+        context: Context,
+        hour: Int,
+        minute: Int,
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+        runNow: Boolean = false
+    ) = scheduleReminder(context, Reminder.MEMORIZE, hour, minute, policy, runNow)
+
+    /** See [ensureNotificationScheduled]. */
+    fun ensureMemorizeReminderScheduled(context: Context, hour: Int, minute: Int) =
+        ensureReminderScheduled(context, Reminder.MEMORIZE, hour, minute)
+
+    fun cancelMemorizeReminder(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(Reminder.MEMORIZE.workName)
+    }
+
+    /** The two daily reminders: each its own unique work, so one never replaces the other. */
+    private enum class Reminder(val workName: String) {
+        DAILY_VERSE(NOTIFICATION_WORK_NAME),
+        MEMORIZE(MEMORIZE_WORK_NAME)
+    }
+
+    private fun scheduleReminder(
+        context: Context,
+        reminder: Reminder,
+        hour: Int,
+        minute: Int,
+        policy: ExistingWorkPolicy,
+        runNow: Boolean
+    ) {
+        // runNow: a stuck reminder that was due a little while ago runs at once instead of
+        // waiting a day (#493); the worker then schedules tomorrow's as usual.
+        val delay = if (runNow) 0L else delayUntilNext(hour, minute)
+        val builder = when (reminder) {
+            Reminder.DAILY_VERSE -> OneTimeWorkRequestBuilder<DailyVerseNotificationWorker>()
+            Reminder.MEMORIZE -> OneTimeWorkRequestBuilder<MemorizeReminderWorker>()
+        }
+        val request = builder.setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(reminder.workName, policy, request)
+    }
+
+    private fun ensureReminderScheduled(context: Context, reminder: Reminder, hour: Int, minute: Int) {
         val appContext = context.applicationContext
-        val future = WorkManager.getInstance(appContext).getWorkInfosForUniqueWork(NOTIFICATION_WORK_NAME)
+        val future = WorkManager.getInstance(appContext).getWorkInfosForUniqueWork(reminder.workName)
         future.addListener({
             val jobs = runCatching { future.get() }.getOrElse {
-                Log.w(TAG, "Couldn't read the reminder job; re-arming it with KEEP", it)
-                scheduleNotification(appContext, hour, minute, ExistingWorkPolicy.KEEP)
+                Log.w(TAG, "Couldn't read the $reminder job; re-arming it with KEEP", it)
+                scheduleReminder(appContext, reminder, hour, minute, ExistingWorkPolicy.KEEP, runNow = false)
                 return@addListener
             }
             val repair = reminderJobRepair(
@@ -113,9 +158,9 @@ object DailyVerseScheduler {
                 minute = minute
             )
             if (repair != ReminderJobRepair.NONE) {
-                Log.i(TAG, "Reminder job needs repair: $repair (jobs=${jobs.map { it.state to it.nextScheduleTimeMillis }})")
-                scheduleNotification(
-                    appContext, hour, minute, ExistingWorkPolicy.REPLACE,
+                Log.i(TAG, "$reminder job needs repair: $repair (jobs=${jobs.map { it.state to it.nextScheduleTimeMillis }})")
+                scheduleReminder(
+                    appContext, reminder, hour, minute, ExistingWorkPolicy.REPLACE,
                     runNow = repair == ReminderJobRepair.RUN_NOW
                 )
             }
@@ -176,10 +221,6 @@ object DailyVerseScheduler {
         } else {
             ReminderJobRepair.NONE
         }
-    }
-
-    fun cancelNotification(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(NOTIFICATION_WORK_NAME)
     }
 
     /**

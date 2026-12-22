@@ -903,4 +903,22 @@
         <item quantity="one">Hanggang %1$d talata lang ang maihahambing mo nang sabay.</item>
         <item quantity="other">Hanggang %1$d talata lang ang maihahambing mo nang sabay.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">Paalala sa pagsasaulo</string>
+    <string name="settings_memorize_reminder_subtitle">Kapag may talatang dapat ulitin at hindi ka pa nagsasanay</string>
+    <string name="notification_channel_memorize">Isaulo</string>
+    <string name="notification_channel_memorize_description">Paalala kapag may talatang dapat ulitin</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">Dapat nang ulitin ang %1$s</string>
+    <string name="memorize_reminder_text">Ilang minutong pagsasanay ang magpapanatili nito sa isip.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="one">Ituloy ang %1$d araw na sunod-sunod</item>
+        <item quantity="other">Ituloy ang %1$d araw na sunod-sunod</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">Gusto mo ba ng paalala kapag may talatang dapat ulitin?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">Isang notification sa %1$s, sa mga araw lang na may talatang dapat ulitin at hindi ka pa nagsasanay. Mababago mo ang oras sa Settings.</string>
+    <string name="memorize_reminder_not_now">Hindi muna</string>
 </resources>

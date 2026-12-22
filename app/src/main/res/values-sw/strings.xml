@@ -902,4 +902,22 @@
         <item quantity="one">Unaweza kulinganisha hadi mstari %1$d kwa wakati mmoja.</item>
         <item quantity="other">Unaweza kulinganisha hadi mistari %1$d kwa wakati mmoja.</item>
     </plurals>
+
+    <!-- The Memorize reminder (#464): Settings switch, notification channel, notification and one-time offer -->
+    <string name="settings_memorize_reminder">Kikumbusho cha kukariri</string>
+    <string name="settings_memorize_reminder_subtitle">Mstari unapopaswa kurudiwa na bado hujafanya mazoezi</string>
+    <string name="notification_channel_memorize">Kukariri</string>
+    <string name="notification_channel_memorize_description">Kikumbusho mstari wa kukariri unapopaswa kurudiwa</string>
+    <!-- Notification title. %1$s is today's verse to memorize, e.g. Psalm 119:105 -->
+    <string name="memorize_reminder_title">%1$s unapaswa kurudiwa</string>
+    <string name="memorize_reminder_text">Dakika chache za mazoezi zinauweka akilini.</string>
+    <!-- Notification text. %1$d is the number of days practiced in a row -->
+    <plurals name="memorize_reminder_streak">
+        <item quantity="one">Endeleza siku %1$d mfululizo</item>
+        <item quantity="other">Endeleza siku %1$d mfululizo</item>
+    </plurals>
+    <string name="memorize_reminder_offer_title">Upate kikumbusho mstari unapopaswa kurudiwa?</string>
+    <!-- %1$s is the reminder time, e.g. 7:00 PM -->
+    <string name="memorize_reminder_offer_text">Arifa moja saa %1$s, siku tu ambazo mstari unapaswa kurudiwa na bado hujafanya mazoezi. Unaweza kubadilisha saa kwenye Mipangilio.</string>
+    <string name="memorize_reminder_not_now">Si sasa</string>
 </resources>

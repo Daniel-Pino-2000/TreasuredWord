@@ -36,4 +36,9 @@ fun ensureDailyVerseJobsScheduled(context: Context) {
         val time = repository.loadNotificationTime()
         DailyVerseScheduler.ensureNotificationScheduled(context, time.hour, time.minute)
     }
+    // The Memorize reminder (#464), repaired the same way.
+    if (repository.isMemorizeReminderEnabled()) {
+        val time = repository.loadMemorizeReminderTime()
+        DailyVerseScheduler.ensureMemorizeReminderScheduled(context, time.hour, time.minute)
+    }
 }
