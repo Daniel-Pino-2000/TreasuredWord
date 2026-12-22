@@ -346,4 +346,12 @@ class MemoryPracticeTest {
     fun `every pass moves on by itself except Type it from memory, whose marks are worth reading`() {
         PracticeGame.entries.forEach { assertEquals(it != PracticeGame.TYPE_FROM_MEMORY, movesOnAfterPass(it)) }
     }
+
+    @Test
+    fun `a game's one-line hint shows for its first three plays, then the How to play button is enough`() {
+        assertTrue(showsGameHint(0))
+        assertTrue(showsGameHint(GAME_HINT_PLAYS - 1))
+        assertFalse(showsGameHint(GAME_HINT_PLAYS))
+        assertFalse(showsGameHint(GAME_HINT_PLAYS + 10))
+    }
 }

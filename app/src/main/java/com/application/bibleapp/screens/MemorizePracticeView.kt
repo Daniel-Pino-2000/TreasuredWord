@@ -149,6 +149,10 @@ import com.application.bibleapp.data.model.sortedFor
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.components.HowToPlaySheet
+import com.application.bibleapp.components.gameHelp
+import com.application.bibleapp.data.model.showsGameHint
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import com.application.bibleapp.utils.localeForLanguageCode
 import com.application.bibleapp.utils.FADING_STEPS
 import com.application.bibleapp.utils.PracticeWord
@@ -207,6 +211,7 @@ fun MemorizePracticeView(
     val missingVersions by bibleViewModel.libraryMissingVersionLabels.collectAsState()
     val catalog by bibleViewModel.availableVersions.collectAsState()
     val streakDays by bibleViewModel.practiceStreakDays.collectAsState()
+    val gamePlays by bibleViewModel.gamePlays.collectAsState()
     LaunchedEffect(Unit) { if (!loaded) bibleViewModel.loadLibrary() }
 
     val seed = rememberSaveable { Random.nextInt() }
@@ -323,6 +328,7 @@ fun MemorizePracticeView(
                                     languageCode = languageCodeOf(verse.versionId, verse.versionId in missingVersions, catalog),
                                     seed = seed + round * 7919 + index * 31,
                                     roundOf = roundOf,
+                                    playsOf = { g -> gamePlays[g] ?: 0 },
                                     outcomeOf = { g -> outcomes[PlayKey(index, g, roundOf(g))] },
                                     isFirst = index == 0,
                                     bookName = bookName,
@@ -481,6 +487,7 @@ private fun PracticePassagePage(
     languageCode: String?,
     seed: Int,
     roundOf: (PracticeGame) -> Int,
+    playsOf: (PracticeGame) -> Int,
     outcomeOf: (PracticeGame) -> PageOutcome?,
     isFirst: Boolean,
     bookName: (Int) -> String,
@@ -532,16 +539,29 @@ private fun PracticePassagePage(
         games.size == 1 -> stringResource(gameNameRes(page.game))
         else -> null
     }
-    val header: @Composable ColumnScope.() -> Unit = {
-        PracticeHeader(
-            verse = verse,
-            reference = if (page.game == PracticeGame.WHICH_REFERENCE) null else reference,
-            gameLabel = gameLabel,
-            pageNumber = pageNumber,
-            pageCount = pageCount,
-            onOpenInBible = onOpenInBible
-        )
-        if (shownInKjv) ShownInKjvLabel()
+    // The game whose "How to play" sheet is open (#476). Opening it stops a pass from moving on
+    // by itself, so the game is still there, as it was, when the sheet closes.
+    var helpGame by rememberSaveable { mutableStateOf<PracticeGame?>(null) }
+    helpGame?.let { g ->
+        HowToPlaySheet(game = g, gameName = stringResource(gameNameRes(g)), onDismiss = { helpGame = null })
+    }
+    // The header with the `?` for [game]: in portrait the one open in the tabs, in landscape each
+    // game's own, since each shows the header itself.
+    val headerFor = { game: PracticeGame ->
+        val header: @Composable ColumnScope.() -> Unit = {
+            PracticeHeader(
+                verse = verse,
+                reference = if (page.game == PracticeGame.WHICH_REFERENCE) null else reference,
+                gameLabel = gameLabel,
+                pageNumber = pageNumber,
+                pageCount = pageCount,
+                gameName = stringResource(gameNameRes(game)),
+                onOpenInBible = onOpenInBible,
+                onHowToPlay = { justPassed = null; helpGame = game }
+            )
+            if (shownInKjv) ShownInKjvLabel()
+        }
+        header
     }
     // The verse's reading size, from the whole passage's length, so it doesn't change size as a
     // game fills it in.
@@ -551,7 +571,7 @@ private fun PracticePassagePage(
                 Column(
                     modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    content = header
+                    content = headerFor(games[gamePager.currentPage])
                 )
             }
             val tabs: @Composable (Modifier) -> Unit = { tabsModifier ->
@@ -598,7 +618,9 @@ private fun PracticePassagePage(
                         languageCode = languageCode,
                         seed = seed + game.ordinal * 13 + round * 101,
                         outcome = outcome,
-                        header = if (compact) header else null,
+                        header = if (compact) headerFor(game) else null,
+                        // Saved with the page, so the hint doesn't vanish the moment this play is counted.
+                        showHint = rememberSaveable { showsGameHint(playsOf(game)) },
                         // Up and down are named by the bar below; sideways is said once, on the first passage.
                         swipeHint = if (isFirst && games.size > 1) stringResource(R.string.practice_swipe_hint_games) else null,
                         moveOnProgress = if (justPassed == game) moveOnProgress.value else null,
@@ -758,6 +780,7 @@ private fun PracticeGamePage(
     seed: Int,
     outcome: PageOutcome?,
     header: (@Composable ColumnScope.() -> Unit)?,
+    showHint: Boolean,
     swipeHint: String?,
     moveOnProgress: Float?,
     allPassages: List<MemoryPassage>,
@@ -789,27 +812,29 @@ private fun PracticeGamePage(
         }
     }
     val finished = outcome != null
-    when (game) {
-        PracticeGame.READ_AND_LISTEN -> ReadAndListen(words, text, languageCode, finished, pageHeader, result, finish)
-        PracticeGame.FILL_THE_GAPS -> FillTheGaps(words, seed, finished, pageHeader, result, finish)
-        PracticeGame.PUT_IN_ORDER -> PutInOrder(words, seed, finished, pageHeader, result, finish)
-        PracticeGame.FIRST_LETTERS -> FirstLetters(words, finished, pageHeader, result, finish)
-        PracticeGame.FADING_WORDS -> FadingWords(words, seed, finished, pageHeader, result, finish)
-        PracticeGame.TYPE_FROM_MEMORY -> TypeFromMemory(words, finished, pageHeader, result, finish)
-        PracticeGame.WHICH_REFERENCE -> WhichReference(
-            verse = verse,
-            reference = reference,
-            text = text,
-            seed = seed,
-            finished = finished,
-            allPassages = allPassages,
-            chapterVerses = chapterVerses,
-            passageTextOf = passageTextOf,
-            bookName = bookName,
-            header = pageHeader,
-            result = result,
-            onFinished = finish
-        )
+    CompositionLocalProvider(LocalGameHint provides if (showHint) gameHelp(game).hint else null) {
+        when (game) {
+            PracticeGame.READ_AND_LISTEN -> ReadAndListen(words, text, languageCode, finished, pageHeader, result, finish)
+            PracticeGame.FILL_THE_GAPS -> FillTheGaps(words, seed, finished, pageHeader, result, finish)
+            PracticeGame.PUT_IN_ORDER -> PutInOrder(words, seed, finished, pageHeader, result, finish)
+            PracticeGame.FIRST_LETTERS -> FirstLetters(words, finished, pageHeader, result, finish)
+            PracticeGame.FADING_WORDS -> FadingWords(words, seed, finished, pageHeader, result, finish)
+            PracticeGame.TYPE_FROM_MEMORY -> TypeFromMemory(words, finished, pageHeader, result, finish)
+            PracticeGame.WHICH_REFERENCE -> WhichReference(
+                verse = verse,
+                reference = reference,
+                text = text,
+                seed = seed,
+                finished = finished,
+                allPassages = allPassages,
+                chapterVerses = chapterVerses,
+                passageTextOf = passageTextOf,
+                bookName = bookName,
+                header = pageHeader,
+                result = result,
+                onFinished = finish
+            )
+        }
     }
 }
 
@@ -895,7 +920,9 @@ private fun PracticeHeader(
     gameLabel: String?,
     pageNumber: Int,
     pageCount: Int,
-    onOpenInBible: () -> Unit
+    gameName: String,
+    onOpenInBible: () -> Unit,
+    onHowToPlay: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
@@ -919,6 +946,13 @@ private fun PracticeHeader(
             IconButton(onClick = onOpenInBible) {
                 Icon(Icons.Outlined.AutoStories, contentDescription = stringResource(R.string.practice_read_in_bible))
             }
+        }
+        // On every game, at the row's end (#476).
+        IconButton(onClick = onHowToPlay) {
+            Icon(
+                Icons.AutoMirrored.Outlined.HelpOutline,
+                contentDescription = stringResource(R.string.practice_how_to_play, gameName)
+            )
         }
     }
 }
@@ -1018,6 +1052,19 @@ private fun VerseText(text: AnnotatedString, modifier: Modifier = Modifier) {
 @Composable
 private fun VerseText(text: String) = VerseText(AnnotatedString(text))
 
+/**
+ * The game's one-line hint (#476), or null once it's been played [GAME_HINT_PLAYS] times: then
+ * its "How to play" button is enough.
+ */
+private val LocalGameHint = staticCompositionLocalOf<Int?> { null }
+
+/** The game's one-line hint while it's new, above its controls (#476). Never in landscape, which has no room for it. */
+@Composable
+private fun GameHint() {
+    val hint = LocalGameHint.current
+    if (hint != null && !isCompactHeight()) Instructions(hint)
+}
+
 @Composable
 private fun Instructions(@StringRes res: Int) {
     Text(
@@ -1072,6 +1119,7 @@ private fun ReadAndListen(
         header = header,
         verse = { VerseText(words.joinWords()) },
         controls = {
+            if (!finished) GameHint()
             if (speaker?.available == true) {
                 OutlinedButton(onClick = { if (speaker.speaking) speaker.stop() else speaker.speak(text) }) {
                     Icon(
@@ -1229,7 +1277,7 @@ private fun FillTheGaps(
         },
         controls = {
             if (!done) {
-                Instructions(R.string.practice_gaps_instructions)
+                GameHint()
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs)
@@ -1303,7 +1351,7 @@ private fun PutInOrder(
         },
         controls = {
             if (!done) {
-                Instructions(R.string.practice_order_instructions)
+                GameHint()
                 order.forEachIndexed { position, phrase ->
                     if (position in used) return@forEachIndexed
                     val shake = wrongTap?.takeIf { it.first == position }?.second ?: 0
@@ -1368,7 +1416,7 @@ private fun FirstLetters(
         verse = { VerseText(shown) },
         controls = {
             if (!finished) {
-                Instructions(R.string.practice_letters_instructions)
+                GameHint()
                 if (!all) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         OutlinedButton(onClick = { revealed++ }, modifier = Modifier.weight(1f)) {
@@ -1418,7 +1466,7 @@ private fun FadingWords(
             if (!finished) {
                 when {
                     step < FADING_STEPS -> {
-                        Instructions(R.string.practice_fading_instructions)
+                        GameHint()
                         Button(onClick = { step++ }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.practice_fading_hide))
                         }
@@ -1459,7 +1507,7 @@ private fun TypeFromMemory(
         typing = true,
         verse = {
             if (check == null) {
-                Instructions(R.string.practice_type_instructions)
+                GameHint()
             } else {
                 // Each word of the passage, marked: what was missed or wrong in red, a forgiven
                 // typo underlined. TalkBack hears the mark after the word.
@@ -1559,6 +1607,7 @@ private fun WhichReference(
             }
         },
         controls = {
+            if (chosen < 0 && !finished) GameHint()
             choices.forEachIndexed { i, passage ->
                 val isTarget = passage == target
                 val answered = chosen >= 0 || finished

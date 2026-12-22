@@ -753,6 +753,51 @@
     <string name="practice_fading_show">Vers zeigen</string>
     <string name="practice_check_yourself">Hast du ihn richtig gewusst?</string>
     <string name="practice_type_instructions">Tippe den ganzen Abschnitt aus dem Gedächtnis.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">So geht %1$s</string>
+    <string name="practice_help_close">Verstanden</string>
+    <string name="practice_read_instructions">Lies den Vers oder tippe auf Anhören.</string>
+    <string name="practice_reference_instructions">Tippe unter den vier Antworten die richtige an.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Lies den Vers langsam, wenn möglich laut.</item>
+        <item>Tippe auf Anhören, um ihn vorgelesen zu hören.</item>
+        <item>Tippe auf „Gelesen“, wenn du fertig bist.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Hier kann nichts schiefgehen: Lesen genügt.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Einige Wörter des Verses fehlen.</item>
+        <item>Tippe unten die fehlenden Wörter der Reihe nach an.</item>
+        <item>Ein falsches Wort wackelt. Versuch ein anderes.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Bestanden, wenn 3 von 4 Wörtern beim ersten Versuch stimmen.</string>
+    <string-array name="practice_help_order_steps">
+        <item>Der Vers ist in Satzteile zerlegt, unten gemischt.</item>
+        <item>Tippe die Satzteile in der Reihenfolge des Verses an.</item>
+        <item>Ein falscher Satzteil wackelt. Versuch einen anderen.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Bestanden, wenn 3 von 4 Satzteilen beim ersten Versuch stimmen.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Von jedem Wort ist nur der erste Buchstabe zu sehen.</item>
+        <item>Sag den Vers im Kopf und prüfe ihn mit „Nächstes Wort“.</item>
+        <item>Sag dann ehrlich, ob du ihn gewusst hast.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Lies den Vers laut.</item>
+        <item>Tippe auf „Mehr Wörter ausblenden“ und lies erneut, bis keins übrig ist.</item>
+        <item>Sag ihn auswendig und zeig dann den Vers zum Prüfen.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Tippe den ganzen Vers, ohne hinzusehen.</item>
+        <item>Tippe auf Prüfen, dann ist jedes Wort markiert.</item>
+        <item>Kleine Tippfehler zählen nicht. Fehlende und falsche Wörter werden rot.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Bestanden mit 90 % richtigen Wörtern.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Du siehst einen Vers und wählst die Stelle, oder umgekehrt.</item>
+        <item>Tippe eine der vier Antworten an.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Deine erste Wahl muss die richtige sein.</string>
+    <string name="practice_help_self_check_pass">Bestanden, wenn du auf „Gewusst“ tippst. Sei ehrlich zu dir.</string>
     <string name="practice_type_label">Der Vers</string>
     <string name="practice_type_check">Prüfen</string>
     <string name="practice_type_score">%1$d %% richtig</string>

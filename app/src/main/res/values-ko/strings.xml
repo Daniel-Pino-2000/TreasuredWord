@@ -737,6 +737,51 @@
     <string name="practice_fading_show">구절 보기</string>
     <string name="practice_check_yourself">맞게 말했나요?</string>
     <string name="practice_type_instructions">본문 전체를 외워서 입력해요.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">%1$s 하는 방법</string>
+    <string name="practice_help_close">알겠어요</string>
+    <string name="practice_read_instructions">구절을 읽거나 듣기를 눌러 들어 보세요.</string>
+    <string name="practice_reference_instructions">네 가지 보기 중 맞는 것을 눌러요.</string>
+    <string-array name="practice_help_read_steps">
+        <item>구절을 천천히, 가능하면 소리 내어 읽어요.</item>
+        <item>듣기를 누르면 구절을 읽어 줘요.</item>
+        <item>다 읽으면 \'다 읽었어요\'를 눌러요.</item>
+    </string-array>
+    <string name="practice_help_read_pass">틀릴 일이 없어요. 읽기만 하면 돼요.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>구절의 몇몇 단어가 빈칸으로 되어 있어요.</item>
+        <item>아래에서 빠진 단어를 순서대로 눌러요.</item>
+        <item>틀린 단어는 흔들려요. 다른 단어를 눌러 보세요.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">첫 시도에 단어 4개 중 3개를 맞히면 통과예요.</string>
+    <string-array name="practice_help_order_steps">
+        <item>구절이 여러 구로 나뉘어 아래에 섞여 있어요.</item>
+        <item>구절에 나오는 순서대로 구를 눌러요.</item>
+        <item>틀린 구는 흔들려요. 다른 구를 눌러 보세요.</item>
+    </string-array>
+    <string name="practice_help_order_pass">첫 시도에 구 4개 중 3개를 맞히면 통과예요.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>각 단어의 첫 글자만 보여요.</item>
+        <item>마음속으로 구절을 말해 보고 \'다음 단어\'로 확인해요.</item>
+        <item>그런 다음 알았는지 솔직하게 답해요.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>구절을 소리 내어 읽어요.</item>
+        <item>\'단어 더 가리기\'를 누르고 다시 읽어요. 단어가 다 사라질 때까지요.</item>
+        <item>외워서 말한 뒤 구절을 보고 확인해요.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>보지 않고 구절 전체를 입력해요.</item>
+        <item>확인을 누르면 단어마다 표시돼요.</item>
+        <item>작은 오타는 봐줘요. 빠지거나 틀린 단어는 빨간색이에요.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">단어의 90%를 맞히면 통과예요.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>구절을 보고 장절을 고르거나, 그 반대로 해요.</item>
+        <item>네 가지 보기 중 하나를 눌러요.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">처음 고른 답이 맞아야 해요.</string>
+    <string name="practice_help_self_check_pass">\'맞혔어요\'를 누르면 통과예요. 스스로에게 솔직해지세요.</string>
     <string name="practice_type_label">구절</string>
     <string name="practice_type_check">확인</string>
     <string name="practice_type_score">%1$d%% 맞음</string>

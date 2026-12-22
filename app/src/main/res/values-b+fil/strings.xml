@@ -755,6 +755,51 @@
     <string name="practice_fading_show">Ipakita ang talata</string>
     <string name="practice_check_yourself">Tama ba ang nasabi mo?</string>
     <string name="practice_type_instructions">I-type ang buong sipi mula sa alaala.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">Paano laruin ang %1$s</string>
+    <string name="practice_help_close">Sige</string>
+    <string name="practice_read_instructions">Basahin ang talata, o i-tap ang Pakinggan para marinig ito.</string>
+    <string name="practice_reference_instructions">I-tap ang tamang sagot sa apat na pagpipilian.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Basahin nang dahan-dahan ang talata, nang malakas kung kaya.</item>
+        <item>I-tap ang Pakinggan para marinig itong binabasa.</item>
+        <item>I-tap ang “Nabasa ko na” kapag tapos ka na.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Walang mali rito: sapat na ang pagbasa.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>May ilang salita sa talata na nakatago.</item>
+        <item>I-tap ang mga nawawalang salita sa ibaba, ayon sa pagkakasunod.</item>
+        <item>Umuuga ang maling salita. Sumubok ng iba.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Pasado kung 3 sa bawat 4 na salita ay tama sa unang subok.</string>
+    <string-array name="practice_help_order_steps">
+        <item>Hinati ang talata sa mga parirala, pinaghalo sa ibaba.</item>
+        <item>I-tap ang mga parirala ayon sa pagkakasunod sa talata.</item>
+        <item>Umuuga ang maling parirala. Sumubok ng iba.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Pasado kung 3 sa bawat 4 na parirala ay tama sa unang subok.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Unang titik lang ng bawat salita ang makikita.</item>
+        <item>Bigkasin ang talata sa isip, saka suriin gamit ang “Susunod na salita”.</item>
+        <item>Saka sabihin nang tapat kung alam mo ito.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Basahin nang malakas ang talata.</item>
+        <item>I-tap ang “Magtago ng mas maraming salita” at basahin muli, hanggang wala nang matira.</item>
+        <item>Bigkasin ito mula sa alaala, saka ipakita ang talata para suriin.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>I-type ang buong talata nang hindi tumitingin.</item>
+        <item>I-tap ang Suriin para makita ang marka ng bawat salita.</item>
+        <item>Pinapalampas ang maliliit na typo. Pula ang mga kulang o maling salita.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Pasado kung 90% ng mga salita ay tama.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Makakakita ka ng talata at pipiliin ang reperensiya nito, o kabaligtaran.</item>
+        <item>I-tap ang isa sa apat na pagpipilian.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Dapat tama ang una mong pinili.</string>
+    <string name="practice_help_self_check_pass">Pasado kapag i-tap mo ang “Tama ako”. Maging tapat sa sarili.</string>
     <string name="practice_type_label">Ang talata</string>
     <string name="practice_type_check">Suriin</string>
     <string name="practice_type_score">%1$d%% tama</string>

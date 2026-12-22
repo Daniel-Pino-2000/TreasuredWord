@@ -736,6 +736,51 @@
     <string name="practice_fading_show">显示经文</string>
     <string name="practice_check_yourself">你背对了吗？</string>
     <string name="practice_type_instructions">凭记忆打出整段经文。</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">%1$s怎么玩</string>
+    <string name="practice_help_close">知道了</string>
+    <string name="practice_read_instructions">读一读经文，或点“朗读”来听。</string>
+    <string name="practice_reference_instructions">在四个选项中点出正确的一个。</string>
+    <string-array name="practice_help_read_steps">
+        <item>慢慢读这段经文，能的话就读出声。</item>
+        <item>点“朗读”听经文被读出来。</item>
+        <item>读完后点“我读完了”。</item>
+    </string-array>
+    <string name="practice_help_read_pass">这里不会出错：读一遍就行。</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>经文中有些字词被空了出来。</item>
+        <item>按经文顺序点下方缺少的字词。</item>
+        <item>点错的字词会抖动，换一个再试。</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">第一次就点对四分之三的字词即可通过。</string>
+    <string-array name="practice_help_order_steps">
+        <item>经文被分成几段短语，在下方打乱。</item>
+        <item>按经文的顺序点这些短语。</item>
+        <item>点错的短语会抖动，换一个再试。</item>
+    </string-array>
+    <string name="practice_help_order_pass">第一次就点对四分之三的短语即可通过。</string>
+    <string-array name="practice_help_letters_steps">
+        <item>每个字词只显示第一个字。</item>
+        <item>先在心里背一遍，再用“下一个字词”核对。</item>
+        <item>然后如实说出你是否背出来了。</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>把经文读出声来。</item>
+        <item>点“隐藏更多字词”再读一遍，直到全部隐藏。</item>
+        <item>凭记忆背出来，再显示经文核对。</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>不看经文，打出整段经文。</item>
+        <item>点“检查”查看每个字词的标记。</item>
+        <item>小的打字错误不计。漏掉或错的字词显示为红色。</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">字词正确率达到 90% 即可通过。</string>
+    <string-array name="practice_help_reference_steps">
+        <item>看经文选出处，或者反过来。</item>
+        <item>点四个选项之一。</item>
+    </string-array>
+    <string name="practice_help_reference_pass">第一次选的必须是正确的。</string>
+    <string name="practice_help_self_check_pass">点“背对了”即通过。请对自己诚实。</string>
     <string name="practice_type_label">经文</string>
     <string name="practice_type_check">检查</string>
     <string name="practice_type_score">正确 %1$d%%</string>

@@ -346,3 +346,12 @@ fun referenceDecoys(
 }
 
 val MemoryVerse.passage: MemoryPassage get() = MemoryPassage(bookId, chapter, verseStart, verseEnd)
+
+/**
+ * How many finished plays of a game still show its one-line hint (#476). After that the game's
+ * "How to play" button is enough: a hint you no longer need is in the way.
+ */
+const val GAME_HINT_PLAYS = 3
+
+/** Whether a game played [plays] times before still shows its one-line hint (#476). */
+fun showsGameHint(plays: Int): Boolean = plays < GAME_HINT_PLAYS

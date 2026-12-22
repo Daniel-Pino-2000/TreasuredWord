@@ -737,6 +737,51 @@
     <string name="practice_fading_show">Tampilkan ayat</string>
     <string name="practice_check_yourself">Apakah Anda benar?</string>
     <string name="practice_type_instructions">Ketik seluruh bagian dari ingatan.</string>
+    <!-- Memorize "How to play" (#476): each game's one-line hint while it's new, its steps, and how you pass -->
+    <string name="practice_how_to_play">Cara bermain %1$s</string>
+    <string name="practice_help_close">Mengerti</string>
+    <string name="practice_read_instructions">Baca ayatnya, atau ketuk Dengarkan untuk mendengarnya.</string>
+    <string name="practice_reference_instructions">Ketuk jawaban yang benar dari empat pilihan.</string>
+    <string-array name="practice_help_read_steps">
+        <item>Baca ayatnya pelan-pelan, dengan suara keras jika bisa.</item>
+        <item>Ketuk Dengarkan untuk mendengarnya dibacakan.</item>
+        <item>Ketuk “Sudah saya baca” setelah selesai.</item>
+    </string-array>
+    <string name="practice_help_read_pass">Tidak ada yang bisa salah: cukup dibaca.</string>
+    <string-array name="practice_help_gaps_steps">
+        <item>Beberapa kata dalam ayat dikosongkan.</item>
+        <item>Ketuk kata-kata yang hilang di bawah, sesuai urutannya.</item>
+        <item>Kata yang salah akan bergoyang. Coba kata lain.</item>
+    </string-array>
+    <string name="practice_help_gaps_pass">Lulus jika 3 dari 4 kata benar pada percobaan pertama.</string>
+    <string-array name="practice_help_order_steps">
+        <item>Ayatnya dipotong menjadi frasa, diacak di bawah.</item>
+        <item>Ketuk frasa-frasa itu sesuai urutan dalam ayat.</item>
+        <item>Frasa yang salah akan bergoyang. Coba frasa lain.</item>
+    </string-array>
+    <string name="practice_help_order_pass">Lulus jika 3 dari 4 frasa benar pada percobaan pertama.</string>
+    <string-array name="practice_help_letters_steps">
+        <item>Hanya huruf pertama tiap kata yang terlihat.</item>
+        <item>Ucapkan ayat dalam hati, lalu periksa dengan “Kata berikutnya”.</item>
+        <item>Lalu katakan dengan jujur apakah Anda hafal.</item>
+    </string-array>
+    <string-array name="practice_help_fading_steps">
+        <item>Baca ayatnya dengan suara keras.</item>
+        <item>Ketuk “Sembunyikan lebih banyak kata” dan baca lagi, sampai tak ada yang tersisa.</item>
+        <item>Ucapkan dari ingatan, lalu tampilkan ayatnya untuk memeriksa.</item>
+    </string-array>
+    <string-array name="practice_help_type_steps">
+        <item>Ketik seluruh ayat tanpa melihat.</item>
+        <item>Ketuk Periksa untuk melihat tiap kata ditandai.</item>
+        <item>Salah ketik kecil dimaafkan. Kata yang terlewat atau salah berwarna merah.</item>
+    </string-array>
+    <string name="practice_help_type_pass" formatted="false">Lulus jika 90% kata benar.</string>
+    <string-array name="practice_help_reference_steps">
+        <item>Anda melihat ayat dan memilih referensinya, atau sebaliknya.</item>
+        <item>Ketuk salah satu dari empat pilihan.</item>
+    </string-array>
+    <string name="practice_help_reference_pass">Pilihan pertama Anda harus yang benar.</string>
+    <string name="practice_help_self_check_pass">Lulus saat Anda mengetuk “Bisa”. Jujurlah pada diri sendiri.</string>
     <string name="practice_type_label">Ayatnya</string>
     <string name="practice_type_check">Periksa</string>
     <string name="practice_type_score">%1$d%% benar</string>
