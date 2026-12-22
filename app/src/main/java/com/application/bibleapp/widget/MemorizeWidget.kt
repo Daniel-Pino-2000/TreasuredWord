@@ -22,7 +22,6 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
@@ -38,6 +37,13 @@ import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.DailyVerseLine
 import com.application.bibleapp.data.model.DailyVerseUI
 import com.application.bibleapp.data.model.MemoryPassage
+import com.application.bibleapp.data.model.MemoryStatus
+import com.application.bibleapp.data.model.MemoryVerse
+import com.application.bibleapp.data.model.isDueToday
+import com.application.bibleapp.data.model.pickDailyMemoryVerse
+import com.application.bibleapp.data.model.practiceDayKey
+import com.application.bibleapp.utils.parseIsoTimestamp
+import java.util.Locale
 import com.application.bibleapp.data.remote.HelloAoBibleDataSource
 import com.application.bibleapp.data.remote.OurMannaBibleDataSource
 import com.application.bibleapp.data.repository.BibleRepository
@@ -53,21 +59,27 @@ import com.application.bibleapp.viewmodel.versionLabelFor
  *  as book, chapter, first and last verse. */
 const val EXTRA_OPEN_MEMORY_PASSAGE = "com.application.bibleapp.OPEN_MEMORY_PASSAGE"
 
+/** MainActivity's extra for the widget's Practice button (#463): the daily practice feed, today's
+ *  verse to memorize (#502) first, as the Memorize tab's Play opens it. */
+const val EXTRA_PRACTICE_DAILY_VERSE = "com.application.bibleapp.PRACTICE_DAILY_VERSE"
+
 /** The passage in [EXTRA_OPEN_MEMORY_PASSAGE], or null when the intent has none. */
 fun Intent.memoryPassageExtra(): MemoryPassage? =
     getIntArrayExtra(EXTRA_OPEN_MEMORY_PASSAGE)?.takeIf { it.size == 4 }?.let { MemoryPassage(it[0], it[1], it[2], it[3]) }
 
 /**
- * Home screen widget with a passage from the person's own Memorize list (#364), one a day (see
- * [pickMemorizeVerse]), so they see it many times while they learn it. Like the daily verse widget
+ * Home screen widget with today's verse to memorize (#502), the passage the Memorize tab's card
+ * shows, picked from the person's own list once a day ([pickDailyMemoryVerse]), so they see it
+ * many times while they learn it. Like the daily verse widget
  * (#245) it only reads the device, works signed out, and has no updates of its own: the daily
  * verse's midnight job and its other redraws ([DailyVerseWidgetUpdates]) redraw this one too, and
  * a change to the list redraws it at once ([MemorizeWidgetUpdates]).
  *
  * The hint toggle switches between the full text and first letters only ([firstLettersHint]); the
- * choice is kept in each widget's own state. Each widget's pick is kept there too, so it stays
- * the same all day and the next day's avoids it. A tap opens the passage in the reader; with
- * practice games (#363) it would open practice instead.
+ * choice is kept in each widget's own state. Above the verse (#463), whether it's due, done for
+ * today, or when its next review is, and the streak; Practice opens the daily feed with it first,
+ * and a tap on the verse opens it in the reader. Practicing redraws it
+ * ([BibleRepository.recordPracticeDay], [BibleRepository.updateMemoryProgress]).
  *
  * Content and state travel like DailyVerseWidget's: see that class for why the newer of the
  * loaded and the stored content is shown.
@@ -80,7 +92,7 @@ class MemorizeWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val loaded = loadContent(context, id)
+        val loaded = loadContent(context)
         storeContent(context, id, loaded)
         // Read here, not in the composition: a font size change re-renders the widget anyway.
         val fontScale = context.resources.configuration.fontScale
@@ -102,10 +114,14 @@ class MemorizeWidget : GlanceAppWidget() {
                         intArrayOf(passage.bookId, passage.chapter, passage.verseStart, passage.verseEnd)
                     )
                 }
+                val practice = Intent(context, MainActivity::class.java)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    .putExtra(EXTRA_PRACTICE_DAILY_VERSE, true)
                 WidgetVerseCard(
                     title = content.title,
                     text = if (hint && passage != null) firstLettersHint(content.text) else content.text,
                     reference = content.reference,
+                    versionLabel = content.versionLabel,
                     fontScale = fontScale,
                     colors = colors,
                     onClick = actionStartActivity(open),
@@ -113,6 +129,11 @@ class MemorizeWidget : GlanceAppWidget() {
                         icon = if (hint) R.drawable.ic_widget_show_words else R.drawable.ic_widget_hide_words,
                         description = context.getString(if (hint) R.string.widget_memorize_show_words else R.string.widget_memorize_hide_words),
                         onClick = actionRunCallback<ToggleMemorizeHintAction>()
+                    ),
+                    status = content.status,
+                    streak = content.streak,
+                    action = if (passage == null) null else WidgetAction(
+                        content.practiceLabel, R.drawable.ic_widget_play, actionStartActivity(practice)
                     )
                 )
             }
@@ -123,6 +144,13 @@ class MemorizeWidget : GlanceAppWidget() {
         private val KEY_TITLE = stringPreferencesKey("title")
         private val KEY_TEXT = stringPreferencesKey("text")
         private val KEY_REFERENCE = stringPreferencesKey("reference")
+        private val KEY_VERSION_LABEL = stringPreferencesKey("version_label")
+        // The status chip (#463): its words and kind (StatusKind); absent for no chip.
+        private val KEY_STATUS_LABEL = stringPreferencesKey("status_label")
+        private val KEY_STATUS_KIND = stringPreferencesKey("status_kind")
+        private val KEY_STREAK_DAYS = intPreferencesKey("streak_days")
+        private val KEY_STREAK_LABEL = stringPreferencesKey("streak_label")
+        private val KEY_PRACTICE_LABEL = stringPreferencesKey("practice_label")
         private val KEY_LOADED_AT = longPreferencesKey("loaded_at")
         private val KEY_PALETTE = stringPreferencesKey("palette")
         private val KEY_MODE = stringPreferencesKey("mode")
@@ -132,10 +160,10 @@ class MemorizeWidget : GlanceAppWidget() {
         private val KEY_CHAPTER = intPreferencesKey("chapter")
         private val KEY_VERSE_START = intPreferencesKey("verse_start")
         private val KEY_VERSE_END = intPreferencesKey("verse_end")
-        // Today's pick (MemorizePick): kept across redraws, so it changes only with the day.
-        private val KEY_PICK_DAY = stringPreferencesKey("pick_day")
-        private val KEY_PICK_ID = longPreferencesKey("pick_id")
-        private val KEY_PICK_PREVIOUS_ID = longPreferencesKey("pick_previous_id")
+        // Before #463 each widget kept its own pick; now it's today's verse (#502), kept by the app.
+        private val OLD_PICK_KEYS = listOf(
+            stringPreferencesKey("pick_day"), longPreferencesKey("pick_id"), longPreferencesKey("pick_previous_id")
+        )
         /** First letters only (#364), per widget; never touched by a redraw. */
         internal val KEY_HINT = booleanPreferencesKey("hint")
 
@@ -144,8 +172,10 @@ class MemorizeWidget : GlanceAppWidget() {
             val ids = GlanceAppWidgetManager(context).getGlanceIds(MemorizeWidget::class.java)
             if (ids.isEmpty()) return
             val widget = MemorizeWidget()
+            // One verse for all of them: today's (#502).
+            val content = loadContent(context)
             ids.forEach { id ->
-                storeContent(context, id, loadContent(context, id))
+                storeContent(context, id, content)
                 widget.update(context, id)
             }
         }
@@ -156,6 +186,28 @@ class MemorizeWidget : GlanceAppWidget() {
                     this[KEY_TITLE] = content.title
                     this[KEY_TEXT] = content.text
                     this[KEY_REFERENCE] = content.reference
+                    this[KEY_VERSION_LABEL] = content.versionLabel
+                    this[KEY_PRACTICE_LABEL] = content.practiceLabel
+                    val status = content.status
+                    if (status != null) {
+                        this[KEY_STATUS_LABEL] = status.label
+                        this[KEY_STATUS_KIND] = when {
+                            status.done -> StatusKind.DONE
+                            status.emphasized -> StatusKind.DUE
+                            else -> StatusKind.QUIET
+                        }.name
+                    } else {
+                        remove(KEY_STATUS_LABEL)
+                        remove(KEY_STATUS_KIND)
+                    }
+                    val streak = content.streak
+                    if (streak != null) {
+                        this[KEY_STREAK_DAYS] = streak.days
+                        this[KEY_STREAK_LABEL] = streak.longLabel
+                    } else {
+                        remove(KEY_STREAK_DAYS)
+                        remove(KEY_STREAK_LABEL)
+                    }
                     this[KEY_LOADED_AT] = content.loadedAt
                     this[KEY_PALETTE] = content.palette.name
                     this[KEY_MODE] = content.mode.name
@@ -172,13 +224,7 @@ class MemorizeWidget : GlanceAppWidget() {
                         remove(KEY_VERSE_START)
                         remove(KEY_VERSE_END)
                     }
-                    // An empty list keeps the last pick, so the first passage added afterwards
-                    // still isn't the one shown just before the list was emptied.
-                    content.pick?.let { pick ->
-                        this[KEY_PICK_DAY] = pick.day
-                        this[KEY_PICK_ID] = pick.localId
-                        if (pick.previousLocalId != null) this[KEY_PICK_PREVIOUS_ID] = pick.previousLocalId else remove(KEY_PICK_PREVIOUS_ID)
-                    }
+                    OLD_PICK_KEYS.forEach { remove(it) }
                 }
             }
         }
@@ -189,23 +235,24 @@ class MemorizeWidget : GlanceAppWidget() {
             val chapter = this[KEY_CHAPTER]
             val start = this[KEY_VERSE_START]
             val end = this[KEY_VERSE_END]
+            val statusLabel = this[KEY_STATUS_LABEL]
+            val statusKind = StatusKind.entries.firstOrNull { it.name == this[KEY_STATUS_KIND] }
+            val streakDays = this[KEY_STREAK_DAYS]
+            val streakLabel = this[KEY_STREAK_LABEL]
             return MemorizeContent(
-                this[KEY_TITLE].orEmpty(), this[KEY_TEXT].orEmpty(), this[KEY_REFERENCE].orEmpty(), loadedAt,
+                this[KEY_TITLE].orEmpty(), this[KEY_TEXT].orEmpty(), this[KEY_REFERENCE].orEmpty(),
+                this[KEY_VERSION_LABEL].orEmpty(), loadedAt,
                 passage = if (book != null && chapter != null && start != null && end != null) MemoryPassage(book, chapter, start, end) else null,
-                pick = null,
+                status = if (statusLabel != null && statusKind != null) statusKind.chip(statusLabel) else null,
+                streak = if (streakDays != null && streakLabel != null) WidgetStreakChip(streakDays, streakLabel) else null,
+                practiceLabel = this[KEY_PRACTICE_LABEL].orEmpty(),
                 palette = ThemePalette.fromStored(this[KEY_PALETTE]),
                 mode = ThemeMode.entries.firstOrNull { it.name == this[KEY_MODE] } ?: ThemeMode.SYSTEM,
                 colors = WidgetColors.fromStored(this[KEY_COLORS])
             )
         }
 
-        private fun Preferences.toPick(): MemorizePick? {
-            val day = this[KEY_PICK_DAY] ?: return null
-            val localId = this[KEY_PICK_ID] ?: return null
-            return MemorizePick(day, localId, this[KEY_PICK_PREVIOUS_ID])
-        }
-
-        private suspend fun loadContent(context: Context, id: GlanceId): MemorizeContent {
+        private suspend fun loadContent(context: Context): MemorizeContent {
             val loadedAt = System.currentTimeMillis()
             // Built outside an activity, so below Android 13 the app language is applied here.
             val localized = AppLanguage.localizedContext(context)
@@ -215,15 +262,30 @@ class MemorizeWidget : GlanceAppWidget() {
             val palette = repository.loadThemePalette()
             val mode = repository.loadThemeMode()
             val colors = repository.loadWidgetColors()
-            fun message(text: String, pick: MemorizePick?) =
-                MemorizeContent(title, text, "", loadedAt, passage = null, pick = pick, palette = palette, mode = mode, colors = colors)
+            val practiceLabel = localized.getString(R.string.widget_memorize_practice)
+            // The streak (#462), shown from one day; the midnight redraw drops a broken one.
+            val streakDays = repository.loadPracticeDays().streak(practiceDayKey())
+            val streak = if (streakDays > 0) {
+                WidgetStreakChip(streakDays, localized.resources.getQuantityString(R.plurals.practice_streak, streakDays, streakDays))
+            } else {
+                null
+            }
+            fun message(text: String, status: WidgetStatusChip? = null) = MemorizeContent(
+                title, text, "", "", loadedAt, passage = null, status = status, streak = streak,
+                practiceLabel = practiceLabel, palette = palette, mode = mode, colors = colors
+            )
 
             val verses = runCatching { repository.getAllActiveMemoryVerses() }.getOrDefault(emptyList())
-            val stored = getAppWidgetState(context, PreferencesGlanceStateDefinition, id).toPick()
-            val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-            val pick = pickMemorizeVerse(verses, dailyVerseDateKey(), widgetId, stored, loadedAt)
-                ?: return message(localized.getString(R.string.widget_memorize_empty), null)
+            // Today's verse to memorize (#502): the one the app picked today, or picked here
+            // first and saved for the app, the same way. Saved only when it's new, so a pass the
+            // app marks done meanwhile isn't written over.
+            val stored = repository.loadDailyMemoryPick()
+            val today = dailyVerseDateKey()
+            val pick = pickDailyMemoryVerse(verses, today, stored, loadedAt)
+                ?: return message(localized.getString(R.string.widget_memorize_empty))
+            if (pick != stored) repository.saveDailyMemoryPick(pick)
             val verse = verses.first { it.localId == pick.localId }
+            val status = memorizeStatus(verse, done = pick.day == today && pick.done, loadedAt, localized)
 
             // In the translation it was added in; bundled KJV if that one isn't on this device
             // (removed, or a reinstall restored the list), as the Library does (#78).
@@ -235,17 +297,37 @@ class MemorizeWidget : GlanceAppWidget() {
                     val number = v.verse?.takeIf { it in verse.verseStart..verse.verseEnd } ?: return@mapNotNull null
                     DailyVerseLine(number, v.text.removePrefix(LEGACY_PARAGRAPH_MARKER).trim())
                 }
-            if (lines.isEmpty()) return message(localized.getString(R.string.widget_memorize_unavailable), pick)
+            if (lines.isEmpty()) return message(localized.getString(R.string.widget_memorize_unavailable), status)
 
             val bookNames = runCatching { repository.getBookNames(versionId) }.getOrDefault(emptyMap())
             val reference = formatVerseRefs(verse.verses, { bookNameInVersion(versionId, it, mapOf(versionId to bookNames)) }) { ref, _ -> ref }
             val downloaded = runCatching { repository.getDownloadedVersions() }.getOrDefault(emptyList())
             val label = versionLabelFor(versionId, emptyList(), downloaded.associateBy { it.id })
             return MemorizeContent(
-                title, DailyVerseUI(reference, lines).text, "$reference · $label", loadedAt,
+                title, DailyVerseUI(reference, lines).text, reference, label, loadedAt,
                 passage = MemoryPassage(verse.bookId, verse.chapter, verse.verseStart, verse.verseEnd),
-                pick = pick, palette = palette, mode = mode, colors = colors
+                status = status, streak = streak, practiceLabel = practiceLabel,
+                palette = palette, mode = mode, colors = colors
             )
+        }
+
+        /** The status chip (#463), as the Memorize tab's card says it (#502): done for today once
+         *  it has passed, else due today, Memorized, or when its next review is. */
+        private fun memorizeStatus(verse: MemoryVerse, done: Boolean, nowMillis: Long, localized: Context): WidgetStatusChip? {
+            val kind = when {
+                done -> StatusKind.DONE
+                isDueToday(verse, nowMillis) -> StatusKind.DUE
+                else -> StatusKind.QUIET
+            }
+            val label = when {
+                done -> localized.getString(R.string.memorize_daily_done)
+                kind == StatusKind.DUE -> localized.getString(R.string.memorize_daily_due)
+                verse.status == MemoryStatus.MEMORIZED -> localized.getString(R.string.memorize_status_memorized)
+                else -> verse.nextReviewAt?.let {
+                    localized.getString(R.string.widget_memorize_next_review, shortReviewDate(it, localized.resources.configuration.locales[0]))
+                } ?: return null
+            }
+            return kind.chip(label)
         }
 
         // Older downloads start a paragraph's first verse with this; the reader turns it into a break.
@@ -253,19 +335,36 @@ class MemorizeWidget : GlanceAppWidget() {
     }
 }
 
-/** What one widget shows. [passage] is null for a message (empty list) instead of a passage;
- *  [pick] is only set when freshly loaded, since it's stored apart from the content. */
+/** What the widget shows. [passage] is null for a message (empty list) instead of a passage. */
 private data class MemorizeContent(
     val title: String,
     val text: String,
     val reference: String,
+    val versionLabel: String,
     val loadedAt: Long,
     val passage: MemoryPassage?,
-    val pick: MemorizePick?,
+    val status: WidgetStatusChip?,
+    val streak: WidgetStreakChip?,
+    val practiceLabel: String,
     val palette: ThemePalette,
     val mode: ThemeMode,
     val colors: WidgetColors
 )
+
+/** A review date for the status chip (#463), short to fit beside the streak: "Dec 24", "24. Dez.",
+ *  in the phone's own calendar day. The review is never more than a few months ahead, so no year. */
+private fun shortReviewDate(iso: String, locale: Locale): String {
+    val millis = parseIsoTimestamp(iso) ?: return iso
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(millis))
+}
+
+/** The status chip's kind (#463), stored by [name]. */
+private enum class StatusKind {
+    DUE, DONE, QUIET;
+
+    fun chip(label: String) = WidgetStatusChip(label, emphasized = this == DUE, done = this == DONE)
+}
 
 /** The widget's hint toggle (#364): flips this widget's mode and redraws it. Nothing is reloaded,
  *  so the passage stays the same. */

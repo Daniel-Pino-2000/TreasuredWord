@@ -66,7 +66,7 @@ class DailyVerseWidget : GlanceAppWidget() {
                 val openHome = Intent(context, MainActivity::class.java)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 WidgetVerseCard(
-                    title = verse.title, text = verse.text, reference = verse.reference,
+                    title = verse.title, text = verse.text, reference = verse.reference, versionLabel = verse.versionLabel,
                     fontScale = fontScale, colors = colors,
                     onClick = actionStartActivity(openHome),
                     titleButton = WidgetTitleButton(
@@ -82,6 +82,7 @@ class DailyVerseWidget : GlanceAppWidget() {
         private val KEY_TITLE = stringPreferencesKey("title")
         private val KEY_TEXT = stringPreferencesKey("text")
         private val KEY_REFERENCE = stringPreferencesKey("reference")
+        private val KEY_VERSION_LABEL = stringPreferencesKey("version_label")
         private val KEY_LOADED_AT = longPreferencesKey("loaded_at")
         private val KEY_PALETTE = stringPreferencesKey("palette")
         private val KEY_MODE = stringPreferencesKey("mode")
@@ -105,6 +106,7 @@ class DailyVerseWidget : GlanceAppWidget() {
                     this[KEY_TITLE] = verse.title
                     this[KEY_TEXT] = verse.text
                     this[KEY_REFERENCE] = verse.reference
+                    this[KEY_VERSION_LABEL] = verse.versionLabel
                     this[KEY_LOADED_AT] = verse.loadedAt
                     this[KEY_PALETTE] = verse.palette.name
                     this[KEY_MODE] = verse.mode.name
@@ -116,7 +118,7 @@ class DailyVerseWidget : GlanceAppWidget() {
         private fun Preferences.toWidgetVerse(): WidgetVerse? {
             val loadedAt = this[KEY_LOADED_AT] ?: return null
             return WidgetVerse(
-                this[KEY_TITLE].orEmpty(), this[KEY_TEXT].orEmpty(), this[KEY_REFERENCE].orEmpty(), loadedAt,
+                this[KEY_TITLE].orEmpty(), this[KEY_TEXT].orEmpty(), this[KEY_REFERENCE].orEmpty(), this[KEY_VERSION_LABEL].orEmpty(), loadedAt,
                 palette = ThemePalette.fromStored(this[KEY_PALETTE]),
                 mode = ThemeMode.entries.firstOrNull { it.name == this[KEY_MODE] } ?: ThemeMode.SYSTEM,
                 colors = WidgetColors.fromStored(this[KEY_COLORS])
@@ -137,11 +139,11 @@ class DailyVerseWidget : GlanceAppWidget() {
                 repository.resolveDailyVerseText(repository.todaysDailyVerseOffline(), repository.loadSelectedVersion())
             }.getOrNull()
                 ?: return WidgetVerse(
-                    title, localized.getString(R.string.widget_daily_verse_unavailable), "", loadedAt, palette, mode, colors
+                    title, localized.getString(R.string.widget_daily_verse_unavailable), "", "", loadedAt, palette, mode, colors
                 )
             val downloaded = runCatching { repository.getDownloadedVersions() }.getOrDefault(emptyList())
             val label = versionLabelFor(resolved.versionId, emptyList(), downloaded.associateBy { it.id })
-            return WidgetVerse(title, resolved.verse.text, "${resolved.verse.reference} · $label", loadedAt, palette, mode, colors)
+            return WidgetVerse(title, resolved.verse.text, resolved.verse.reference, label, loadedAt, palette, mode, colors)
         }
     }
 }
@@ -150,6 +152,8 @@ private data class WidgetVerse(
     val title: String,
     val text: String,
     val reference: String,
+    /** Shown after the reference in a lighter weight (#463). */
+    val versionLabel: String,
     val loadedAt: Long,
     val palette: ThemePalette,
     val mode: ThemeMode,

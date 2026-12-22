@@ -544,6 +544,10 @@
     <string name="widget_memorize_unavailable">Buka TreasuredWord untuk melihat ayat ini</string>
     <string name="widget_memorize_hide_words">Sembunyikan kata</string>
     <string name="widget_memorize_show_words">Tampilkan kata</string>
+    <!-- The memorize widget's button that opens the daily practice, today's verse first (#463). -->
+    <string name="widget_memorize_practice">Latihan</string>
+    <!-- The memorize widget's status chip when today's verse isn't due (#463), kept short to fit beside the streak. %1$s is the review date without the year, e.g. "Dec 24". -->
+    <string name="widget_memorize_next_review">Ulas: %1$s</string>
 
     <!-- Translation credit at the end of every chapter (#98) -->
     <!-- Link to the Bible translation's license page -->

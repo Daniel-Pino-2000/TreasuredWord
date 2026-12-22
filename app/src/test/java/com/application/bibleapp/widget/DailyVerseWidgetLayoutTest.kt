@@ -121,6 +121,51 @@ class DailyVerseWidgetLayoutTest {
         assertTrue(big.text.length < normal.text.length)
     }
 
+    @Test
+    fun `the memorize widget's chips drop out before its title, and the verse still fits`() {
+        val big = fitWidgetVerse(verse, DEFAULT, 1f, autoSize = true, monospaced, hasChips = true, hasAction = true)
+        assertTrue(big.showTitle)
+        assertTrue(big.showChips)
+        val medium = fitWidgetVerse(verse, DpSize(237.dp, 120.dp), 1f, autoSize = true, monospaced, hasChips = true, hasAction = true)
+        assertTrue(medium.showTitle)
+        assertFalse(medium.showChips)
+        val small = fitWidgetVerse(verse, DpSize(110.dp, 60.dp), 1f, autoSize = true, monospaced, hasChips = true, hasAction = true)
+        assertFalse(small.showTitle)
+        assertFalse(small.showChips)
+        listOf(big, medium, small).forEach { assertTrue(it.maxLines >= 1) }
+    }
+
+    @Test
+    fun `the daily verse widget never shows chips`() {
+        assertFalse(fit(verse, DpSize(320.dp, 300.dp), autoSize = true).showChips)
+    }
+
+    @Test
+    fun `the chips and the Practice button take room from the verse`() {
+        val plain = reservedHeight(showTitle = true, showChips = false, showAction = false, fontScale = 1f)
+        val full = reservedHeight(showTitle = true, showChips = true, showAction = true, fontScale = 1f)
+        assertEquals(
+            chipHeightDp(1f) + CHIPS_GAP_DP + (ACTION_HEIGHT_DP - REFERENCE_LINE_DP) + (PADDING_BOTTOM_WITH_ACTION_DP - PADDING_VERTICAL_DP),
+            full - plain,
+            0.01f
+        )
+        // A bigger font makes the chips taller.
+        assertTrue(chipHeightDp(2f) > chipHeightDp(1f))
+    }
+
+    @Test
+    fun `the streak gives way first, and is never pushed out of the row`() {
+        fun fit(status: Float, available: Float = 205f) =
+            chipRowFit(statusWidthDp = status, longStreakWidthDp = 110f, shortStreakWidthDp = 45f, availableDp = available)
+        assertEquals(ChipRowFit.FULL, fit(80f))
+        // A long-worded translation (German "Für heute erledigt"): the streak shortens to its number.
+        assertEquals(ChipRowFit.SHORT_STREAK, fit(150f))
+        // Longer still: the status chip is cut to the room left, beside the number.
+        assertEquals(ChipRowFit.SQUEEZED, fit(190f))
+        // No status chip: no gap before the streak.
+        assertEquals(ChipRowFit.FULL, fit(0f, available = 110f))
+    }
+
     private companion object {
         /** The default 3×2 on the Pixel launcher, on an emulator the S23's size (#272). */
         val DEFAULT = DpSize(237.dp, 193.dp)
