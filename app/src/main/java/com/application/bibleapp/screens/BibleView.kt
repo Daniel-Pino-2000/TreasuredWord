@@ -151,8 +151,6 @@ fun BibleView(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            // From the verses themselves, so it never shows the next chapter's number on this one's text.
-            chapterNumber = verses.firstOrNull()?.chapter,
             settings = readingSettings,
             textLocale = textLocale,
             onFootnoteClick = { noteId -> bibleViewModel.selectFootnote(noteId) },
