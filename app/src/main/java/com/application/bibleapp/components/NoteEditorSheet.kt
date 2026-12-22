@@ -1,9 +1,15 @@
 package com.application.bibleapp.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -24,12 +30,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +48,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,9 +203,14 @@ fun NoteEditorSheet(
         // the keyboard's own animation rather than as a jump after it (#239). Read here, inside
         // the sheet's window: only that window sees the keyboard move.
         val typingInCompactHeight = compactHeight && isKeyboardOpenOrOpening()
+        // While typing there, the sheet takes all the height above the keyboard straight away
+        // (TextEntrySheet hides the status bar for it) and the field fills it, scrolling its own
+        // text, so the sheet doesn't grow up over the top bar a line at a time (#498).
+        val fillWhileTyping = if (typingInCompactHeight) Modifier.fillMaxHeight() else Modifier
         Column(
             modifier = Modifier
-                .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
+                .then(fillWhileTyping)
+                .padding(horizontal = Spacing.xl, vertical = if (typingInCompactHeight) Spacing.xs else Spacing.sm)
                 .navigationBarsPadding()
                 .imePadding()
         ) {
@@ -200,7 +219,7 @@ fun NoteEditorSheet(
             // typing there, even this row doesn't fit: it's hidden (the field's own "Note" label
             // still names it) and the buttons move beside the field below (#216).
             if (!typingInCompactHeight) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = fillWhileTyping) {
                     Text(
                         text = stringResource(R.string.title_note),
                         style = MaterialTheme.typography.titleMedium,
@@ -221,7 +240,7 @@ fun NoteEditorSheet(
             val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .weight(1f, fill = typingInCompactHeight)
                     .then(if (typingInCompactHeight) Modifier else Modifier.verticalScroll(scrollState))
             ) {
                 if (!compactHeight) verseChips(Modifier.padding(top = Spacing.md, bottom = Spacing.md))
@@ -248,19 +267,17 @@ fun NoteEditorSheet(
                 }
                 // The field always sits in this Row, and the buttons are added after it, so
                 // showing them doesn't recreate the field (it keeps focus and the keyboard).
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        label = { Text(stringResource(R.string.title_note)) },
-                        placeholder = { Text(stringResource(R.string.note_placeholder)) },
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = fillWhileTyping) {
+                    NoteTextField(
+                        text = text,
+                        onTextChange = onTextChange,
                         minLines = when {
                             !compactHeight -> 4
                             typingInCompactHeight -> 1
                             else -> 2
                         },
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.weight(1f)
+                        compactPadding = typingInCompactHeight,
+                        modifier = Modifier.weight(1f).then(fillWhileTyping)
                     )
                     if (typingInCompactHeight) {
                         Row(
@@ -288,5 +305,74 @@ fun NoteEditorSheet(
                 }
             }
         }
+    }
+}
+
+/**
+ * The note field: an [OutlinedTextField] whose inner padding can shrink. While typing in landscape
+ * the field has only ~100 dp, and the standard 16 dp above and below the text left room for two
+ * lines; 8 dp leaves room for three (#498). Built from the same pieces as [OutlinedTextField]
+ * (the label's room above the border included), so it looks the same otherwise, and only the
+ * padding changes when typing starts, so the field keeps its focus.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NoteTextField(
+    text: String,
+    onTextChange: (String) -> Unit,
+    minLines: Int,
+    compactPadding: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors()
+    val focused by interactionSource.collectIsFocusedAsState()
+    val shape = MaterialTheme.shapes.medium
+    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+        BasicTextField(
+            value = text,
+            onValueChange = onTextChange,
+            textStyle = LocalTextStyle.current.merge(
+                TextStyle(color = if (focused) colors.focusedTextColor else colors.unfocusedTextColor)
+            ),
+            cursorBrush = SolidColor(colors.cursorColor),
+            interactionSource = interactionSource,
+            minLines = minLines,
+            modifier = modifier
+                .semantics(mergeDescendants = true) {}
+                // Room for the label where it sits on the border, as OutlinedTextField leaves.
+                .padding(top = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 })
+                .defaultMinSize(
+                    minWidth = OutlinedTextFieldDefaults.MinWidth,
+                    minHeight = OutlinedTextFieldDefaults.MinHeight
+                ),
+            decorationBox = { innerTextField ->
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = text,
+                    innerTextField = innerTextField,
+                    enabled = true,
+                    singleLine = false,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interactionSource,
+                    label = { Text(stringResource(R.string.title_note)) },
+                    placeholder = { Text(stringResource(R.string.note_placeholder)) },
+                    colors = colors,
+                    contentPadding = if (compactPadding) {
+                        OutlinedTextFieldDefaults.contentPadding(top = Spacing.sm, bottom = Spacing.sm)
+                    } else {
+                        OutlinedTextFieldDefaults.contentPadding()
+                    },
+                    container = {
+                        OutlinedTextFieldDefaults.Container(
+                            enabled = true,
+                            isError = false,
+                            interactionSource = interactionSource,
+                            colors = colors,
+                            shape = shape
+                        )
+                    }
+                )
+            }
+        )
     }
 }
