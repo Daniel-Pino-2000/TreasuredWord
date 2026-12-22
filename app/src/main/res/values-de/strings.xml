@@ -776,6 +776,20 @@
         <item>Ein falscher Satzteil wackelt. Versuch einen anderen.</item>
     </string-array>
     <string name="practice_help_order_pass">Bestanden, wenn 3 von 4 Satzteilen beim ersten Versuch stimmen.</string>
+    <string name="practice_game_unscramble">Buchstabensalat</string>
+    <string name="practice_game_unscramble_hint">Versteckte Wörter aus ihren Buchstaben bilden</string>
+    <string name="practice_unscramble_instructions">Tippe die Buchstaben der Reihe nach an, um das markierte Wort zu bilden.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Etwa die Hälfte der Wörter ist versteckt. Sie kommen der Reihe nach, und die Wörter davor helfen dir.</item>
+        <item>Tippe die gemischten Buchstaben unten in der richtigen Reihenfolge an, um die Felder des Wortes zu füllen.</item>
+        <item>Ein falscher Buchstabe wackelt und bleibt liegen. Versuche einen anderen.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Bestanden, wenn du 3 von 4 Wörtern beim ersten Versuch richtig hast.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Buchstabe %1$d von %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: gelöst</string>
+    <string name="practice_unscramble_legend">Rote Wörter brauchten mehr als einen Versuch.</string>
     <string-array name="practice_help_letters_steps">
         <item>Von jedem Wort ist nur der erste Buchstabe zu sehen.</item>
         <item>Sag den Vers im Kopf und prüfe ihn mit „Nächstes Wort“.</item>

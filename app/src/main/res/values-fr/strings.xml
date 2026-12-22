@@ -792,6 +792,20 @@
         <item>Un mauvais morceau tremble. Essayez-en un autre.</item>
     </string-array>
     <string name="practice_help_order_pass">Réussi avec 3 morceaux sur 4 justes du premier coup.</string>
+    <string name="practice_game_unscramble">Lettres mêlées</string>
+    <string name="practice_game_unscramble_hint">Reformer les mots cachés avec leurs lettres</string>
+    <string name="practice_unscramble_instructions">Touchez les lettres dans l\'ordre pour reformer le mot en surbrillance.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Environ la moitié des mots sont cachés. Ils viennent un par un, dans l\'ordre, et les mots d\'avant vous servent d\'indice.</item>
+        <item>Touchez les lettres mélangées ci-dessous dans le bon ordre pour remplir les cases du mot.</item>
+        <item>Une mauvaise lettre tremble et reste là. Essayez-en une autre.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Réussi si 3 mots sur 4 sont justes du premier coup.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Lettre %1$d sur %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s : trouvé</string>
+    <string name="practice_unscramble_legend">Les mots en rouge ont demandé plus d\'un essai.</string>
     <string-array name="practice_help_letters_steps">
         <item>Seule la première lettre de chaque mot s\'affiche.</item>
         <item>Récitez le verset dans votre tête, puis vérifiez avec « Mot suivant ».</item>

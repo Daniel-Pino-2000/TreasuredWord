@@ -122,6 +122,12 @@ class ThemePaletteContrastTest {
         pairs += Pair("practice game tab and up-next arrow", c.primary, c.background, TEXT)
         pairs += Pair("practice unselected game tab and up-next label", c.onSurfaceVariant, c.background, TEXT)
         pairs += Pair("practice move-on bar on a passed result", c.primary, c.primaryContainer, NON_TEXT)
+        // Unscramble (#477): letter tiles on secondaryContainer, the word's slots underlined in
+        // primary on the page with the placed letters in onSurface, and the word being rebuilt on
+        // primaryContainer in the verse (banner text, above).
+        pairs += Pair("Unscramble letter tile", c.onSecondaryContainer, c.secondaryContainer, TEXT)
+        pairs += Pair("Unscramble slot underline", c.primary, c.background, NON_TEXT)
+        pairs += Pair("Unscramble slot letter", c.onSurface, c.background, TEXT)
         // Home (#365). The Verse to memorize tile and the Bible Helper's crisis card share the
         // second accent: text on tertiaryContainer, level dots and the Due badge (and the crisis
         // card's button) in tertiary with onTertiary on it.

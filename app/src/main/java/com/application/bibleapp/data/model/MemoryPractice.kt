@@ -15,11 +15,15 @@ import kotlin.random.Random
 /**
  * The practice games, easiest first. [level] is the passage level a game belongs to, which
  * Mixed mode picks by; [WHICH_REFERENCE] is a bonus round with no level of its own.
+ * [UNSCRAMBLE] (#477) shares level 2 with [PUT_IN_ORDER] until the new ladder (#479) gives it the
+ * level: [gameForProgress] still picks the first game of a level, so no passage's game changes yet,
+ * and it plays from the ladder's tabs, after Put it in order in Mixed, and from the game picker.
  */
 enum class PracticeGame(val level: Int) {
     READ_AND_LISTEN(0),
     FILL_THE_GAPS(1),
     PUT_IN_ORDER(2),
+    UNSCRAMBLE(2),
     FIRST_LETTERS(3),
     FADING_WORDS(4),
     TYPE_FROM_MEMORY(5),

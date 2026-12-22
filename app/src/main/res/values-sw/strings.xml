@@ -777,6 +777,20 @@
         <item>Kipande kisicho sahihi hutikisika. Jaribu kingine.</item>
     </string-array>
     <string name="practice_help_order_pass">Unafaulu ukipata sahihi vipande 3 kati ya 4 kwa jaribio la kwanza.</string>
+    <string name="practice_game_unscramble">Panga herufi</string>
+    <string name="practice_game_unscramble_hint">Jenga maneno yaliyofichwa kwa herufi zake</string>
+    <string name="practice_unscramble_instructions">Gusa herufi kwa mpangilio ili kujenga neno lililoangaziwa.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Karibu nusu ya maneno yamefichwa. Yanakuja moja moja, kwa mpangilio, na maneno yaliyotangulia ni kidokezo chako.</item>
+        <item>Gusa herufi zilizochanganywa hapa chini kwa mpangilio sahihi ili kujaza nafasi za neno.</item>
+        <item>Herufi isiyo sahihi inatikisika na kubaki. Jaribu nyingine.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Unafaulu ukipata sahihi maneno 3 kati ya 4 kwa jaribio la kwanza.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Herufi %1$d kati ya %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: limetatuliwa</string>
+    <string name="practice_unscramble_legend">Maneno mekundu yalihitaji zaidi ya jaribio moja.</string>
     <string-array name="practice_help_letters_steps">
         <item>Herufi ya kwanza tu ya kila neno inaonekana.</item>
         <item>Sema mstari moyoni, kisha ukague kwa “Neno linalofuata”.</item>

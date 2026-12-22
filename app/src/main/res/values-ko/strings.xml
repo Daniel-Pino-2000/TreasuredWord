@@ -760,6 +760,20 @@
         <item>틀린 구는 흔들려요. 다른 구를 눌러 보세요.</item>
     </string-array>
     <string name="practice_help_order_pass">첫 시도에 구 4개 중 3개를 맞히면 통과예요.</string>
+    <string name="practice_game_unscramble">글자 맞추기</string>
+    <string name="practice_game_unscramble_hint">섞인 글자로 숨은 낱말 만들기</string>
+    <string name="practice_unscramble_instructions">글자를 순서대로 눌러 강조된 낱말을 만드세요.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>낱말의 절반쯤이 숨겨져 있어요. 하나씩 차례로 나오고, 앞의 낱말이 힌트예요.</item>
+        <item>아래의 섞인 글자를 올바른 순서로 눌러 낱말의 빈칸을 채우세요.</item>
+        <item>틀린 글자는 흔들리고 그대로 남아요. 다른 글자를 눌러 보세요.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">첫 시도에 낱말 4개 중 3개를 맞히면 통과예요.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">%2$d글자 중 %1$d번째, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: 완성</string>
+    <string name="practice_unscramble_legend">빨간 낱말은 한 번에 맞히지 못한 낱말이에요.</string>
     <string-array name="practice_help_letters_steps">
         <item>각 단어의 첫 글자만 보여요.</item>
         <item>마음속으로 구절을 말해 보고 \'다음 단어\'로 확인해요.</item>

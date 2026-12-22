@@ -778,6 +778,20 @@
         <item>Umuuga ang maling parirala. Sumubok ng iba.</item>
     </string-array>
     <string name="practice_help_order_pass">Pasado kung 3 sa bawat 4 na parirala ay tama sa unang subok.</string>
+    <string name="practice_game_unscramble">Ayusin ang letra</string>
+    <string name="practice_game_unscramble_hint">Buuin ang nakatagong salita mula sa mga letra nito</string>
+    <string name="practice_unscramble_instructions">I-tap ang mga letra nang sunod-sunod para mabuo ang naka-highlight na salita.</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>Mga kalahati ng mga salita ang nakatago. Isa-isa silang lalabas, nang sunod-sunod, at ang mga salita bago nito ang iyong clue.</item>
+        <item>I-tap ang mga ginulong letra sa ibaba sa tamang pagkakasunod para punan ang mga puwang ng salita.</item>
+        <item>Umuuga at naiiwan ang maling letra. Sumubok ng iba.</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">Pasado kung 3 sa bawat 4 na salita ay tama sa unang subok.</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">Letra %1$d ng %2$d, %3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s: nabuo</string>
+    <string name="practice_unscramble_legend">Ang mga salitang pula ay kinailangan ng higit sa isang subok.</string>
     <string-array name="practice_help_letters_steps">
         <item>Unang titik lang ng bawat salita ang makikita.</item>
         <item>Bigkasin ang talata sa isip, saka suriin gamit ang “Susunod na salita”.</item>

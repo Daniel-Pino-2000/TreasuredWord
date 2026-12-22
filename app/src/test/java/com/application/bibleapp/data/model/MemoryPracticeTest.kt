@@ -149,7 +149,7 @@ class MemoryPracticeTest {
         var v = verse()
         assertTrue(startsFirstDay(v, now, utc))
         var at = now
-        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3))) {
+        for ((game, expected) in PRACTICE_LADDER.zip(listOf(1, 2, 3, 3, 3, 3, 3))) {
             val outcome = applyPracticeResult(v, game, passed = true, nowMillis = at, timeZone = utc, firstDay = true)
             assertEquals("$game", expected, outcome.levelAfter)
             outcome.progress?.let { progress ->
@@ -158,8 +158,9 @@ class MemoryPracticeTest {
                 assertEquals(startOfDay(at, 1, utc), parseIsoTimestamp(progress.nextReviewAt!!))
                 v = v.withProgress(progress)
             }
-            // Past level 3 it's extra practice, and says why.
-            assertEquals("$game", expected == 3 && outcome.progress == null, outcome.firstDayCapped)
+            // Past level 3 it's extra practice, and says why. Unscramble (#477), at level 2 until
+            // the new ladder (#479), is then easier than the verse: plain extra practice.
+            assertEquals("$game", expected == 3 && outcome.progress == null && game.level >= 3, outcome.firstDayCapped)
             at += 60_000
         }
         assertEquals(MemoryStatus.LEARNING, v.status)

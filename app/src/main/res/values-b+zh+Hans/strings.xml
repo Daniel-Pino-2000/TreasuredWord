@@ -759,6 +759,20 @@
         <item>点错的短语会抖动，换一个再试。</item>
     </string-array>
     <string name="practice_help_order_pass">第一次就点对四分之三的短语即可通过。</string>
+    <string name="practice_game_unscramble">字词重组</string>
+    <string name="practice_game_unscramble_hint">用打乱的字重组隐藏的词</string>
+    <string name="practice_unscramble_instructions">按顺序点按字，拼出高亮的词。</string>
+    <string-array name="practice_help_unscramble_steps">
+        <item>大约一半的词被隐藏。它们按顺序一次出现一个，前面的词就是提示。</item>
+        <item>按正确顺序点按下方打乱的字，填满这个词的空格。</item>
+        <item>点错的字会晃动并留在原处。请换一个试试。</item>
+    </string-array>
+    <string name="practice_help_unscramble_pass">第一次就答对每 4 个词中的 3 个即可通过。</string>
+    <!-- TalkBack on one slot of the word being rebuilt: %1$d is its place, %2$d the word's letter count, %3$s the letter in it or the word for "blank" (practice_gap_blank). -->
+    <string name="practice_unscramble_slot">第 %1$d 个字，共 %2$d 个，%3$s</string>
+    <!-- Said when a word is rebuilt: %1$s is the word. -->
+    <string name="practice_unscramble_solved">%1$s：完成</string>
+    <string name="practice_unscramble_legend">红色的词用了不止一次才答对。</string>
     <string-array name="practice_help_letters_steps">
         <item>每个字词只显示第一个字。</item>
         <item>先在心里背一遍，再用“下一个字词”核对。</item>
