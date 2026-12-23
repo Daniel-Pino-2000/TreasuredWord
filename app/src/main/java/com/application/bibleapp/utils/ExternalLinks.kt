@@ -72,11 +72,12 @@ class ExternalLinks internal constructor(
         }
     }
 
-    /** TreasuredWord's store page, for Settings' "Rate TreasuredWord" (#426): in the Play Store
+    /** An app's store page: TreasuredWord's own by default, for Settings' "Rate TreasuredWord"
+     *  (#426), or another app the app credits (Wordproject's audio app, #432). In the Play Store
      *  app when it's installed, otherwise on play.google.com through [openPage]. */
-    fun openStoreListing() {
+    fun openStoreListing(appId: String = STORE_APP_ID) {
         if (!NetworkUtils.isOnline(context)) return onFailure(UiText.Res(R.string.external_link_offline))
-        val url = "https://play.google.com/store/apps/details?id=$STORE_APP_ID"
+        val url = "https://play.google.com/store/apps/details?id=$appId"
         val app = Intent(Intent.ACTION_VIEW, url.toUri()).setPackage(PLAY_STORE_PACKAGE)
         try {
             context.startActivity(app)

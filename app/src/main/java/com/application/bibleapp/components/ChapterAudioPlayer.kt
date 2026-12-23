@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.audio.CHAPTER_AUDIO_SKIP_MS
 import com.application.bibleapp.data.model.AudioNarrator
+import com.application.bibleapp.data.model.AudioSource
 import com.application.bibleapp.data.model.ChapterAudio
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.viewmodel.ChapterAudioState
@@ -59,7 +61,8 @@ import java.text.NumberFormat
  * speed and close. In portrait the controls get a row of their own, since one row on a 360 dp
  * phone left the chapter's name about 100 dp; [compact] (landscape) keeps everything in one row,
  * so the reader keeps its height. The credit line names the narrator and the version, and opens
- * the narrator choice when there's more than one.
+ * the narrator choice when there's more than one. Wordproject's recordings (#432) add a row of
+ * links to its site and audio app under it, on every chapter, as its copyright page asks.
  */
 @Composable
 fun ChapterAudioPlayer(
@@ -73,6 +76,8 @@ fun ChapterAudioPlayer(
     onSpeedChange: (Float) -> Unit,
     onNarratorChange: (AudioNarrator) -> Unit,
     onClose: () -> Unit,
+    onOpenWordprojectSite: () -> Unit,
+    onOpenWordprojectApp: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
@@ -104,7 +109,10 @@ fun ChapterAudioPlayer(
             val credit: @Composable (Modifier) -> Unit = { creditModifier ->
                 NarratorCredit(
                     chapterTitle = chapterTitle,
-                    credit = stringResource(R.string.audio_read_by, item.narrator.displayName, versionLabel),
+                    credit = when (item.narrator.source) {
+                        AudioSource.BEREAN -> stringResource(R.string.audio_read_by, narratorLabel(item.narrator), versionLabel)
+                        AudioSource.WORDPROJECT -> stringResource(R.string.audio_recorded_by, narratorLabel(item.narrator), versionLabel)
+                    },
                     narrators = narrators,
                     selected = item.narrator,
                     onNarratorChange = onNarratorChange,
@@ -168,8 +176,48 @@ fun ChapterAudioPlayer(
                     transport()
                 }
             }
+            if (item.narrator.source == AudioSource.WORDPROJECT) {
+                WordprojectLinks(onOpenSite = onOpenWordprojectSite, onOpenApp = onOpenWordprojectApp)
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
         }
+    }
+}
+
+/** The narrator's name, with the spoken language when a version has two ("Wordproject (Cantonese)"). */
+@Composable
+private fun narratorLabel(narrator: AudioNarrator): String =
+    narrator.dialect?.let { stringResource(R.string.audio_narrator_dialect, narrator.displayName, stringResource(it)) }
+        ?: narrator.displayName
+
+/** Wordproject's credit links (#432): its site and its own audio app, which its copyright page
+ *  asks apps to point people to. */
+@Composable
+private fun WordprojectLinks(onOpenSite: () -> Unit, onOpenApp: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = Spacing.sm, end = Spacing.sm, bottom = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.audio_wordproject_visit),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = Spacing.sm).weight(1f, fill = false)
+        )
+        LinkButton(stringResource(R.string.audio_wordproject_site), onOpenSite)
+        LinkButton(stringResource(R.string.audio_wordproject_app), onOpenApp)
+    }
+}
+
+@Composable
+private fun LinkButton(label: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = Spacing.sm)
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
@@ -226,7 +274,7 @@ private fun NarratorCredit(
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             narrators.forEach { narrator ->
                 DropdownMenuItem(
-                    text = { Text(narrator.displayName) },
+                    text = { Text(narratorLabel(narrator)) },
                     // An empty slot when unchecked, so every option lines up with the checked one.
                     leadingIcon = {
                         if (narrator == selected) Icon(Icons.Filled.Check, contentDescription = null) else Spacer(Modifier.size(MENU_ICON_SIZE))

@@ -139,6 +139,7 @@ import com.application.bibleapp.utils.InAppUpdates
 import com.application.bibleapp.utils.LocalInAppReview
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.isSpanishUi
+import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.widget.DailyVerseWidgetUpdates
 import com.application.bibleapp.widget.EXTRA_PRACTICE_DAILY_VERSE
 import com.application.bibleapp.screens.settings.MemorizeReminderOffer
@@ -671,6 +672,9 @@ class MainActivity : AppCompatActivity() {
                                     // The book in the reader's names when it's the same version.
                                     val audioBookName = bookNames[audioItem.bookId]?.takeIf { selectedVersion.id == audioItem.versionId }
                                         ?: BibleBooks.getBookById(audioItem.bookId)?.name.orEmpty()
+                                    // Wordproject's credit links (#432); a failure (offline,
+                                    // no browser) shows in the app's snackbar.
+                                    val audioLinks = rememberExternalLinks(onFailure = bibleViewModel::showMessage)
                                     ChapterAudioPlayer(
                                         state = audioState,
                                         chapterTitle = "$audioBookName ${audioItem.chapter}",
@@ -682,6 +686,8 @@ class MainActivity : AppCompatActivity() {
                                         onSpeedChange = audioViewModel::setSpeed,
                                         onNarratorChange = audioViewModel::setNarrator,
                                         onClose = audioViewModel::stop,
+                                        onOpenWordprojectSite = { audioLinks.openPage(ChapterAudio.WORDPROJECT_URL) },
+                                        onOpenWordprojectApp = { audioLinks.openStoreListing(ChapterAudio.WORDPROJECT_APP_ID) },
                                         modifier = if (compactHeight) Modifier.navigationBarsPadding() else Modifier,
                                         compact = compactHeight
                                     )

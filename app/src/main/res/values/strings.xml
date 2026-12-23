@@ -210,6 +210,17 @@
     <string name="audio_stop">Stop listening</string>
     <!-- The player's credit line. %1$s is the narrator's name ("Bob Souer"), %2$s the version's short name ("BSB"). -->
     <string name="audio_read_by">Read by %1$s · %2$s</string>
+    <!-- Credit line for Wordproject's recordings (#432). %1$s is who recorded it ("Wordproject"), %2$s the version's short name ("KJV"). -->
+    <string name="audio_recorded_by">Recording by %1$s · %2$s</string>
+    <!-- A narrator with the spoken language, when a version has two. %1$s is the narrator ("Wordproject"), %2$s the language ("Mandarin"). -->
+    <string name="audio_narrator_dialect">%1$s (%2$s)</string>
+    <!-- Spoken Chinese of a recording, shown in the narrator choice. -->
+    <string name="audio_dialect_mandarin">Mandarin</string>
+    <string name="audio_dialect_cantonese">Cantonese</string>
+    <!-- The player's row of links under Wordproject's recordings: its website and its own audio app in the Play Store. -->
+    <string name="audio_wordproject_visit">Visit Wordproject:</string>
+    <string name="audio_wordproject_site">Website</string>
+    <string name="audio_wordproject_app">Audio app</string>
     <!-- Screen reader label for tapping the credit line, which opens the list of narrators. -->
     <string name="audio_choose_narrator">Choose who reads</string>
     <string name="audio_speed_title">Speed</string>
