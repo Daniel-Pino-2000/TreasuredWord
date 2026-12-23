@@ -244,6 +244,8 @@
         <item quantity="other">%d versículos seleccionados</item>
     </plurals>
     <string name="selection_cancel">Cancelar selección</string>
+    <!-- Landscape selection bar: the ⋮ button opening Memorize, Compare and other reading tools (#484) -->
+    <string name="selection_more">Más acciones</string>
 
     <!-- Highlights -->
     <string name="highlight_remove">Quitar resaltado</string>

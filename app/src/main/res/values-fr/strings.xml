@@ -231,6 +231,8 @@
         <item quantity="other">%d versets sélectionnés</item>
     </plurals>
     <string name="selection_cancel">Annuler la sélection</string>
+    <!-- Landscape selection bar: the ⋮ button opening Memorize, Compare and other reading tools (#484) -->
+    <string name="selection_more">Plus d\'actions</string>
 
     <string name="highlight_remove">Retirer le surlignage</string>
     <string name="highlight_color_generic">Couleur de surlignage</string>

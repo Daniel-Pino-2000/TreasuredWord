@@ -1,9 +1,22 @@
 package com.application.bibleapp.components
 
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,7 +29,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** The verse selection toolbar's actions: icon and label centered on their buttons (#269). */
+/** The verse selection toolbar's actions: icon and label centered on their buttons (#269), and
+ *  landscape's one row with its More menu (#484). */
 @RunWith(AndroidJUnit4::class)
 class VerseSelectionToolbarTest {
 
@@ -68,5 +82,76 @@ class VerseSelectionToolbarTest {
         showToolbar()
         compose.onNodeWithText(context.getString(R.string.action_share)).performClick()
         compose.onNodeWithText(context.getString(R.string.share_as_image)).assertExists()
+    }
+
+    /** Landscape's row, in a window [width] wide: a phone's height makes it compact (#484).
+     *  ForcedSize shrinks the density so the row fits on the device whatever its orientation. */
+    private fun showLandscapeToolbar(width: Dp) {
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(width, 360.dp))) {
+                val landscape = Configuration(LocalConfiguration.current).apply {
+                    screenHeightDp = 360
+                    screenWidthDp = width.value.toInt()
+                    orientation = Configuration.ORIENTATION_LANDSCAPE
+                }
+                CompositionLocalProvider(LocalConfiguration provides landscape) {
+                    BibleAppTheme {
+                        Box(Modifier.fillMaxWidth()) {
+                            VerseSelectionToolbar(
+                                selectionCount = 1,
+                                onColorSelected = {},
+                                onCopy = {},
+                                onShare = {},
+                                onShareImage = {},
+                                onAddNote = {},
+                                onMemorize = {},
+                                onCompare = {},
+                                onCancel = {},
+                                onAsk = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun landscapeKeepsFourLabeledActionsAndPutsMemorizeAndCompareInMore() {
+        showLandscapeToolbar(760.dp)
+        listOf(R.string.action_copy, R.string.action_share, R.string.title_ask, R.string.title_note).forEach {
+            compose.onNodeWithText(context.getString(it)).assertExists()
+        }
+        compose.onAllNodesWithText(context.getString(R.string.action_memorize)).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.selection_more)).performClick()
+        compose.onNodeWithText(context.getString(R.string.action_memorize)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.compare_title)).assertExists()
+    }
+
+    @Test
+    fun landscapeColorsKeepTheirFullTouchAreas() {
+        showLandscapeToolbar(760.dp)
+        val swatch = compose.onNodeWithContentDescription(context.getString(R.string.highlight_color_yellow))
+            .fetchSemanticsNode()
+        assertFullTouchArea(swatch.boundsInRoot.width)
+    }
+
+    @Test
+    fun narrowLandscapeMovesNoteIntoMoreRatherThanSqueezingTheColors() {
+        showLandscapeToolbar(560.dp)
+        compose.onAllNodesWithText(context.getString(R.string.title_note)).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.selection_more)).performClick()
+        compose.onNodeWithText(context.getString(R.string.title_note)).assertExists()
+        val swatch = compose.onNodeWithContentDescription(context.getString(R.string.highlight_color_yellow))
+            .fetchSemanticsNode()
+        assertFullTouchArea(swatch.boundsInRoot.width)
+    }
+
+    /** A swatch is at least as wide as Close, a 48dp icon button: ForcedSize changes the density,
+     *  so it's compared in the toolbar's own pixels. */
+    private fun assertFullTouchArea(swatchWidth: Float) {
+        val close = compose.onNodeWithContentDescription(context.getString(R.string.selection_cancel))
+            .fetchSemanticsNode().boundsInRoot.width
+        assertTrue("swatch ${swatchWidth}px wide, Close ${close}px", swatchWidth >= close - 1f)
     }
 }

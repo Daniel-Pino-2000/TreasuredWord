@@ -228,6 +228,8 @@
         <item quantity="other">%d Verse ausgewählt</item>
     </plurals>
     <string name="selection_cancel">Auswahl aufheben</string>
+    <!-- Landscape selection bar: the ⋮ button opening Memorize, Compare and other reading tools (#484) -->
+    <string name="selection_more">Weitere Aktionen</string>
 
     <string name="highlight_remove">Markierung entfernen</string>
     <string name="highlight_color_generic">Markierungsfarbe</string>
