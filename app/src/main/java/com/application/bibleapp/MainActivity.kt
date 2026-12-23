@@ -79,6 +79,9 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
@@ -135,6 +138,7 @@ import com.application.bibleapp.viewmodel.StudyNotesViewModelFactory
 import com.application.bibleapp.components.StudyNotesSheet
 import com.application.bibleapp.viewmodel.ChapterAudioEvent
 import com.application.bibleapp.viewmodel.ChapterAudioViewModel
+import com.application.bibleapp.viewmodel.ReaderPlace
 import com.application.bibleapp.utils.NetworkUtils
 import androidx.compose.ui.res.stringResource
 import com.application.bibleapp.utils.InAppReview
@@ -440,23 +444,24 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 // Chapter audio (#367): a failure is said in a snackbar; when one chapter ends and
-                // the next starts, the reader turns the page too, if it was still on the one that
-                // ended (someone who has gone off to read elsewhere stays there).
+                // the next starts, the reader turns the page too. The audio follows the reader the
+                // other way (#541), so the two never drift apart.
                 LaunchedEffect(Unit) {
                     audioViewModel.events.collect { event ->
                         when (event) {
                             ChapterAudioEvent.PlaybackFailed -> bibleViewModel.showMessage(UiText.Res(R.string.audio_error))
-                            is ChapterAudioEvent.Advanced -> {
-                                val from = event.from
-                                if (bibleViewModel.selectedVersion.value.id == from.versionId &&
-                                    bibleViewModel.currentBook.value == from.bookId &&
-                                    bibleViewModel.currentChapter.value == from.chapter
-                                ) {
-                                    bibleViewModel.loadChapter(event.to.bookId, event.to.chapter)
-                                }
-                            }
+                            is ChapterAudioEvent.Advanced -> bibleViewModel.loadChapter(event.to.bookId, event.to.chapter)
+                            is ChapterAudioEvent.ShowInReader -> bibleViewModel.loadChapter(event.item.bookId, event.item.chapter)
                         }
                     }
+                }
+                // Every chapter, book or version change the reader makes moves the player with it
+                // (#541). From the first real chapter only: before it the reader shows Genesis 1.
+                LaunchedEffect(Unit) {
+                    bibleViewModel.startupChapterLoaded.first { it }
+                    combine(bibleViewModel.selectedVersion, bibleViewModel.chapterContent) { version, content ->
+                        ReaderPlace(version.id, content.bookId, content.chapter)
+                    }.distinctUntilChanged().collect { audioViewModel.followReader(it) }
                 }
                 // A new version finished downloading in the background (#202): Restart installs it.
                 LaunchedEffect(Unit) {

@@ -604,6 +604,9 @@ class BibleViewModel(
     private val _startupChapterLoaded = MutableStateFlow(false)
     private val _startupLibraryLoaded = MutableStateFlow(false)
 
+    /** The reader's first chapter is in, so [chapterContent] is the real place, not Genesis 1 (#541). */
+    val startupChapterLoaded: StateFlow<Boolean> = _startupChapterLoaded.asStateFlow()
+
     /** The Library's lists have loaded at least once, so an empty one really is empty (#363). */
     val libraryLoaded: StateFlow<Boolean> = _startupLibraryLoaded.asStateFlow()
     private val _startupVerseOfTheDayLoaded = MutableStateFlow(false)
