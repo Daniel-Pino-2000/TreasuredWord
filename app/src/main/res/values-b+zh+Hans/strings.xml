@@ -370,6 +370,16 @@
     <string name="library_missing_version">部分标记和笔记使用的是 %1$s，但它尚未下载。下载前，这些经文会以 KJV 显示。</string>
     <string name="library_shown_in_kjv">以 KJV 显示</string>
     <string name="library_open_in_bible">在圣经中打开</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">你的笔记（%1$d）</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">添加笔记</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="other">显示全部 %d 节</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">收起</string>
     <plurals name="verse_ref_with_more">
         <item quantity="other">%1$s 等 %2$d 节</item>
     </plurals>

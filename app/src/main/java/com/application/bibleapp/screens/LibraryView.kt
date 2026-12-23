@@ -104,6 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.Note
+import com.application.bibleapp.data.model.sharingVersesWith
 import com.application.bibleapp.data.model.MAX_MEMORY_LEVEL
 import com.application.bibleapp.data.model.MemorySort
 import com.application.bibleapp.data.model.MemoryStatus
@@ -156,6 +157,10 @@ fun LibraryView(
 
     val highlights by bibleViewModel.libraryHighlights.collectAsState()
     val notes by bibleViewModel.libraryNotes.collectAsState()
+    // "2 notes" on each highlight card (#467), worked out once per list change, not per card.
+    val noteCountByHighlight = remember(highlights, notes) {
+        highlights.associate { it.localId to notes.sharingVersesWith(it.verses).size }
+    }
     val memoryVerses by bibleViewModel.libraryMemoryVerses.collectAsState()
     val verseTextByKey by bibleViewModel.libraryVerseText.collectAsState()
     val bookNamesByVersion by bibleViewModel.libraryBookNames.collectAsState()
@@ -305,6 +310,7 @@ fun LibraryView(
                                     highlight = highlight,
                                     verseText = resolveVerseText(highlight.versionId, highlight.verses, verseTextByKey),
                                     shownInKjv = highlight.versionId in missingVersions,
+                                    noteCount = noteCountByHighlight[highlight.localId] ?: 0,
                                     bookName = { bookId -> bookName(highlight.versionId, bookId) },
                                     onClick = {
                                         onOpenDetail(Screen.LibraryItemDetail.TYPE_HIGHLIGHT, highlight.localId)
@@ -668,6 +674,8 @@ private fun HighlightCard(
     highlight: Highlight,
     verseText: String,
     shownInKjv: Boolean,
+    /** Notes on any of its verses: shown as "2 notes" next to the date (#467). */
+    noteCount: Int,
     bookName: (Int) -> String,
     onClick: () -> Unit
 ) {
@@ -716,12 +724,32 @@ private fun HighlightCard(
                     )
                     if (shownInKjv) ShownInKjvLabel(modifier = Modifier.padding(top = Spacing.xs))
                 }
-                Text(
-                    text = displayDate(highlight.createdAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.xs)
-                )
+                Row(
+                    modifier = Modifier.padding(top = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = displayDate(highlight.createdAt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (noteCount > 0) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_stylus_note),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(start = Spacing.md)
+                                .size(14.dp)
+                        )
+                        Text(
+                            text = pluralStringResource(R.plurals.note_count, noteCount, noteCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = Spacing.xs)
+                        )
+                    }
+                }
             }
         }
     }

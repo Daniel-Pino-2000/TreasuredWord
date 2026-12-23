@@ -378,6 +378,17 @@
     <string name="library_missing_version">Baadhi ya viangazio na madokezo yako katika %1$s, ambayo haijapakuliwa. Yanaonyeshwa katika KJV hadi uipakue.</string>
     <string name="library_shown_in_kjv">Inaonyeshwa katika KJV</string>
     <string name="library_open_in_bible">Fungua katika Biblia</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">Maelezo yako (%1$d)</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">Ongeza maelezo</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="one">Onyesha mstari wote</item>
+        <item quantity="other">Onyesha mistari yote %d</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">Onyesha kidogo</string>
     <plurals name="verse_ref_with_more">
         <item quantity="one">%1$s na %2$d zaidi</item>
         <item quantity="other">%1$s na %2$d zaidi</item>

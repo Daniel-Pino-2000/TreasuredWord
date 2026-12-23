@@ -383,6 +383,18 @@
     <string name="library_missing_version">Certains surlignages et notes sont en %1$s, qui n’est pas téléchargée. Ils s’affichent dans la KJV jusqu’à ce que tu la télécharges.</string>
     <string name="library_shown_in_kjv">Affiché dans la KJV</string>
     <string name="library_open_in_bible">Ouvrir dans la Bible</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">Vos notes (%1$d)</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">Ajouter une note</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="one">Afficher tout (%d verset)</item>
+        <item quantity="many">Afficher les %d versets</item>
+        <item quantity="other">Afficher les %d versets</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">Afficher moins</string>
     <plurals name="verse_ref_with_more">
         <item quantity="one">%1$s +%2$d autre</item>
         <item quantity="many">%1$s +%2$d autres</item>

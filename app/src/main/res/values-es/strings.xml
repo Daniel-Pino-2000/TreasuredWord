@@ -401,6 +401,18 @@
     <string name="library_missing_version">Algunos resaltados y notas están en %1$s, que no está descargada. Se muestran en la KJV hasta que la descargues.</string>
     <string name="library_shown_in_kjv">Se muestra en la KJV</string>
     <string name="library_open_in_bible">Abrir en la Biblia</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">Tus notas (%1$d)</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">Añadir una nota</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="one">Mostrar el versículo completo</item>
+        <item quantity="many">Mostrar los %d versículos</item>
+        <item quantity="other">Mostrar los %d versículos</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">Mostrar menos</string>
     <plurals name="verse_ref_with_more">
         <item quantity="one">%1$s y %2$d más</item>
         <item quantity="many">%1$s y %2$d más</item>
