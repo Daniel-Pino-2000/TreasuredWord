@@ -194,6 +194,17 @@
     <string name="audio_stop">Berhenti mendengarkan</string>
     <!-- %1$s: narrator's name, %2$s: version's short name -->
     <string name="audio_read_by">Dibacakan oleh %1$s · %2$s</string>
+    <!-- Credit line for Wordproject's recordings (#432). %1$s is who recorded it ("Wordproject"), %2$s the version's short name ("KJV"). -->
+    <string name="audio_recorded_by">Rekaman oleh %1$s · %2$s</string>
+    <!-- A narrator with the spoken language, when a version has two. %1$s is the narrator ("Wordproject"), %2$s the language ("Mandarin"). -->
+    <string name="audio_narrator_dialect">%1$s (%2$s)</string>
+    <!-- Spoken Chinese of a recording, shown in the narrator choice. -->
+    <string name="audio_dialect_mandarin">Mandarin</string>
+    <string name="audio_dialect_cantonese">Kanton</string>
+    <!-- The player's row of links under Wordproject's recordings: its website and its own audio app in the Play Store. -->
+    <string name="audio_wordproject_visit">Kunjungi Wordproject:</string>
+    <string name="audio_wordproject_site">Situs web</string>
+    <string name="audio_wordproject_app">Aplikasi audio</string>
     <string name="audio_choose_narrator">Pilih pembaca</string>
     <string name="audio_speed_title">Kecepatan</string>
     <!-- %1$s: the speed, already formatted ("0,75") -->

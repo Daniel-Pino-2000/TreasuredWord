@@ -5,8 +5,9 @@ licenses behind it, and the duties those licenses bring. **Read it before adding
 changing a Bible version, adding AI or sharing features that touch Bible text, or adding anything
 that costs money (donations, ads, purchases).** Issue #366 has the history.
 
-Last reviewed: 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376).
-Before that: 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
+Last reviewed: 2026-12-22 (Wordproject's audio recordings added, #432).
+Before that: 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376);
+2026-11-27 (ESV added, #377; other-language licenses checked, #379).
 
 ## Where the text comes from
 
@@ -197,6 +198,48 @@ Before accepting any of them, know what it asks:
 - They can end it at any time by written notice; we by 30 days' notice (the license also names
   deselecting it in the portal, which the portal doesn't offer for an accepted license).
   Oklahoma law. They may receive aggregate, de-identified usage statistics.
+
+## Audio (#367, #432)
+
+Chapter audio streams from [bible.helloao.org](https://bible.helloao.org)'s own copies
+(`audio.bible.helloao.org`, free, no key, no published limit). The list is
+`app/src/main/java/com/application/bibleapp/data/model/ChapterAudio.kt`. If a file stops
+answering, the player says it couldn't play it and the text is untouched.
+
+| Version(s) in the app | Recording | Terms | Credit in the player |
+|---|---|---|---|
+| BSB | Bob Souer, Barry Hays | CC0 1.0 ([bereanbible.com/audio](https://bereanbible.com/audio/)), checked 2026-11-19 | "Read by" the narrator |
+| KJV (bundled and `eng_kjv`), RV1909 (`spa_r09`), Korean 1910 (`kor_old`), Chinese Union (`cmn_cuv`, `cmn_cu1`; Mandarin and Cantonese) | [Wordproject](https://www.wordproject.org/) | See below | "Recording by Wordproject", plus links to wordproject.org and Wordproject's audio app, on every chapter |
+
+**Wordproject.** Its [copyright page](https://www.wordproject.org/contact/new/copyrights.htm)
+says it claims no rights over the Bible texts it narrated (these five are public domain), and has
+one rule for audio: apps must not link a whole audio Bible to *its* servers (bandwidth), and
+should link to its website and its audio app instead. The app never touches Wordproject's servers:
+HelloAO serves its own copy.
+
+- **2026-12-05:** the developer emailed contact_1@wordproject.org (the address on its contact and
+  copyright pages), asking whether TreasuredWord may play these recordings from HelloAO's copies,
+  credited on every chapter with links to its site and app, and how to word the credit.
+- **No reply by 2026-12-19**, the two weeks given. As decided in #432, the recordings shipped with
+  the credit and both links ([Play Store id](https://play.google.com/store/apps/details?id=com.WordProject.HolyBible)
+  `com.WordProject.HolyBible`, from the copyright page, checked 2026-12-22). If Wordproject
+  objects later, take the versions out of `ChapterAudio.kt`; the KJV fallback is Public Domain
+  Audio Bibles' recording (see #432).
+- **Checked 2026-12-22**, by a script outside the unit tests: all 1,189 chapters answer for every
+  recording (a range request per file), and every chapter's length tracks the KJV recording's, so
+  each file reads the chapter the app shows. Two known text gaps in HelloAO's Korean 1910
+  (1 Peter 5 missing, parts of Psalm 118 and Colossians 4, #538) are the text's, not the
+  recording's: the audio reads those chapters in full.
+
+**Left out:**
+
+| Voice | Why |
+|---|---|
+| BSB `david` | Not named on the BSB's CC0 page |
+| Chinese `mandarin` (HelloAO) | No license written down anywhere; only a voice whose license is recorded here ships |
+| `cmn_cuvmps`, `cmn_cuvmpt` (CUV Modern Punctuation) | The text is CC BY-NC-ND, so no recording is mapped to it |
+| Luther 1912 (`deu_l12`, Wordproject) | The recording splits chapters where Luther does, not where the app's text does (Numbers 16/17, 1 Kings 4/5, 1 Chronicles 5/6, Nehemiah 3/4, Joel), and Joel 3 as the app shows it is never read (#537) |
+| ESV, Lockman versions | No audio from their sources yet (#422, #432's comments) |
 
 ## Pending requests
 

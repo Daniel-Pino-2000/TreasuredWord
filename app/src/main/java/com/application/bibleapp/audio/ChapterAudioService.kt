@@ -113,9 +113,9 @@ class ChapterAudioService : MediaSessionService() {
 }
 
 /**
- * [item] as the player's media item. The notification shows the book's English name: every
- * version with audio is English today (BSB); a later one in another language would need its
- * own book names here.
+ * [item] as the player's media item. The notification shows the book's English name, also for
+ * the Spanish, Korean and Chinese recordings (#432): the version's own book names aren't
+ * at hand in the service.
  */
 fun chapterMediaItem(item: ChapterAudioItem): MediaItem {
     val bookName = BibleBooks.getBookById(item.bookId)?.name.orEmpty()
