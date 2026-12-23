@@ -934,6 +934,64 @@ Errors: `400 VALIDATION_ERROR` (with `fieldErrors`), `429` with no body (the `se
 
 ---
 
+## ESV
+
+The English Standard Version through Crossway's free, non-commercial ESV API (#377,
+`docs/bible-licensing.md`). The server holds the API key (`ESV_API_KEY` in Render's environment,
+never in the app) and asks Crossway for the app, so the key is never published and Crossway sees
+the server, not the reader. No sign-in, and the app sends these without the account's token. The
+server keeps no ESV text and leaves these paths out of its request log; it counts only how many
+queries it made each minute (`esv_usage`, kept a day). It holds the key's limits for every reader
+together: **60 a minute, 1,000 an hour, 5,000 a day**; past them it answers `429 ESV_BUSY` without
+asking Crossway. Each IP also gets **20 a minute and 200 an hour** across the chapter and search
+routes (the `esv` and `esv-hourly` zones). Nothing here reaches the Bible Helper or search by
+meaning. Without the key, status says `available: false` and every other route answers
+`503 ESV_UNAVAILABLE`; the app offers the ESV only once status says `true`.
+
+Errors on the chapter and search routes: `400 VALIDATION_ERROR`, `429 ESV_BUSY` with `Retry-After`
+(seconds; the key's limit, ours or Crossway's), `429` with no body (the per-IP zones),
+`502 ESV_FAILED` (Crossway unreachable, failing, or refusing the key), `503 ESV_UNAVAILABLE`.
+
+### `GET /api/v1/esv/status`
+Auth: none
+
+```kotlin
+@Serializable
+data class EsvStatusResponse(val available: Boolean)
+```
+
+The app asks at most twice a day, in the background.
+
+### `GET /api/v1/esv/chapters/{bookId}/{chapter}`
+Auth: none. `bookId` 1–66, `chapter` 1–150. One Crossway query.
+
+```kotlin
+@Serializable
+data class EsvChapterResponse(val html: String) // Crossway's passage HTML, passed through
+```
+
+The chapter with headings, verse numbers and footnotes, without the reference, copyright or audio
+link (the app shows the full notice and the esv.org link itself). `404 NOT_FOUND` when Crossway
+has no such chapter.
+
+### `POST /api/v1/esv/search`
+Auth: none. POST so the words never land in a URL. One Crossway query a page.
+
+```kotlin
+@Serializable
+data class EsvSearchRequest(val q: String, val page: Int = 1) // q: 1–100 characters (trimmed); page: 1–50
+
+@Serializable
+data class EsvSearchResult(val reference: String, val content: String) // "John 3:16", the verse's text
+
+@Serializable
+data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>)
+```
+
+20 results a page; there are more while `page < totalPages`.
+
+---
+
 ## Deliberately deferred (not in v1)
 
 - **Change password / change email** — straightforward additions once the account exists, but no

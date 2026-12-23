@@ -842,6 +842,7 @@
     <string name="practice_how_to_play">Cómo se juega: %1$s</string>
     <string name="practice_help_close">Entendido</string>
     <string name="practice_read_instructions">Lee el versículo o toca Escuchar para oírlo.</string>
+    <string name="practice_read_no_speech">Lee el versículo. Escuchar no está disponible para la ESV: su editorial, Crossway, no permite la lectura con voz sintética.</string>
     <string name="practice_reference_instructions">Toca la correcta entre las cuatro opciones.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Faltan algunas palabras del versículo.</item>

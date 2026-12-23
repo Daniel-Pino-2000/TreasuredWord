@@ -788,6 +788,7 @@
     <string name="practice_how_to_play">%1$s 하는 방법</string>
     <string name="practice_help_close">알겠어요</string>
     <string name="practice_read_instructions">구절을 읽거나 듣기를 눌러 들어 보세요.</string>
+    <string name="practice_read_no_speech">구절을 읽어 보세요. ESV는 출판사 Crossway가 음성 합성을 허용하지 않아 듣기를 제공하지 않습니다.</string>
     <string name="practice_reference_instructions">네 가지 보기 중 맞는 것을 눌러요.</string>
     <string-array name="practice_help_gaps_steps">
         <item>구절의 몇몇 단어가 빈칸으로 되어 있어요.</item>

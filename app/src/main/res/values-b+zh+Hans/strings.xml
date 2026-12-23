@@ -787,6 +787,7 @@
     <string name="practice_how_to_play">%1$s怎么玩</string>
     <string name="practice_help_close">知道了</string>
     <string name="practice_read_instructions">读一读经文，或点“朗读”来听。</string>
+    <string name="practice_read_no_speech">读一读经文。ESV 不提供“朗读”：其出版方 Crossway 不允许使用语音合成。</string>
     <string name="practice_reference_instructions">在四个选项中点出正确的一个。</string>
     <string-array name="practice_help_gaps_steps">
         <item>经文中有些字词被空了出来。</item>

@@ -5,8 +5,9 @@ licenses behind it, and the duties those licenses bring. **Read it before adding
 changing a Bible version, adding AI or sharing features that touch Bible text, or adding anything
 that costs money (donations, ads, purchases).** Issue #366 has the history.
 
-Last reviewed: 2026-12-23 (Wordproject's Luther 1912 recording added, #537).
-Before that: 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376);
+Last reviewed: 2026-12-23 (ESV: application declined 2026-12-22; key moved to the server, no
+text-to-speech, #377). Before that: 2026-12-23 (Wordproject's Luther 1912 recording added, #537);
+2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376);
 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
 
 ## Where the text comes from
@@ -16,7 +17,7 @@ Before that: 2026-12-05 (license requested from American Bible Society for RVR19
 | Bundled in the app | KJV | Public domain | Always |
 | [bible.helloao.org](https://bible.helloao.org) | 1,500+ public-domain and openly licensed translations (RV1909, BSB, WEB…) | Each translation's own, shown in the reader's credit (#98) | Downloaded whole |
 | [YouVersion Platform](https://developers.youversion.com) | **LBLA, NBLA, NASB 2020, NASB 1995, AMP** (Lockman) | Lockman Fast-track license, accepted 2026-11-21 | Each chapter is fetched the first time it's opened, then kept on the phone |
-| [ESV API](https://api.esv.org) (Crossway) | **ESV** | The API's non-commercial conditions, accepted by the developer when creating the API application (#377) | Each chapter is fetched when it's opened; at most 500 verses stay on the phone, never more than half of a book |
+| [ESV API](https://api.esv.org) (Crossway), through our server | **ESV** (not offered yet: no approved key) | The API's non-commercial conditions, accepted by the developer when creating the API application (#377) | Each chapter is fetched when it's opened; at most 500 verses stay on the phone, never more than half of a book |
 
 **Search by meaning's topical index** (#394) isn't Bible text: it's which verses Nave's Topical
 Bible lists for each topic, used only on the server to rank search results (the app never shows it,
@@ -89,7 +90,7 @@ The ESV isn't on the YouVersion Platform. Crossway offers it free for non-commer
 its own [ESV API](https://api.esv.org). The developer creates the API application and accepts its
 conditions on api.esv.org; Claude never does. The conditions are the list on api.esv.org's home page
 and the "ESV Digital Permissions" section of [crossway.org/permissions](https://www.crossway.org/permissions/),
-both read on 2026-11-27. The esv.org [Terms of Service](https://www.esv.org/about/terms/) apply too.
+both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Terms of Service](https://www.esv.org/about/terms/) apply too.
 
 - **Application:** "TreasuredWord", submitted by the developer on 2026-11-27 as **Application
   development**, not a company, within the API v3 guidelines. Asked whether the API is used "in a
@@ -98,29 +99,54 @@ both read on 2026-11-27. The esv.org [Terms of Service](https://www.esv.org/abou
   (the form says up to 3–4 weeks). Until a key exists the app doesn't offer the ESV (#377 stays open
   for the check with the real key). The form's own guidelines say "500 consecutive verses"; the app
   keeps to the stricter 500 verses in all.
+- **Declined on 2026-12-22.** The account page says only that "all API applications must adhere to
+  our API Guidelines", with no reason. Rereading both pages that day found one new rule: the no-AI
+  rule now also bars "powering text-to-speech (TTS) or other synthetic audio generation
+  technologies" (crossway.org/permissions). Where the app didn't meet the guidelines, or looked like
+  it didn't: Memorize's Listen would have read ESV verses with text-to-speech; the key shipped
+  inside every APK, where anyone can extract it ("You may not sell, share, or publish your access
+  key"); the "also uses AI" Yes didn't show how the ESV is kept from the AI; and "Application
+  development" didn't say what the app does with the text. **Changes (#377, 2026-12-23):** Listen
+  is hidden for ESV verses, saying why; the key moved to our server, which fetches each chapter
+  for the app; and a new application text that answers each condition point by point is on #377,
+  for the developer to submit on api.esv.org (editing this application or making a new one).
+  Asked again about AI, the answer stays a truthful **Yes**, with the separation explained. If
+  it's declined again, the plan is to offer the ESV only as a link that opens the chapter on
+  esv.org (`ExternalLinks`, no key needed).
 
-- **The key** is a secret ("You may not sell, share, or publish your access key"), kept like
-  YouVersion's: `ESV_API_KEY` in the git-ignored `local.properties` and the `ESV_API_KEY` repository
-  secret for App CI, reaching the app through `BuildConfig.ESV_API_KEY`. A key in an APK can be
-  extracted; if it leaks or is abused, create a new one on api.esv.org, update both places and
-  release an update. Without a key the build works and simply doesn't offer the ESV.
+- **The key** is a secret ("You may not sell, share, or publish your access key") and lives **only on
+  our server**, as Render's `ESV_API_KEY` environment variable (since 2026-12-23; before that it
+  was to ship in the APK as `BuildConfig.ESV_API_KEY`, which is publishing it). The app asks our
+  server for a chapter (`GET /api/v1/esv/chapters/{bookId}/{chapter}`) or a page of word search
+  (`POST /api/v1/esv/search`), and the server asks Crossway with the key. API.esv.org itself says
+  the service "requires that you have access to a programming language on your web server".
+  Setting the variable waits for an approved key and the developer's go-ahead. Without it
+  `GET /api/v1/esv/status` says `available: false`, the app doesn't offer the ESV, and nothing
+  changes for anyone. If the key leaks or is abused, create a new one on api.esv.org and replace
+  the variable: no app update needed.
 - **Free plan limits:** 5,000 queries a day, 1,000 an hour, 60 a minute, for the one key, so for all
-  readers together; at most 500 verses or half a book per query. Over the limit Crossway throttles
-  (HTTP 429) and charges nothing: the reader shows its "try again in a minute" message, and search
-  falls back to the saved chapters. There's no read-ahead for the ESV, and search asks for one page
-  of 20 at a time, as the list scrolls.
+  readers together; at most 500 verses or half a book per query. The server holds them itself
+  (`EsvQuota`): it counts every query to Crossway per minute in Postgres (`esv_usage`, counts only,
+  kept a day, so a Render restart doesn't reset them) and stops at each limit, answering
+  `ESV_BUSY` (HTTP 429) instead of asking Crossway. Each IP also gets at most 20 a minute and 200
+  an hour, so one phone can't use up everyone's share. Over a limit the reader shows its "try
+  again in a minute" message, and search falls back to the saved chapters. There's no read-ahead
+  for the ESV, and search asks for one page of 20 at a time, as the list scrolls. Render's free
+  plan handles this: a chapter is one small request, and nothing is charged at any limit.
 
 | Condition | How the app meets it |
 |---|---|
 | **Non-commercial**: no charge for any part; Crossway counts donations, ads and sponsorships as commercial | The app's rule; see Donations below |
 | For individuals and non-commercial organizations, consistent with the statement of faith on api.esv.org | The developer, as an individual, for a free app; the same Core Beliefs basics the app confirmed to YouVersion |
 | Mobile apps allowed "without formal permission" when the general conditions are met; the "license to organizations, not to individuals" policy is for formal licenses beyond them | Nothing beyond the standard conditions is used |
-| **Store at most 500 verses, or half of any book, whichever is less** | `EsvStorage`: after each saved chapter the oldest go until at most 500 verses remain and no book has more than half its verses saved. A chapter that's more than half its book (Jude and the other one-chapter books, Haggai 2) is shown but never saved, only held in memory while the app runs (`unsavedEsvChapters`). Crossway "encourages" clearing the cache periodically; dropping the oldest does that |
+| **Store at most 500 verses, or half of any book, whichever is less** | The server keeps no ESV text at all: each chapter goes straight back to the app, and the ESV routes are left out of the request log (`Monitoring.kt`). On the phone, `EsvStorage`: after each saved chapter the oldest go until at most 500 verses remain and no book has more than half its verses saved. A chapter that's more than half its book (Jude and the other one-chapter books, Haggai 2) is shown but never saved, only held in memory while the app runs (`unsavedEsvChapters`). Crossway "encourages" clearing the cache periodically; dropping the oldest does that |
 | Display at most 500 verses, or half a book, on one page | A chapter at a time (Psalm 119 is 176 verses); search lists at most 100 results (`EsvWordSearch.MAX_RESULTS`) |
 | Don't change the words; headings, footnotes and verse numbers may be left out | `EsvHtmlParser` only drops the markup and the printed numbers. Footnotes and headings are kept |
 | **The ESV copyright notice and "ESV" with the text; a link to www.esv.org on each page that uses it** | The chapter credit shows Crossway's current notice word for word (`EsvBible.NOTICE`, from crossway.org/permissions) with an esv.org link; word-search results end with the "ESV" tag linked to esv.org and the notice; Copy and Share add "(ESV)" and `https://www.esv.org` |
 | Not translated in whole or in part into any other language | Nothing translates Bible text |
-| **"The ESV text may not be used, accessed, or processed by any artificial intelligence (AI) system"**, including "producing AI-generated responses based on the ESV text", with no exception (crossway.org/permissions) | Stricter than Lockman's: the ESV is a **no-AI version** (`LicensedBibles.allowsAi` is false). Bible Helper's verse cards, Key passages and search by meaning show the KJV for ESV readers, saying so (`ai_version_kjv_note`), and never load an ESV chapter. "Ask about this verse" in the ESV sends only the reference and "ESV", and the conversation keeps no ESV text; the server quotes the BSB to the model, as for the other licensed versions |
+| **"The ESV text may not be used, accessed, or processed by any artificial intelligence (AI) system"**, including "producing AI-generated responses based on the ESV text", with no exception (crossway.org/permissions) | Stricter than Lockman's: the ESV is a **no-AI version** (`LicensedBibles.allowsAi` is false). Bible Helper's verse cards, Key passages and search by meaning show the KJV for ESV readers, saying so (`ai_version_kjv_note`), and never load an ESV chapter. "Ask about this verse" in the ESV sends only the reference and "ESV", and the conversation keeps no ESV text; the server quotes the BSB to the model, as for the other licensed versions. On the server the ESV routes keep nothing, and the Bible Helper's and search by meaning's code can't reach them (`EsvRoutesTest.theAiCodeCannotReachTheEsv` fails if that code ever names the ESV) |
+| **Not for "powering text-to-speech (TTS) or other synthetic audio generation technologies"** (crossway.org/permissions, new by 2026-12-22) | `LicensedBibles.allowsSpeech` is false for the ESV: Memorize's Read and listen shows no Listen button for an ESV verse and doesn't even start the text-to-speech engine, saying instead that Crossway doesn't allow text-to-speech (`practice_read_no_speech`). That screen is the app's only use of `TextToSpeech`. The phone's own screen reader (TalkBack) is the person's accessibility tool, not something the app powers |
+| **Don't share or publish the key** | It's only on the server (above), never in the APK, the repo or CI |
 | "ESV" and "English Standard Version" are Crossway's trademarks | Used only to name the version |
 | Crossway may revoke the key at its sole judgment, or end the service | Remove the ESV in an update: take it out of `LicensedBibles`/`EsvBible` and delete its saved chapters at startup, as `YouVersionBibles.isWithdrawn` does |
 | Terms of Service: Illinois law, Cook County courts, claims within one year; terms can change without notice | Reread them with the yearly check below |
@@ -352,8 +378,11 @@ sponsorships.
 
 Reading a YouVersion version sends YouVersion the translation and chapter, the app's key and the
 device's IP address, never account data. Word search in one sends the words searched (#382).
-Reading the ESV sends Crossway the chapter, the app's key and the IP address; word search in it
-sends the words searched (#377). `docs/privacy-policy.md` says so (effective 2026-11-27).
+Reading the ESV (#377) sends **our server** the chapter, and word search in it the words searched,
+without the account (the request carries no sign-in) and without anything kept or logged; the
+server asks Crossway, so Crossway sees our server's address, never the reader's (since
+2026-12-23; before that the phone asked Crossway directly). `docs/privacy-policy.md` says so
+(effective 2026-12-23).
 The Play Console **Data safety** form must list it: data shared with a third party is none of the
 user's personal data beyond the IP address that every web request carries, so it's the same answer
 as for bible.helloao.org, but recheck the form whenever this changes (as with the ESV, #377).
@@ -368,10 +397,12 @@ as for bible.helloao.org, but recheck the form whenever this changes (as with th
 
 ## Technical notes
 
-- `EsvBibleSource` (#377): `GET /v3/passage/html/?q=BBCCC001-BBCCC999` for one chapter (verse ids,
-  so one-chapter books need no special name), header `Authorization: Token <key>`;
+- The server's `EsvApiClient` (#377): `GET /v3/passage/html/?q=BBCCC001-BBCCC999` for one chapter
+  (verse ids, so one-chapter books need no special name), header `Authorization: Token <key>`;
   `GET /v3/passage/search/?q=…&page-size=20&page=N` for word search, which returns each verse's
-  text. Adding the ESV saves the KJV's book names and verse counts (the API has no index); a
+  text. The app's `EsvBibleSource` calls our server's `/api/v1/esv/…` routes (docs/api_contract.md)
+  and parses the HTML itself (`EsvHtmlParser`); it asks `GET /api/v1/esv/status` twice a day, in
+  the background, and offers the ESV only once that says yes. Adding the ESV saves the KJV's book names and verse counts (the API has no index); a
   chapter's count is corrected when it's first fetched. Its tests use made-up text and markup.
 
 - `YouVersionBibleSource`: `GET /v1/bibles/{id}/index` once per version (book names and verse

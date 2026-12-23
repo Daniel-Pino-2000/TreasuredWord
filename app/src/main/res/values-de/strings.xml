@@ -807,6 +807,7 @@
     <string name="practice_how_to_play">So geht %1$s</string>
     <string name="practice_help_close">Verstanden</string>
     <string name="practice_read_instructions">Lies den Vers oder tippe auf Anhören.</string>
+    <string name="practice_read_no_speech">Lies den Vers. Anhören gibt es für die ESV nicht: Ihr Verlag Crossway erlaubt keine Sprachausgabe.</string>
     <string name="practice_reference_instructions">Tippe unter den vier Antworten die richtige an.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Einige Wörter des Verses fehlen.</item>

@@ -37,6 +37,7 @@ import com.application.bibleapp.data.model.YouVersionBibles
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.EsvBible
 import com.application.bibleapp.data.model.EsvStorage
+import com.application.bibleapp.data.remote.EsvAvailability
 import com.application.bibleapp.data.remote.EsvBibleSource
 import com.application.bibleapp.data.remote.EsvBusyException
 import com.application.bibleapp.data.remote.EsvHtmlParser
@@ -160,7 +161,7 @@ class BibleRepository(
     private val remote: BibleRemoteDataSource,
     private val daily: DailyVerseDataSource,
     private val youVersion: YouVersionBibleSource = YouVersionBibleSource(),
-    private val esv: EsvBibleSource = EsvBibleSource()
+    private val esv: EsvBibleSource = EsvBibleSource(EsvAvailability.from(context))
 ) : SyncLocalStore {
     private val prefs by lazy {
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -216,7 +217,7 @@ class BibleRepository(
     private val esvSaveLock = Any()
 
     /**
-     * One ESV chapter (#377): saved, held in memory, or fetched from Crossway. A fetched chapter is
+     * One ESV chapter (#377): saved, held in memory, or fetched from Crossway through our server. A fetched chapter is
      * saved when it may be ([EsvStorage.canStore]), dropping the oldest saved ones beyond the limit;
      * otherwise it's only held in memory. There's no read-ahead: the key's 5,000 queries a day are
      * shared by every reader, and the phone may keep only 500 verses.
@@ -226,7 +227,7 @@ class BibleRepository(
         if (!BibleDatabaseManager.isVersionDownloaded(context, versionId)) return ChapterLoad(emptyList())
         if (BibleDatabaseManager.hasChapter(context, versionId, bookId, chapter)) return savedChapterLoad(bookId, chapter, versionId)
         synchronized(unsavedEsvChapters) { unsavedEsvChapters[bookId to chapter] }?.let { return ChapterLoad(it.toVerseUI(bookId, chapter)) }
-        if (!esv.isConfigured) return ChapterLoad(emptyList(), ChapterProblem.UNAVAILABLE)
+        if (!esv.isAvailable) return ChapterLoad(emptyList(), ChapterProblem.UNAVAILABLE)
         if (!NetworkUtils.isOnline(context)) return ChapterLoad(emptyList(), ChapterProblem.OFFLINE)
         val parsed = try {
             esv.fetchChapter(bookId, chapter)
@@ -318,7 +319,7 @@ class BibleRepository(
             val passage = reference?.let { ref -> loadChapter(ref.bookId, ref.chapter, versionId).verses.passage(ref) }
             when {
                 !passage.isNullOrEmpty() -> WordSearchPage(passage)
-                EsvBible.isEsv(versionId) && esv.isConfigured -> esvWordSearch().search(query)
+                EsvBible.isEsv(versionId) && esv.isAvailable -> esvWordSearch().search(query)
                 YouVersionBibles.find(versionId) != null && youVersion.isConfigured -> licensedWordSearch(versionId).search(query)
                 else -> WordSearchPage(BibleDatabaseManager.searchVerses(query, versionId))
             }
@@ -326,7 +327,7 @@ class BibleRepository(
 
     /** A licensed version whose word search goes online: through YouVersion (#382) or Crossway (#377). */
     fun isSearchedOnline(versionId: String): Boolean =
-        (YouVersionBibles.find(versionId) != null && youVersion.isConfigured) || (EsvBible.isEsv(versionId) && esv.isConfigured)
+        (YouVersionBibles.find(versionId) != null && youVersion.isConfigured) || (EsvBible.isEsv(versionId) && esv.isAvailable)
 
     private fun esvWordSearch() = EsvWordSearch(
         searchPage = esv::search,
@@ -638,10 +639,16 @@ class BibleRepository(
         versions + licensedTranslations()
     }
 
-    /** The licensed Bibles: the ESV (#377) and YouVersion's (#366), each offered only when the build has its key. */
-    private fun licensedTranslations(): List<BibleTranslation> =
-        (if (esv.isConfigured) listOf(EsvBible.toTranslation()) else emptyList()) +
+    /**
+     * The licensed Bibles: the ESV (#377), offered only once our server says it can serve it, and
+     * YouVersion's (#366), only when the build has its key. Asks the server again now and then,
+     * in the background, so the ESV appears without an app update once its key is set there.
+     */
+    private fun licensedTranslations(): List<BibleTranslation> {
+        esv.refreshAvailabilityIfStale()
+        return (if (esv.isAvailable) listOf(EsvBible.toTranslation()) else emptyList()) +
             (if (youVersion.isConfigured) YouVersionBibles.all.map { it.toTranslation() } else emptyList())
+    }
 
     /** Copies catalog titles and licenses onto downloads that lack them, so their credit works offline (#98). */
     private fun saveMissingCredits(versions: List<BibleTranslation>) {
@@ -785,7 +792,7 @@ class BibleRepository(
      */
     private suspend fun addEsv(onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
         withContext(Dispatchers.IO) {
-            if (!esv.isConfigured) return@withContext Result.failure(NoContentException())
+            if (!esv.isAvailable) return@withContext Result.failure(NoContentException())
             BibleDatabaseManager.registerOnlineVersion(
                 context = context,
                 versionId = EsvBible.ID,

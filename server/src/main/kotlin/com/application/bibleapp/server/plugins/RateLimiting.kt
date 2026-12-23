@@ -38,6 +38,11 @@ val SEARCH_RATE_LIMIT = RateLimitName("search")
 /** Rate-limit zone for reporting searches that didn't help (#402): like [AI_REPORT_RATE_LIMIT], but signed out. */
 val SEARCH_REPORT_RATE_LIMIT = RateLimitName("search-report")
 
+/** Rate-limit zones for reading the ESV through the server (#377): each IP's share of the key's
+ *  60 a minute and 1,000 an hour for everyone, so one phone (or a script) can't use them all up. */
+val ESV_RATE_LIMIT = RateLimitName("esv")
+val ESV_HOURLY_RATE_LIMIT = RateLimitName("esv-hourly")
+
 /**
  * The caller's IP address, as both rate limits' key. Ktor's own default key is the same for
  * every caller, which made a limit server-wide (#162). On Render the server sits behind
@@ -105,6 +110,17 @@ fun Application.configureRateLimiting(clock: Clock = Clock.systemUTC()) {
         // out, so the IP is the only key. A person reports a search now and then, not ten an hour.
         register(SEARCH_REPORT_RATE_LIMIT) {
             rateLimiter(limit = 10, refillPeriod = 1.hours)
+            requestKey { call -> call.clientIp() }
+        }
+        // ESV chapters and searches (#377), signed out, so by IP: 20 a minute is a chapter every
+        // three seconds, more than anyone reads, and 200 an hour leaves the key's 1,000 for
+        // others. A shared IP (a church's Wi-Fi) shares these.
+        register(ESV_RATE_LIMIT) {
+            rateLimiter(limit = 20, refillPeriod = 1.minutes)
+            requestKey { call -> call.clientIp() }
+        }
+        register(ESV_HOURLY_RATE_LIMIT) {
+            rateLimiter(limit = 200, refillPeriod = 1.hours)
             requestKey { call -> call.clientIp() }
         }
     }

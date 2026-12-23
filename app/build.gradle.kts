@@ -79,8 +79,8 @@ android {
         // A secret: read from the git-ignored local.properties, or from the CI secret of the same
         // name. Without it the build still works; the YouVersion versions just aren't offered.
         buildConfigField("String", "YOUVERSION_APP_KEY", "\"${apiKey("YOUVERSION_APP_KEY")}\"")
-        // Crossway's ESV API key (#377), a secret the same way: without it ESV isn't offered.
-        buildConfigField("String", "ESV_API_KEY", "\"${apiKey("ESV_API_KEY")}\"")
+        // The ESV (#377) has no key here: Crossway's key lives only on our server, which the app
+        // asks for ESV chapters (EsvBibleSource), since a key in the APK is a published key.
     }
 
     signingConfigs {

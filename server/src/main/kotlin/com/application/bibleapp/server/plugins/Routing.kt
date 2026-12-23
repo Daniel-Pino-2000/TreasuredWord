@@ -6,11 +6,14 @@ import com.application.bibleapp.server.auth.EmailCodeStore
 import com.application.bibleapp.server.auth.GoogleIdTokenVerifier
 import com.application.bibleapp.server.auth.getJwtConfig
 import com.application.bibleapp.server.email.EmailSender
+import com.application.bibleapp.server.esv.EsvQuota
+import com.application.bibleapp.server.esv.EsvSource
 import com.application.bibleapp.server.models.ErrorResponse
 import com.application.bibleapp.server.search.VerseSearch
 import com.application.bibleapp.server.routes.aiRoutes
 import com.application.bibleapp.server.routes.authRoutes
 import com.application.bibleapp.server.routes.emailRoutes
+import com.application.bibleapp.server.routes.esvRoutes
 import com.application.bibleapp.server.routes.searchRoutes
 import com.application.bibleapp.server.routes.syncRoutes
 import com.application.bibleapp.server.routes.userRoutes
@@ -29,7 +32,9 @@ fun Application.configureRouting(
     aiProvider: AiProvider?,
     search: VerseSearch?,
     clock: Clock,
-    guides: TopicGuideMatcher? = null
+    guides: TopicGuideMatcher? = null,
+    esv: EsvSource? = null,
+    esvQuota: EsvQuota = EsvQuota(clock = clock)
 ) {
     install(StatusPages) {
         exception<Throwable> { call, cause ->
@@ -56,6 +61,7 @@ fun Application.configureRouting(
             syncRoutes()
             aiRoutes(aiProvider, clock, guides)
             searchRoutes(search, clock)
+            esvRoutes(esv, esvQuota)
         }
     }
 }
