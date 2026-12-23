@@ -323,6 +323,16 @@
     <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
     <string name="version_section_mine">我的译本</string>
     <string name="version_filter_all_languages">所有语言</string>
+    <!-- Version picker's language sheet (#485): its title, search field, section headers ("Suggested" holds the app's, the phone's and My versions' languages), and what it says when nothing matches. %1$s is what was typed. -->
+    <string name="language_sheet_title">语言</string>
+    <string name="language_search_placeholder">搜索语言</string>
+    <string name="language_section_suggested">推荐</string>
+    <string name="language_section_all">所有语言（A–Z）</string>
+    <string name="language_no_match">没有与“%1$s”匹配的语言</string>
+    <!-- How many versions a language has, read by TalkBack beside the number on its row. %d is the number. -->
+    <plurals name="language_version_count">
+        <item quantity="other">%d 个译本</item>
+    </plurals>
     <string name="version_filter_audio">音频</string>
     <string name="version_filter_offline">可离线使用</string>
     <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->

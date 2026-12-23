@@ -329,6 +329,17 @@
     <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
     <string name="version_section_mine">Tafsiri zangu</string>
     <string name="version_filter_all_languages">Lugha zote</string>
+    <!-- Version picker's language sheet (#485): its title, search field, section headers ("Suggested" holds the app's, the phone's and My versions' languages), and what it says when nothing matches. %1$s is what was typed. -->
+    <string name="language_sheet_title">Lugha</string>
+    <string name="language_search_placeholder">Tafuta lugha</string>
+    <string name="language_section_suggested">Zinazopendekezwa</string>
+    <string name="language_section_all">Lugha zote A–Z</string>
+    <string name="language_no_match">Hakuna lugha inayolingana na \"%1$s\"</string>
+    <!-- How many versions a language has, read by TalkBack beside the number on its row. %d is the number. -->
+    <plurals name="language_version_count">
+        <item quantity="one">Tafsiri %d</item>
+        <item quantity="other">Tafsiri %d</item>
+    </plurals>
     <string name="version_filter_audio">Sauti</string>
     <string name="version_filter_offline">Bila intaneti</string>
     <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->

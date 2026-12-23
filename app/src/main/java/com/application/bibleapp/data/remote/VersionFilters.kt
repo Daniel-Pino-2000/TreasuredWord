@@ -45,18 +45,8 @@ fun filterVersions(
  * German), otherwise none, which shows every language. The catalog uses ISO 639-3 codes; a few
  * of the app's languages have macrolanguage codes there instead, so each is tried.
  */
-fun defaultVersionLanguage(groups: List<LanguageGroup>, locale: Locale): String? {
-    val iso3 = runCatching { locale.isO3Language }.getOrDefault("")
-    val candidates = listOf(iso3) + (ALTERNATE_CODES[iso3] ?: emptyList())
-    return candidates.firstOrNull { code -> code.isNotEmpty() && groups.any { it.languageCode == code } }
-}
-
-private val ALTERNATE_CODES = mapOf(
-    "swa" to listOf("swh"),
-    "zho" to listOf("cmn"),
-    "fil" to listOf("tgl"),
-    "msa" to listOf("ind")
-)
+fun defaultVersionLanguage(groups: List<LanguageGroup>, locale: Locale): String? =
+    catalogLanguageCode(groups.mapTo(HashSet()) { it.languageCode }, locale)
 
 /**
  * What a version's badge says: its short name ("BSB", "RV1909") when the catalog gives one, else

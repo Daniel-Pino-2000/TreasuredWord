@@ -324,6 +324,16 @@
     <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
     <string name="version_section_mine">내 번역본</string>
     <string name="version_filter_all_languages">모든 언어</string>
+    <!-- Version picker's language sheet (#485): its title, search field, section headers ("Suggested" holds the app's, the phone's and My versions' languages), and what it says when nothing matches. %1$s is what was typed. -->
+    <string name="language_sheet_title">언어</string>
+    <string name="language_search_placeholder">언어 검색</string>
+    <string name="language_section_suggested">추천</string>
+    <string name="language_section_all">모든 언어 (A–Z)</string>
+    <string name="language_no_match">\'%1$s\'과(와) 일치하는 언어가 없어요</string>
+    <!-- How many versions a language has, read by TalkBack beside the number on its row. %d is the number. -->
+    <plurals name="language_version_count">
+        <item quantity="other">번역본 %d개</item>
+    </plurals>
     <string name="version_filter_audio">오디오</string>
     <string name="version_filter_offline">오프라인 사용</string>
     <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
