@@ -958,4 +958,9 @@
     <string name="about_book_themes">Tema</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">Lihat semua (%1$d)</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">Beberapa ayat pasal ini tidak ada dalam versi ini.</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">Pasal %1$d kitab ini tidak ada dalam versi ini.</string>
 </resources>

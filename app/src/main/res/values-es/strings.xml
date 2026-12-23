@@ -1025,4 +1025,9 @@
     <string name="about_book_themes">Temas</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">Ver todo (%1$d)</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">En esta versión faltan algunos versículos de este capítulo.</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">En esta versión falta el capítulo %1$d de este libro.</string>
 </resources>

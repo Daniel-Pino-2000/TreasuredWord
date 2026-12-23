@@ -1,5 +1,6 @@
 package com.application.bibleapp.viewmodel
 
+import com.application.bibleapp.data.model.ChapterGap
 import com.application.bibleapp.data.model.Footnote
 import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.Note
@@ -31,7 +32,9 @@ data class ChapterContent(
     val highlights: List<Highlight> = emptyList(),
     val notes: List<Note> = emptyList(),
     val problem: ChapterProblem? = null,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    /** Verses or a next chapter this version lacks (#538), said under the chapter. */
+    val gap: ChapterGap? = null
 ) {
     val ref: ChapterRef get() = ChapterRef(bookId, chapter)
 

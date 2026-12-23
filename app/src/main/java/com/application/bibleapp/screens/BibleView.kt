@@ -29,6 +29,7 @@ import com.application.bibleapp.components.HighlightActionSheet
 import com.application.bibleapp.components.NoteEditorSheet
 import com.application.bibleapp.components.NoteListSheet
 import com.application.bibleapp.components.SignInNudgeBanner
+import com.application.bibleapp.components.ChapterGapNote
 import com.application.bibleapp.components.TranslationCreditFooter
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.remote.VerseLocationDto
@@ -162,7 +163,12 @@ fun BibleView(
             onNoteGlyphTap = { location -> bibleViewModel.onNoteBadgeTap(location) },
             scrollRequest = scrollRequest,
             onTopVisibleVerseChange = { verse -> bibleViewModel.onTopVisibleVerseChange(verse) },
-            chapterFooter = { TranslationCreditFooter(translationCredit, onOpenLink = links::openPage) }
+            chapterFooter = {
+                Column {
+                    content.gap?.let { ChapterGapNote(it) }
+                    TranslationCreditFooter(translationCredit, onOpenLink = links::openPage)
+                }
+            }
         )
     }
 
