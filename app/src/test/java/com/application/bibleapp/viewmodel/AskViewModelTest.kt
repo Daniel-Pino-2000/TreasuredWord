@@ -33,15 +33,14 @@ import io.ktor.utils.io.close
 import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** The Ask tab's state (#128), with an in-memory store and MockEngine. */
@@ -95,9 +94,11 @@ class AskViewModelTest {
     private lateinit var viewModel: AskViewModel
     private lateinit var api: AiHelperApi
 
+    @get:Rule
+    val main = MainDispatcherRule()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         api = AiHelperApi(
             client = {
                 HttpClient(MockEngine { request ->
@@ -116,16 +117,7 @@ class AskViewModelTest {
             now = { clock },
             log = {}
         )
-        viewModel = AskViewModel(AiHelperRepository(store, api), settings, now = { clock })
-    }
-
-    @After
-    fun tearDown() {
-        // A coroutine still running when the test ends (a MockEngine answer on its way, a limit's
-        // reset timer) would resume after resetMain, with no Main dispatcher, and fail whichever
-        // test runs next with UncaughtExceptionsBeforeTest (#280). Stop them first.
-        viewModel.viewModelScope.cancel()
-        Dispatchers.resetMain()
+        viewModel = main.track(AskViewModel(AiHelperRepository(store, api), settings, now = { clock }))
     }
 
     /** Sends [question] and waits for the answer, which MockEngine gives on another thread. */
@@ -175,7 +167,7 @@ class AskViewModelTest {
     private var wakingSeen = false
 
     private fun viewModelWith(wake: ServerWake) {
-        viewModel = AskViewModel(AiHelperRepository(store, api), settings, now = { clock }, serverWake = wake)
+        viewModel = main.track(AskViewModel(AiHelperRepository(store, api), settings, now = { clock }, serverWake = wake))
     }
 
     private fun streamOf(vararg events: Pair<String, String>) =
@@ -328,7 +320,7 @@ class AskViewModelTest {
 
     /** The app restarting: a new view model over the same phone storage. */
     private fun restart() {
-        viewModel = AskViewModel(AiHelperRepository(store, api), settings, now = { clock })
+        viewModel = main.track(AskViewModel(AiHelperRepository(store, api), settings, now = { clock }))
     }
 
     @Test
