@@ -954,6 +954,23 @@
     <string name="study_notes_none_in_chapter">本章没有研读注释。</string>
     <string name="study_notes_people_and_themes">人物和主题</string>
     <string name="study_notes_english_only">研读注释仅提供英文版。</string>
+    <!-- Classic commentaries in the study sheet (#503) -->
+    <string name="study_notes_tab_tyndale">研读注释 (Tyndale)</string>
+    <string name="commentary_english_only">此注释书只有英文版。</string>
+    <string name="commentary_none_in_chapter">此注释书没有关于本章的注释。</string>
+    <string name="commentary_whole_chapter">阅读整章的注释</string>
+    <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
+    <string name="commentary_load_failed">无法加载注释书。%1$s</string>
+    <string name="commentary_introduction">引言</string>
+    <!-- %1$d is a verse number -->
+    <string name="commentary_verse">第 %1$d 节</string>
+    <!-- %1$d is the first verse and %2$d the last -->
+    <string name="commentary_verses">第 %1$d–%2$d 节</string>
+    <!-- %1$d is the first verse; the note runs to the chapter's end -->
+    <string name="commentary_from_verse">从第 %1$d 节起</string>
+    <string name="commentary_public_domain">公有领域</string>
+    <!-- %1$s is the website the commentary comes from, bible.helloao.org -->
+    <string name="commentary_via">来源：%1$s</string>
     <string name="about_book_study">研读</string>
     <string name="about_book_study_download">阅读 Tyndale 对本书的简介，以及书中的人物和主题。它们包含在免费的研读注释中。</string>
     <string name="about_book_intro_read_more">阅读完整简介</string>

@@ -141,14 +141,23 @@ fun StudyNotesSheet(
             }
         }
         Box {
-            StudyPageView(
-                page = stack.last(),
-                viewModel = viewModel,
-                bookName = bookName,
-                links = links,
-                onBack = if (stack.size > 1) ({ stack.removeAt(stack.lastIndex) }) else null,
-                onLink = { link -> followStudyLink(link, stack, onOpenVerse) }
-            )
+            val onBack: (() -> Unit)? = if (stack.size > 1) ({ stack.removeAt(stack.lastIndex) }) else null
+            val onLink: (StudyLink) -> Unit = { link -> followStudyLink(link, stack, onOpenVerse) }
+            when (val page = stack.last()) {
+                // The selection itself: Tyndale's notes and the commentaries as tabs (#503).
+                is StudyPage.Passage -> StudyPassageTabs(
+                    passage = page,
+                    viewModel = viewModel,
+                    bookName = bookName,
+                    links = links,
+                    onLink = onLink,
+                    onWholeChapter = { commentary ->
+                        stack.add(StudyPage.CommentaryChapter(commentary, page.bookId, page.chapter))
+                    }
+                )
+                is StudyPage.CommentaryChapter -> CommentaryChapterView(page, viewModel, bookName, links, onBack, onLink)
+                else -> StudyPageView(page, viewModel, bookName, links, onBack, onLink)
+            }
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
@@ -260,10 +269,12 @@ private fun studyPageTitle(page: StudyPage, content: StudyPageContent, bookName:
     }.orEmpty()
     is StudyPage.Article -> (content as? StudyPageContent.Article)?.article?.title.orEmpty()
     is StudyPage.Intro -> stringResource(R.string.study_notes_intro_title, bookName(page.bookId))
+    // Has its own page (CommentaryChapterView); never shown here.
+    is StudyPage.CommentaryChapter -> ""
 }
 
 @Composable
-private fun StudyPageHeader(title: String, onBack: (() -> Unit)?) {
+internal fun StudyPageHeader(title: String, onBack: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         if (onBack != null) {
             IconButton(onClick = onBack, modifier = Modifier.padding(end = Spacing.xs)) {
@@ -282,15 +293,15 @@ private fun StudyPageHeader(title: String, onBack: (() -> Unit)?) {
     }
 }
 
-/** In any app language but English, a line saying the notes are English only (#487). */
+/** In any app language but English, a line saying the notes (or a commentary, #503) are English only (#487). */
 @Composable
-internal fun StudyEnglishOnlyLine() {
+internal fun StudyEnglishOnlyLine(text: Int = R.string.study_notes_english_only) {
     if (LocalConfiguration.current.locales[0].language == "en") return
-    StudyNotice(stringResource(R.string.study_notes_english_only))
+    StudyNotice(stringResource(text))
 }
 
 @Composable
-private fun StudyNotice(text: String) {
+internal fun StudyNotice(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

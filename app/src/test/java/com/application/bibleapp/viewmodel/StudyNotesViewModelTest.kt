@@ -1,9 +1,13 @@
 package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.R
+import com.application.bibleapp.data.local.CommentarySource
 import com.application.bibleapp.data.local.NoInternetException
 import com.application.bibleapp.data.local.StudyNotesSource
 import com.application.bibleapp.data.local.StudyNotesUnreadableException
+import com.application.bibleapp.data.model.Commentary
+import com.application.bibleapp.data.model.CommentaryChapter
+import com.application.bibleapp.data.model.CommentarySection
 import com.application.bibleapp.data.model.StudyArticle
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
@@ -48,12 +52,51 @@ class StudyNotesViewModelTest {
         override suspend fun intro(bookId: Int) = StudyBookIntro(bookId, "<p>Summary</p>", "<p>Body</p>")
     }
 
+    /** Made-up commentary chapters (#503): John 3 in Matthew Henry, nothing else. */
+    private class FakeCommentaries : CommentarySource {
+        var failure: Exception? = null
+        val john3 = CommentaryChapter("Outline", listOf(CommentarySection(1, 21, "Nicodemus"), CommentarySection(22, null, "John")))
+        override suspend fun chapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryChapter? {
+            failure?.let { throw it }
+            return john3.takeIf { commentary == Commentary.MATTHEW_HENRY && bookId == 43 && chapter == 3 }
+        }
+    }
+
+    private fun viewModelWith(source: StudyNotesSource, commentaries: CommentarySource = FakeCommentaries()) =
+        StudyNotesViewModel(source, commentaries)
+
     @get:Rule
     val main = MainDispatcherRule()
 
     @Test
+    fun `a commentary chapter loads without Tyndale's download, and says when it has none`() = runTest {
+        val viewModel = main.track(viewModelWith(FakeSource()))
+        val loaded = viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 43, 3) as CommentaryContent.Loaded
+        assertEquals(2, loaded.chapter.sections.size)
+        assertEquals(CommentaryContent.Missing, viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 22, 1))
+    }
+
+    @Test
+    fun `offline before a commentary chapter is kept, it says so`() = runTest {
+        val commentaries = FakeCommentaries().apply { failure = NoInternetException() }
+        val viewModel = main.track(viewModelWith(FakeSource(), commentaries))
+        val failed = viewModel.commentaryChapter(Commentary.JAMIESON_FAUSSET_BROWN, 43, 3) as CommentaryContent.Failed
+        assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
+    }
+
+    @Test
+    fun `the open tab is kept between sheets`() {
+        val viewModel = main.track(viewModelWith(FakeSource()))
+        assertEquals(null, viewModel.commentary.value)
+        viewModel.selectCommentary(Commentary.JAMIESON_FAUSSET_BROWN)
+        viewModel.open(StudyPage.Passage(43, 3, listOf(16)))
+        viewModel.close()
+        assertEquals(Commentary.JAMIESON_FAUSSET_BROWN, viewModel.commentary.value)
+    }
+
+    @Test
     fun `before the download, pages and the book hub offer it instead`() = runTest {
-        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
+        val viewModel = main.track(viewModelWith(FakeSource()))
         assertEquals(StudyDownloadState.NotDownloaded(), viewModel.download.value)
         assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
         assertEquals(null, viewModel.bookStudy(43))
@@ -61,7 +104,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `after the download, a passage shows its notes and articles`() = runTest {
-        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
+        val viewModel = main.track(viewModelWith(FakeSource()))
         viewModel.startDownload()
         assertEquals(StudyDownloadState.Ready, viewModel.download.value)
 
@@ -76,7 +119,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `links open notes and articles, and an unknown one says so`() = runTest {
-        val viewModel = main.track(StudyNotesViewModel(FakeSource(downloaded = true)))
+        val viewModel = main.track(viewModelWith(FakeSource(downloaded = true)))
         assertEquals(2L, (viewModel.content(StudyPage.Note(2)) as StudyPageContent.Note).note.id)
         assertEquals("A theme", (viewModel.content(StudyPage.Article(9)) as StudyPageContent.Article).article.title)
         assertEquals(StudyPageContent.Missing, viewModel.content(StudyPage.Note(404)))
@@ -86,7 +129,7 @@ class StudyNotesViewModelTest {
     @Test
     fun `offline, the download says so and can be tried again`() = runTest {
         val source = FakeSource().apply { failure = NoInternetException() }
-        val viewModel = main.track(StudyNotesViewModel(source))
+        val viewModel = main.track(viewModelWith(source))
         viewModel.startDownload()
         val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
@@ -98,7 +141,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `a failed download gets the generic message, never the exception's text`() = runTest {
-        val viewModel = main.track(StudyNotesViewModel(FakeSource().apply { failure = IOException("Study notes download returned 404") }))
+        val viewModel = main.track(viewModelWith(FakeSource().apply { failure = IOException("Study notes download returned 404") }))
         viewModel.startDownload()
         val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_unknown, (failed.error as UiText.Res).id)
@@ -107,7 +150,7 @@ class StudyNotesViewModelTest {
     @Test
     fun `a damaged file is offered for download again`() = runTest {
         val source = FakeSource(downloaded = true).apply { unreadable = true }
-        val viewModel = main.track(StudyNotesViewModel(source))
+        val viewModel = main.track(viewModelWith(source))
         assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
         val state = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.study_notes_damaged, (state.error as UiText.Res).id)
@@ -115,7 +158,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `the sheet opens for a selection and closes`() {
-        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
+        val viewModel = main.track(viewModelWith(FakeSource()))
         viewModel.open(StudyPage.Passage(43, 3, emptyList()))
         assertEquals(null, viewModel.sheet.value)
         viewModel.open(StudyPage.Passage(43, 3, listOf(16, 17)))

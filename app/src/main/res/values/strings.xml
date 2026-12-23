@@ -1111,6 +1111,23 @@
     <string name="study_notes_none_in_chapter">There are no study notes for this chapter.</string>
     <string name="study_notes_people_and_themes">People and themes</string>
     <string name="study_notes_english_only">Study notes are only available in English.</string>
+    <!-- Classic commentaries in the study sheet (#503); the commentaries' names aren't translated -->
+    <string name="study_notes_tab_tyndale">Study notes (Tyndale)</string>
+    <string name="commentary_english_only">This commentary is only available in English.</string>
+    <string name="commentary_none_in_chapter">This commentary has no notes on this chapter.</string>
+    <string name="commentary_whole_chapter">Read the whole chapter\'s notes</string>
+    <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
+    <string name="commentary_load_failed">The commentary couldn\'t load. %1$s</string>
+    <string name="commentary_introduction">Introduction</string>
+    <!-- %1$d is a verse number -->
+    <string name="commentary_verse">Verse %1$d</string>
+    <!-- %1$d is the first verse and %2$d the last -->
+    <string name="commentary_verses">Verses %1$d–%2$d</string>
+    <!-- %1$d is the first verse; the note runs to the chapter's end -->
+    <string name="commentary_from_verse">From verse %1$d</string>
+    <string name="commentary_public_domain">Public domain</string>
+    <!-- %1$s is the website the commentary comes from, bible.helloao.org -->
+    <string name="commentary_via">via %1$s</string>
     <string name="about_book_study">Study</string>
     <string name="about_book_study_download">Read Tyndale\'s introduction to this book, with its people and themes. They come with the free study notes.</string>
     <string name="about_book_intro_read_more">Read the full introduction</string>

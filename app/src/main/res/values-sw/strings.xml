@@ -982,6 +982,23 @@
     <string name="study_notes_none_in_chapter">Hakuna maelezo ya kujifunza kwa sura hii.</string>
     <string name="study_notes_people_and_themes">Watu na mada</string>
     <string name="study_notes_english_only">Maelezo ya kujifunza yanapatikana kwa Kiingereza tu.</string>
+    <!-- Classic commentaries in the study sheet (#503) -->
+    <string name="study_notes_tab_tyndale">Maelezo ya kujifunza (Tyndale)</string>
+    <string name="commentary_english_only">Ufafanuzi huu unapatikana kwa Kiingereza tu.</string>
+    <string name="commentary_none_in_chapter">Ufafanuzi huu hauna maelezo kuhusu sura hii.</string>
+    <string name="commentary_whole_chapter">Soma maelezo ya sura nzima</string>
+    <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
+    <string name="commentary_load_failed">Ufafanuzi haukuweza kupakiwa. %1$s</string>
+    <string name="commentary_introduction">Utangulizi</string>
+    <!-- %1$d is a verse number -->
+    <string name="commentary_verse">Mstari %1$d</string>
+    <!-- %1$d is the first verse and %2$d the last -->
+    <string name="commentary_verses">Mistari %1$d–%2$d</string>
+    <!-- %1$d is the first verse; the note runs to the chapter's end -->
+    <string name="commentary_from_verse">Kuanzia mstari %1$d</string>
+    <string name="commentary_public_domain">Kikoa cha umma</string>
+    <!-- %1$s is the website the commentary comes from, bible.helloao.org -->
+    <string name="commentary_via">kupitia %1$s</string>
     <string name="about_book_study">Jifunze</string>
     <string name="about_book_study_download">Soma utangulizi wa Tyndale wa kitabu hiki, pamoja na watu na mada zake. Vinakuja na maelezo ya kujifunza ya bure.</string>
     <string name="about_book_intro_read_more">Soma utangulizi wote</string>
