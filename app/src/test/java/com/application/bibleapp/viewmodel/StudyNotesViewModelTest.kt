@@ -11,16 +11,11 @@ import com.application.bibleapp.data.model.StudyBookIntro
 import com.application.bibleapp.data.model.StudyNote
 import com.application.bibleapp.data.model.StudyRange
 import com.application.bibleapp.utils.UiText
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
@@ -53,15 +48,12 @@ class StudyNotesViewModelTest {
         override suspend fun intro(bookId: Int) = StudyBookIntro(bookId, "<p>Summary</p>", "<p>Body</p>")
     }
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule()
 
     @Test
     fun `before the download, pages and the book hub offer it instead`() = runTest {
-        val viewModel = StudyNotesViewModel(FakeSource())
+        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
         assertEquals(StudyDownloadState.NotDownloaded(), viewModel.download.value)
         assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
         assertEquals(null, viewModel.bookStudy(43))
@@ -69,7 +61,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `after the download, a passage shows its notes and articles`() = runTest {
-        val viewModel = StudyNotesViewModel(FakeSource())
+        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
         viewModel.startDownload()
         assertEquals(StudyDownloadState.Ready, viewModel.download.value)
 
@@ -84,7 +76,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `links open notes and articles, and an unknown one says so`() = runTest {
-        val viewModel = StudyNotesViewModel(FakeSource(downloaded = true))
+        val viewModel = main.track(StudyNotesViewModel(FakeSource(downloaded = true)))
         assertEquals(2L, (viewModel.content(StudyPage.Note(2)) as StudyPageContent.Note).note.id)
         assertEquals("A theme", (viewModel.content(StudyPage.Article(9)) as StudyPageContent.Article).article.title)
         assertEquals(StudyPageContent.Missing, viewModel.content(StudyPage.Note(404)))
@@ -94,7 +86,7 @@ class StudyNotesViewModelTest {
     @Test
     fun `offline, the download says so and can be tried again`() = runTest {
         val source = FakeSource().apply { failure = NoInternetException() }
-        val viewModel = StudyNotesViewModel(source)
+        val viewModel = main.track(StudyNotesViewModel(source))
         viewModel.startDownload()
         val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
@@ -106,7 +98,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `a failed download gets the generic message, never the exception's text`() = runTest {
-        val viewModel = StudyNotesViewModel(FakeSource().apply { failure = IOException("Study notes download returned 404") })
+        val viewModel = main.track(StudyNotesViewModel(FakeSource().apply { failure = IOException("Study notes download returned 404") }))
         viewModel.startDownload()
         val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_unknown, (failed.error as UiText.Res).id)
@@ -115,7 +107,7 @@ class StudyNotesViewModelTest {
     @Test
     fun `a damaged file is offered for download again`() = runTest {
         val source = FakeSource(downloaded = true).apply { unreadable = true }
-        val viewModel = StudyNotesViewModel(source)
+        val viewModel = main.track(StudyNotesViewModel(source))
         assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
         val state = viewModel.download.value as StudyDownloadState.NotDownloaded
         assertEquals(R.string.study_notes_damaged, (state.error as UiText.Res).id)
@@ -123,7 +115,7 @@ class StudyNotesViewModelTest {
 
     @Test
     fun `the sheet opens for a selection and closes`() {
-        val viewModel = StudyNotesViewModel(FakeSource())
+        val viewModel = main.track(StudyNotesViewModel(FakeSource()))
         viewModel.open(StudyPage.Passage(43, 3, emptyList()))
         assertEquals(null, viewModel.sheet.value)
         viewModel.open(StudyPage.Passage(43, 3, listOf(16, 17)))
