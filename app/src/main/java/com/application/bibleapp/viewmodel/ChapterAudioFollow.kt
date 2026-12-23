@@ -22,6 +22,10 @@ object ChapterAudioFollow {
         /** The reader's version has no audio, so the player closes. */
         data object Stop : Action
 
+        /** The reader's version has audio, but not of this chapter (Luther 1912's chapters that
+         *  its recording splits differently, #537): the player closes and says why. */
+        data class Unrecorded(val item: ChapterAudioItem) : Action
+
         /** Load [item] from its start, keeping play/pause as it was. */
         data class Load(val item: ChapterAudioItem) : Action
 
@@ -49,7 +53,12 @@ object ChapterAudioFollow {
         val narrator = if (sameVersion) loaded.narrator else narratorFor(reader.versionId)
         narrator ?: return Action.Stop
         val item = ChapterAudioItem(reader.versionId, reader.bookId, reader.chapter, narrator)
-        // A chapter that isn't in the recordings (a book outside the 66) can't play.
-        return if (ChapterAudio.url(item) != null) Action.Load(item) else Action.Stop
+        return when {
+            ChapterAudio.url(item) != null -> Action.Load(item)
+            // One of the 66 books, but its recording doesn't read this chapter as shown (#537).
+            ChapterAudio.isUnrecorded(item.versionId, item.bookId, item.chapter) -> Action.Unrecorded(item)
+            // A chapter that isn't in the recordings (a book outside the 66) can't play.
+            else -> Action.Stop
+        }
     }
 }

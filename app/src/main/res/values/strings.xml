@@ -203,6 +203,10 @@
     <!-- Snackbar: Listen tapped with no internet (the audio is streamed). -->
     <string name="audio_offline">You\'re offline. Connect to the internet to listen.</string>
     <string name="audio_error">Couldn\'t play the audio. Check your connection and try again.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">%1$s has no recording in this version.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">Stopped here: %1$s has no recording in this version.</string>
     <string name="audio_play">Play</string>
     <string name="audio_pause">Pause</string>
     <string name="audio_back_15">Back 15 seconds</string>

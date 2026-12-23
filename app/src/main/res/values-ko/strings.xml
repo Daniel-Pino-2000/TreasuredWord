@@ -187,6 +187,10 @@
     <string name="audio_listen">이 장 듣기</string>
     <string name="audio_offline">오프라인 상태예요. 인터넷에 연결한 뒤 들어 주세요.</string>
     <string name="audio_error">오디오를 재생하지 못했어요. 연결을 확인하고 다시 시도해 주세요.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">이 번역본에는 %1$s 녹음이 없습니다.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">여기서 멈췄습니다: 이 번역본에는 %1$s 녹음이 없습니다.</string>
     <string name="audio_play">재생</string>
     <string name="audio_pause">일시정지</string>
     <string name="audio_back_15">15초 뒤로</string>

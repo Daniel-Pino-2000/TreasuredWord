@@ -70,4 +70,23 @@ class ChapterAudioFollowTest {
     fun `opening on another version than the one playing switches the audio`() {
         assertEquals(Action.Load(bsbJohn13Hays), decide(kjvJohn13, ReaderPlace("BSB", 43, 13), firstLook = true))
     }
+
+    @Test
+    fun `turning onto a Luther chapter the recording splits differently closes the player and says so`() {
+        val lutherNum15 = ChapterAudioItem("deu_l12", 4, 15, AudioNarrator.WORDPROJECT)
+        assertEquals(
+            Action.Unrecorded(lutherNum15.copy(chapter = 16)),
+            decide(lutherNum15, ReaderPlace("deu_l12", 4, 16))
+        )
+        // A version change onto such a chapter too.
+        assertEquals(
+            Action.Unrecorded(ChapterAudioItem("deu_l12", 29, 3, AudioNarrator.WORDPROJECT)),
+            decide(ChapterAudioItem("kjv", 29, 3, AudioNarrator.WORDPROJECT), ReaderPlace("deu_l12", 29, 3))
+        )
+        // Past the gap it plays on.
+        assertEquals(
+            Action.Load(lutherNum15.copy(chapter = 18)),
+            decide(lutherNum15, ReaderPlace("deu_l12", 4, 18))
+        )
+    }
 }

@@ -188,6 +188,10 @@
     <string name="audio_listen">Dieses Kapitel anhören</string>
     <string name="audio_offline">Du bist offline. Verbinde dich mit dem Internet, um zuzuhören.</string>
     <string name="audio_error">Die Aufnahme konnte nicht abgespielt werden. Prüfe deine Verbindung und versuche es noch einmal.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">Für %1$s gibt es in dieser Übersetzung keine Aufnahme.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">Hier angehalten: Für %1$s gibt es in dieser Übersetzung keine Aufnahme.</string>
     <string name="audio_play">Abspielen</string>
     <string name="audio_pause">Pause</string>
     <string name="audio_back_15">15 Sekunden zurück</string>

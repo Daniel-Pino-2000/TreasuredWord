@@ -5,7 +5,7 @@ licenses behind it, and the duties those licenses bring. **Read it before adding
 changing a Bible version, adding AI or sharing features that touch Bible text, or adding anything
 that costs money (donations, ads, purchases).** Issue #366 has the history.
 
-Last reviewed: 2026-12-22 (Wordproject's audio recordings added, #432).
+Last reviewed: 2026-12-23 (Wordproject's Luther 1912 recording added, #537).
 Before that: 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376);
 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
 
@@ -209,7 +209,7 @@ answering, the player says it couldn't play it and the text is untouched.
 | Version(s) in the app | Recording | Terms | Credit in the player |
 |---|---|---|---|
 | BSB | Bob Souer, Barry Hays | CC0 1.0 ([bereanbible.com/audio](https://bereanbible.com/audio/)), checked 2026-11-19 | "Read by" the narrator |
-| KJV (bundled and `eng_kjv`), RV1909 (`spa_r09`), Korean 1910 (`kor_old`), Chinese Union (`cmn_cuv`, `cmn_cu1`; Mandarin and Cantonese) | [Wordproject](https://www.wordproject.org/) | See below | "Recording by Wordproject", plus links to wordproject.org and Wordproject's audio app, on every chapter |
+| KJV (bundled and `eng_kjv`), RV1909 (`spa_r09`), Korean 1910 (`kor_old`), Chinese Union (`cmn_cuv`, `cmn_cu1`; Mandarin and Cantonese), Luther 1912 (`deu_l12`, all but 76 chapters, see below) | [Wordproject](https://www.wordproject.org/) | See below | "Recording by Wordproject", plus links to wordproject.org and Wordproject's audio app, on every chapter |
 
 **Wordproject.** Its [copyright page](https://www.wordproject.org/contact/new/copyrights.htm)
 says it claims no rights over the Bible texts it narrated (these five are public domain), and has
@@ -230,6 +230,30 @@ HelloAO serves its own copy.
   each file reads the chapter the app shows. Two known text gaps in HelloAO's Korean 1910
   (1 Peter 5 missing, parts of Psalm 118 and Colossians 4, #538) are the text's, not the
   recording's: the audio reads those chapters in full.
+- **Luther 1912, added 2026-12-23 (#537)** with the same credit and links, as decided
+  for the other Wordproject recordings after the email went unanswered (the text is public
+  domain). HelloAO's Luther text uses the KJV's chapter
+  breaks, but the recording follows Luther's own, so at each break where the two differ some
+  verses are read in the neighbouring chapter's file. The app plays **1,113 of the 1,189
+  chapters**: both chapters on either side of every such break get no Listen button, and
+  listening through a book stops before them, with a line in the player saying that chapter has
+  no recording in this version (moving the reader onto one closes the player with the same
+  message). The list is `app/src/main/java/com/application/bibleapp/data/model/LutherChapterBreaks.kt`.
+  It was built from data: every chapter's recording length against the KJV recording's, scaled by
+  the two texts' lengths. A moved break shows as a long chapter next to a short one, and every
+  such pair in the Bible falls on one of Luther's known breaks (Numbers 16/17 0.68×/2.15×,
+  1 Kings 4/5 0.55×/1.74×, Leviticus 5/6 1.57×/0.77×, Job 40/41, Nehemiah 3/4, Exodus 7/8,
+  1 Chronicles 5/6, Zechariah 1/2, Hosea 1/2, Malachi 3/4). A one-verse move is too small to
+  measure, so every Luther break is excluded whether it showed or not. Excluded:
+  Genesis 31–32; Exodus 7–8, 21–22; Leviticus 5–6; Numbers 16–17, 29–30;
+  Deuteronomy 12–13, 22–23, 28–29; 1 Samuel 20–21, 23–24; 2 Samuel 18–19; 1 Kings 4–5;
+  2 Kings 11–12; 1 Chronicles 5–6; 2 Chronicles 1–2, 13–14; Nehemiah 3–4, 9–10; Job 40–41;
+  Ecclesiastes 4–5; Song of Solomon 6–7; Isaiah 8–9, 63–64; Jeremiah 8–9; Ezekiel 20–21;
+  Daniel 3–6; Hosea 1–2, 11–14; Joel 2–3 (the app's Joel 3, Luther's Joel 4, has no file at all);
+  Jonah 1–2; Micah 4–5; Nahum 1–2; Zechariah 1–2; Malachi 3–4; Revelation 12–13. The New
+  Testament's other differences (Acts 19, Romans 16, 2 Corinthians 13, 3 John) only number verses
+  differently inside one chapter, so those play. Not yet checked by ear: the start and end of a
+  few kept chapters next to the excluded ones.
 
 **Left out:**
 
@@ -238,7 +262,7 @@ HelloAO serves its own copy.
 | BSB `david` | Not named on the BSB's CC0 page |
 | Chinese `mandarin` (HelloAO) | No license written down anywhere; only a voice whose license is recorded here ships |
 | `cmn_cuvmps`, `cmn_cuvmpt` (CUV Modern Punctuation) | The text is CC BY-NC-ND, so no recording is mapped to it |
-| Luther 1912 (`deu_l12`, Wordproject) | The recording splits chapters where Luther does, not where the app's text does (Numbers 16/17, 1 Kings 4/5, 1 Chronicles 5/6, Nehemiah 3/4, Joel), and Joel 3 as the app shows it is never read (#537) |
+| Luther 1912 (`deu_l12`, Wordproject): 76 chapters | The recording splits them where Luther does, not where the app's text does (#537, listed above) |
 | ESV, Lockman versions | No audio from their sources yet (#422, #432's comments) |
 
 ## Pending requests

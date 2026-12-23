@@ -189,6 +189,10 @@
     <string name="audio_listen">Sikiliza sura hii</string>
     <string name="audio_offline">Uko nje ya mtandao. Unganisha kwenye intaneti ili kusikiliza.</string>
     <string name="audio_error">Sauti haikuweza kuchezwa. Angalia muunganisho wako kisha ujaribu tena.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">%1$s haina sauti iliyorekodiwa katika toleo hili.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">Imesimama hapa: %1$s haina sauti iliyorekodiwa katika toleo hili.</string>
     <string name="audio_play">Cheza</string>
     <string name="audio_pause">Sitisha</string>
     <string name="audio_back_15">Rudi nyuma sekunde 15</string>

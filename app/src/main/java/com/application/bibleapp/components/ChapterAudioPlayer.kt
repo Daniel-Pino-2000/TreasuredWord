@@ -68,6 +68,8 @@ import java.text.NumberFormat
 fun ChapterAudioPlayer(
     state: ChapterAudioState,
     chapterTitle: String,
+    /** "Joel 3" when listening stopped because the next chapter isn't recorded (#537). */
+    unrecordedNextTitle: String?,
     versionLabel: String,
     narrators: List<AudioNarrator>,
     onPlayPause: () -> Unit,
@@ -175,6 +177,16 @@ fun ChapterAudioPlayer(
                 ) {
                     transport()
                 }
+            }
+            // Said in the player, not a snackbar, so it's still there when they come back to a
+            // phone that went quiet with the screen off (#537).
+            if (unrecordedNextTitle != null) {
+                Text(
+                    text = stringResource(R.string.audio_stopped_before_unrecorded, unrecordedNextTitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xs)
+                )
             }
             if (item.narrator.source == AudioSource.WORDPROJECT) {
                 WordprojectLinks(onOpenSite = onOpenWordprojectSite, onOpenApp = onOpenWordprojectApp)

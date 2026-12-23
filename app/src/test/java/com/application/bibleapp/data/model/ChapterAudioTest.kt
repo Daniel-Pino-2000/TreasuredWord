@@ -3,6 +3,7 @@ package com.application.bibleapp.data.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChapterAudioTest {
@@ -52,9 +53,8 @@ class ChapterAudioTest {
 
     @Test
     fun `voices without a written license, or that don't match the text, stay out`() {
-        // CUV Modern Punctuation (CC BY-NC-ND text), the pinyin CUV, licensed Bibles, and the
-        // Luther 1912, whose recording splits chapters differently from its text.
-        for (version in listOf("cmn_cuvmps", "cmn_cuvmpt", "cmn_wppy", "ESV", "spa_rvr", "deu_l12")) {
+        // CUV Modern Punctuation (CC BY-NC-ND text), the pinyin CUV and licensed Bibles.
+        for (version in listOf("cmn_cuvmps", "cmn_cuvmpt", "cmn_wppy", "ESV", "spa_rvr")) {
             assertFalse(version, ChapterAudio.hasAudio(version))
         }
         assertNull(AudioNarrator.byId("mandarin"))
@@ -95,5 +95,63 @@ class ChapterAudioTest {
         assertEquals(AudioNarrator.WORDPROJECT, ChapterAudio.narratorFor("kjv", AudioNarrator.HAYS))
         assertEquals(AudioNarrator.WORDPROJECT_CANTONESE, ChapterAudio.narratorFor("cmn_cuv", AudioNarrator.WORDPROJECT_CANTONESE))
         assertNull(ChapterAudio.narratorFor("ESV", AudioNarrator.HAYS))
+    }
+
+    private fun luther(bookId: Int, chapter: Int) = ChapterAudioItem("deu_l12", bookId, chapter, AudioNarrator.WORDPROJECT)
+
+    @Test
+    fun `Luther 1912 plays from HelloAO's copy, except the chapters its recording splits differently`() {
+        assertTrue(ChapterAudio.hasAudio("deu_l12"))
+        assertEquals(listOf(AudioNarrator.WORDPROJECT), ChapterAudio.narrators("deu_l12"))
+        assertEquals(
+            "https://audio.bible.helloao.org/api/deu_l12/JHN/3/audio/wordproject.mp3",
+            ChapterAudio.url(luther(43, 3))
+        )
+        // The breaks the #537 measurement found, and the one with no file at all (Joel 3).
+        for ((book, chapter) in listOf(4 to 16, 4 to 17, 11 to 4, 11 to 5, 13 to 5, 13 to 6, 16 to 3, 16 to 4, 29 to 2, 29 to 3, 39 to 3, 39 to 4)) {
+            val item = luther(book, chapter)
+            assertNull("$book $chapter", ChapterAudio.url(item))
+            assertFalse(ChapterAudio.isRecorded("deu_l12", book, chapter))
+            assertTrue(ChapterAudio.isUnrecorded("deu_l12", book, chapter))
+            // Its media id is refused too, so a stale notification can't bring it back.
+            assertNull(ChapterAudio.parseMediaId(item.mediaId))
+        }
+        // Neighbours away from a break, and the whole New Testament but Revelation 12/13, play.
+        for ((book, chapter) in listOf(4 to 15, 4 to 18, 29 to 1, 1 to 1, 19 to 23, 43 to 3, 45 to 16, 47 to 13, 64 to 1, 66 to 22)) {
+            assertTrue("$book $chapter", ChapterAudio.isRecorded("deu_l12", book, chapter))
+        }
+        // The same chapters in other versions are untouched.
+        assertTrue(ChapterAudio.isRecorded("kjv", 29, 3))
+        assertFalse(ChapterAudio.isUnrecorded("kjv", 29, 3))
+    }
+
+    @Test
+    fun `the Luther exception list names only real chapters, and leaves most of the Bible playing`() {
+        var excluded = 0
+        for ((code, chapters) in LutherChapterBreaks.unrecorded) {
+            val bookId = UsfmBookCodes.bookId(code)
+            assertTrue(code, bookId != null)
+            for (chapter in chapters) assertTrue("$code $chapter", chapter in 1..BibleBooks.getChapterCount(bookId!!))
+            excluded += chapters.size
+        }
+        assertEquals(76, excluded)
+    }
+
+    @Test
+    fun `listening through a book stops before an unrecorded chapter instead of skipping it`() {
+        // Numbers 15 ends: 16 and 17 aren't recorded, so nothing is queued and the player says so.
+        assertNull(ChapterAudio.playableNext(luther(4, 15)))
+        assertEquals(luther(4, 16), ChapterAudio.unrecordedNext(luther(4, 15)))
+        // From 18 on it plays on as usual.
+        assertEquals(luther(4, 19), ChapterAudio.playableNext(luther(4, 18)))
+        assertNull(ChapterAudio.unrecordedNext(luther(4, 18)))
+        // Joel 1 stops before 2, and Malachi 2 before 3.
+        assertEquals(luther(29, 2), ChapterAudio.unrecordedNext(luther(29, 1)))
+        assertEquals(luther(39, 3), ChapterAudio.unrecordedNext(luther(39, 2)))
+        // Other versions go on through those chapters, and Revelation 22 is still the end.
+        val kjvJoel1 = ChapterAudioItem("kjv", 29, 1, AudioNarrator.WORDPROJECT)
+        assertEquals(kjvJoel1.copy(chapter = 2), ChapterAudio.playableNext(kjvJoel1))
+        assertNull(ChapterAudio.unrecordedNext(kjvJoel1))
+        assertNull(ChapterAudio.unrecordedNext(luther(66, 22)))
     }
 }

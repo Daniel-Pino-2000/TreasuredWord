@@ -452,6 +452,12 @@ class MainActivity : AppCompatActivity() {
                             ChapterAudioEvent.PlaybackFailed -> bibleViewModel.showMessage(UiText.Res(R.string.audio_error))
                             is ChapterAudioEvent.Advanced -> bibleViewModel.loadChapter(event.to.bookId, event.to.chapter)
                             is ChapterAudioEvent.ShowInReader -> bibleViewModel.loadChapter(event.item.bookId, event.item.chapter)
+                            // The reader moved onto a chapter the recording splits differently (#537).
+                            is ChapterAudioEvent.Unrecorded -> {
+                                val book = bibleViewModel.bookNames.value[event.item.bookId]
+                                    ?: BibleBooks.getBookById(event.item.bookId)?.name.orEmpty()
+                                bibleViewModel.showMessage(UiText.Res(R.string.audio_chapter_not_recorded, "$book ${event.item.chapter}"))
+                            }
                         }
                     }
                 }
@@ -607,7 +613,9 @@ class MainActivity : AppCompatActivity() {
                                         } else {
                                             null
                                         },
-                                        onListenClick = if (ChapterAudio.hasAudio(selectedVersion.id)) {
+                                        // Per chapter: Luther 1912's recording splits a few chapters
+                                        // differently from the text, and those get no Listen (#537).
+                                        onListenClick = if (ChapterAudio.isRecorded(selectedVersion.id, currentBook, currentChapter)) {
                                             {
                                                 // Streaming only, so offline says so up front rather
                                                 // than opening a player that can't load (#367).
@@ -690,6 +698,12 @@ class MainActivity : AppCompatActivity() {
                                     ChapterAudioPlayer(
                                         state = audioState,
                                         chapterTitle = "$audioBookName ${audioItem.chapter}",
+                                        // Listening stopped before a chapter that isn't recorded (#537).
+                                        unrecordedNextTitle = audioState.unrecordedNext?.let { next ->
+                                            val nextBook = bookNames[next.bookId]?.takeIf { selectedVersion.id == next.versionId }
+                                                ?: BibleBooks.getBookById(next.bookId)?.name.orEmpty()
+                                            "$nextBook ${next.chapter}"
+                                        },
                                         versionLabel = bibleViewModel.versionLabel(audioItem.versionId),
                                         narrators = ChapterAudio.narrators(audioItem.versionId),
                                         onPlayPause = audioViewModel::togglePlayPause,
