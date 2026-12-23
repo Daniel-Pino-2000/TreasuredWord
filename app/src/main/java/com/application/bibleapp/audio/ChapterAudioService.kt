@@ -15,11 +15,15 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.application.bibleapp.R
+import com.application.bibleapp.data.local.BibleDatabaseManager
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.ChapterAudio
 import com.application.bibleapp.data.model.ChapterAudioItem
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /** How far the back and forward buttons skip. */
 const val CHAPTER_AUDIO_SKIP_MS = 15_000L
@@ -36,6 +40,10 @@ const val CHAPTER_AUDIO_SKIP_MS = 15_000L
 class ChapterAudioService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+
+    /** Book names in each version's own language, read once per version (#540). */
+    private val bookNames = ConcurrentHashMap<String, Map<Int, String>>()
+    private val bookNamesExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
 
     override fun onCreate() {
         super.onCreate()
@@ -72,14 +80,17 @@ class ChapterAudioService : MediaSessionService() {
             .setCallback(object : MediaSession.Callback {
                 // A controller's items arrive without their address (Media3 strips it between
                 // processes), so each is rebuilt here from its id, which also refuses any that
-                // isn't one of our chapters.
+                // isn't one of our chapters. The version's book names come from the database,
+                // off the main thread, so the notification says "Salmos 23" for RV1909 (#540).
                 override fun onAddMediaItems(
                     mediaSession: MediaSession,
                     controller: MediaSession.ControllerInfo,
                     mediaItems: MutableList<MediaItem>
-                ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(
-                    mediaItems.mapNotNull { ChapterAudio.parseMediaId(it.mediaId)?.let(::chapterMediaItem) }.toMutableList()
-                )
+                ): ListenableFuture<MutableList<MediaItem>> = bookNamesExecutor.submit<MutableList<MediaItem>> {
+                    mediaItems.mapNotNull { mediaItem ->
+                        ChapterAudio.parseMediaId(mediaItem.mediaId)?.let { chapterMediaItem(it, bookNamesFor(it.versionId)) }
+                    }.toMutableList()
+                }
             })
             .apply { openApp?.let(::setSessionActivity) }
             .build()
@@ -89,8 +100,12 @@ class ChapterAudioService : MediaSessionService() {
     private fun queueNextChapter(player: Player) {
         if (player.currentMediaItemIndex != player.mediaItemCount - 1) return
         val current = ChapterAudio.parseMediaId(player.currentMediaItem?.mediaId) ?: return
-        ChapterAudio.next(current)?.let { player.addMediaItem(chapterMediaItem(it)) }
+        // The current item came through onAddMediaItems, so its version's names are cached.
+        ChapterAudio.next(current)?.let { player.addMediaItem(chapterMediaItem(it, bookNames[it.versionId].orEmpty())) }
     }
+
+    private fun bookNamesFor(versionId: String): Map<Int, String> =
+        bookNames.getOrPut(versionId) { BibleDatabaseManager.getBookNames(this, versionId) }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
@@ -108,27 +123,33 @@ class ChapterAudioService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        bookNamesExecutor.shutdown()
         super.onDestroy()
     }
 }
 
 /**
- * [item] as the player's media item. The notification shows the book's English name, also for
- * the Spanish, Korean and Chinese recordings (#432): the version's own book names aren't
- * at hand in the service.
+ * [item] as the player's media item, titled with the book's name in [bookNames] (the version's
+ * own, as the reader shows it: #540). The reader's controller sends it without names; the
+ * service rebuilds it with them in onAddMediaItems.
  */
-fun chapterMediaItem(item: ChapterAudioItem): MediaItem {
-    val bookName = BibleBooks.getBookById(item.bookId)?.name.orEmpty()
-    return MediaItem.Builder()
+fun chapterMediaItem(item: ChapterAudioItem, bookNames: Map<Int, String> = emptyMap()): MediaItem =
+    MediaItem.Builder()
         .setMediaId(item.mediaId)
         .apply { ChapterAudio.url(item)?.let { setUri(it.toUri()) } }
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setTitle("$bookName ${item.chapter}")
+                .setTitle(chapterAudioTitle(item, bookNames))
                 .setArtist(item.narrator.displayName)
                 .setAlbumTitle(item.versionId)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER)
                 .build()
         )
         .build()
+
+/** "Salmos 23": the version's own book name, or the English one when [bookNames] has none
+ *  (KJV, which keeps no names, or a version downloaded before names were saved). */
+fun chapterAudioTitle(item: ChapterAudioItem, bookNames: Map<Int, String>): String {
+    val bookName = bookNames[item.bookId] ?: BibleBooks.getBookById(item.bookId)?.name.orEmpty()
+    return "$bookName ${item.chapter}"
 }
