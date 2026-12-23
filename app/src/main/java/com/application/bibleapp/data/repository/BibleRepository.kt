@@ -620,7 +620,8 @@ class BibleRepository(
      * catalog also lists NT-only, OT-only, and single-book portions (roughly 1,000 of the
      * ~1,250 entries) — this app's reading/navigation model assumes the full 1-66 canon,
      * so anything short of it is filtered out here rather than surfaced as a pickable,
-     * partially-broken version.
+     * partially-broken version. So are the few that list 66 books but lack most chapters (#548);
+     * a copy already downloaded still opens, since downloads don't come from this list.
      *
      * The catalog response is ~850KB and barely changes day to day, so a fresh copy is
      * only fetched once per [TRANSLATIONS_CACHE_TTL_MS] — every other call (e.g. a cold
@@ -1261,7 +1262,7 @@ class BibleRepository(
         // The catalog rarely changes; this just bounds how stale the picker's list can
         // get without forcing a fresh 850KB fetch on every cold start.
         const val TRANSLATIONS_CACHE_TTL_MS = 24 * 60 * 60 * 1000L
-        /** Bump when [BibleTranslation] gains data an older cache file wouldn't have. 2 = licenses (#98). */
-        private const val TRANSLATIONS_CACHE_FORMAT = 2
+        /** Bump when [BibleTranslation] gains data an older cache file wouldn't have. 2 = licenses (#98), 3 = chapter counts (#548). */
+        private const val TRANSLATIONS_CACHE_FORMAT = 3
     }
 }
