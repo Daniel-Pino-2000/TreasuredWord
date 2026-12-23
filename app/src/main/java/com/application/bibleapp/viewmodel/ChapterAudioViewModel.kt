@@ -44,8 +44,12 @@ sealed interface ChapterAudioEvent {
     /** The recording couldn't be played (lost connection, a file gone from HelloAO). */
     data object PlaybackFailed : ChapterAudioEvent
 
-    /** One chapter ended and the next began on its own, so the reader can follow. */
+    /** The player moved to another chapter on its own (one ended, or the notification's next),
+     *  so the reader can follow. */
     data class Advanced(val from: ChapterAudioItem, val to: ChapterAudioItem) : ChapterAudioEvent
+
+    /** The reader opened on another chapter than the one playing: it turns to [item] (#541). */
+    data class ShowInReader(val item: ChapterAudioItem) : ChapterAudioEvent
 }
 
 /**
@@ -76,7 +80,11 @@ class ChapterAudioViewModel(application: Application) : AndroidViewModel(applica
         override fun onEvents(player: Player, events: Player.Events) = publish(player)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
+            // A chapter ending, or the notification's next/previous: the reader follows (#541).
+            // PLAYLIST_CHANGED is our own load, which came from the reader already.
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+                reason != Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
+            ) return
             val to = ChapterAudio.parseMediaId(mediaItem?.mediaId) ?: return
             val from = _state.value.item ?: return
             if (from != to) _events.tryEmit(ChapterAudioEvent.Advanced(from, to))
@@ -115,6 +123,28 @@ class ChapterAudioViewModel(application: Application) : AndroidViewModel(applica
             } else {
                 start(player, item)
             }
+        }
+    }
+
+    /** Whether [followReader] has seen the reader's place since this view model was made. */
+    private var readerSeen = false
+
+    /**
+     * The reader is now at [place] (#541): while the player is open, it moves to that chapter,
+     * or to that version's recording of it, playing or paused as it was. See [ChapterAudioFollow].
+     */
+    fun followReader(place: ReaderPlace) = withController { player ->
+        val firstLook = !readerSeen
+        readerSeen = true
+        val loaded = ChapterAudio.parseMediaId(player.currentMediaItem?.mediaId)
+        when (val action = ChapterAudioFollow.decide(loaded, place, firstLook, ::narratorFor)) {
+            ChapterAudioFollow.Action.None -> Unit
+            ChapterAudioFollow.Action.Stop -> {
+                player.stop()
+                player.clearMediaItems()
+            }
+            is ChapterAudioFollow.Action.Load -> start(player, action.item, play = player.playWhenReady)
+            is ChapterAudioFollow.Action.ShowInReader -> _events.tryEmit(ChapterAudioEvent.ShowInReader(action.item))
         }
     }
 
