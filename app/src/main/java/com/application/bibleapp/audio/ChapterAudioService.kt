@@ -10,7 +10,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -54,6 +57,10 @@ class ChapterAudioService : MediaSessionService() {
             }
         )
         val player = ExoPlayer.Builder(this)
+            // An ESV chapter's address is our server's; the resolver swaps in Crossway's (#422).
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(this), EsvAudioResolver()))
+            )
             // Speech, so another app's sound pauses it (audio focus) rather than mixing in, and
             // unplugging headphones pauses it instead of playing out loud.
             .setAudioAttributes(

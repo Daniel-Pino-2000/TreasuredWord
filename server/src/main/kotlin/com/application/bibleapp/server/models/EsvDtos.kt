@@ -21,3 +21,10 @@ data class EsvSearchResult(val reference: String, val content: String)
 /** One page of results; there are more while [page] < [totalPages]. */
 @Serializable
 data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>)
+
+/**
+ * `GET /api/v1/esv/audio/{bookId}/{chapter}` (#422): where Crossway's recording of the chapter
+ * streams from (https). The app plays it straight from there; the server only looks the address up.
+ */
+@Serializable
+data class EsvAudioResponse(val url: String)

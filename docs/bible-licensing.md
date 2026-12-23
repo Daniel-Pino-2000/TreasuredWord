@@ -5,8 +5,9 @@ licenses behind it, and the duties those licenses bring. **Read it before adding
 changing a Bible version, adding AI or sharing features that touch Bible text, or adding anything
 that costs money (donations, ads, purchases).** Issue #366 has the history.
 
-Last reviewed: 2026-12-23 (ESV: application declined 2026-12-22; key moved to the server, no
-text-to-speech, #377). Before that: 2026-12-23 (Wordproject's Luther 1912 recording added, #537);
+Last reviewed: 2026-12-23 (ESV: application approved after the AI answer was corrected, #377;
+Crossway's chapter audio added, #422). Before that: 2026-12-23 (ESV: application declined
+2026-12-22; key moved to the server, no text-to-speech, #377); 2026-12-23 (Wordproject's Luther 1912 recording added, #537);
 2026-12-05 (license requested from American Bible Society for RVR1960, CEV and GNT, #376);
 2026-11-27 (ESV added, #377; other-language licenses checked, #379).
 
@@ -17,7 +18,7 @@ text-to-speech, #377). Before that: 2026-12-23 (Wordproject's Luther 1912 record
 | Bundled in the app | KJV | Public domain | Always |
 | [bible.helloao.org](https://bible.helloao.org) | 1,500+ public-domain and openly licensed translations (RV1909, BSB, WEB…) | Each translation's own, shown in the reader's credit (#98) | Downloaded whole |
 | [YouVersion Platform](https://developers.youversion.com) | **LBLA, NBLA, NASB 2020, NASB 1995, AMP** (Lockman) | Lockman Fast-track license, accepted 2026-11-21 | Each chapter is fetched the first time it's opened, then kept on the phone |
-| [ESV API](https://api.esv.org) (Crossway), through our server | **ESV** (not offered yet: no approved key) | The API's non-commercial conditions, accepted by the developer when creating the API application (#377) | Each chapter is fetched when it's opened; at most 500 verses stay on the phone, never more than half of a book |
+| [ESV API](https://api.esv.org) (Crossway), through our server | **ESV**, with Crossway's chapter audio (key approved 2026-12-23) | The API's non-commercial conditions, accepted by the developer when creating the API application (#377) | Each chapter is fetched when it's opened; at most 500 verses stay on the phone, never more than half of a book |
 
 **Search by meaning's topical index** (#394) isn't Bible text: it's which verses Nave's Topical
 Bible lists for each topic, used only on the server to rank search results (the app never shows it,
@@ -110,9 +111,18 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
   is hidden for ESV verses, saying why; the key moved to our server, which fetches each chapter
   for the app; and a new application text that answers each condition point by point is on #377,
   for the developer to submit on api.esv.org (editing this application or making a new one).
-  Asked again about AI, the answer stays a truthful **Yes**, with the separation explained. If
-  it's declined again, the plan is to offer the ESV only as a link that opens the chapter on
+  If it's declined again, the plan is to offer the ESV only as a link that opens the chapter on
   esv.org (`ExternalLinks`, no key needed).
+- **Approved on 2026-12-23.** The developer had Claude edit the existing application on
+  api.esv.org (in the built-in browser, with the developer signed in) and save it; the page then
+  showed "Approved: Yes" and a key. The form's AI question doesn't ask about the platform: it asks
+  whether "you intend for the ESV text to be used, accessed, or processed by any artificial
+  intelligence (AI) system". The old answer was **Yes**, almost certainly why it was declined; the
+  true answer is **No**, and that is what it says now. The other answers now match the server
+  design above (key on the server, global limits, nothing stored there, no AI and no
+  text-to-speech for the ESV) and give the Play listing as the website. The statement of faith has
+  no field of its own: the "Yes" to "Does your use fall within the API3 guidelines?" covers it.
+  The key went into Render's `ESV_API_KEY` by the developer's hand; it is recorded nowhere else.
 
 - **The key** is a secret ("You may not sell, share, or publish your access key") and lives **only on
   our server**, as Render's `ESV_API_KEY` environment variable (since 2026-12-23; before that it
@@ -133,6 +143,18 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
   again in a minute" message, and search falls back to the saved chapters. There's no read-ahead
   for the ESV, and search asks for one page of 20 at a time, as the list scrolls. Render's free
   plan handles this: a chapter is one small request, and nothing is charged at any limit.
+- **Audio (#422):** the API's `GET /v3/passage/audio/?q=…` answers with a redirect to an MP3 of
+  Crossway's own recording, read by a person. The server reads that redirect without following
+  it (`EsvApiClient.chapterAudioUrl`) and gives the app only the address
+  (`GET /api/v1/esv/audio/{bookId}/{chapter}`), which keeps it about ten minutes
+  (`EsvAudioLinks`) so a pause or a seek doesn't cost another query; the app keeps it as long
+  (`audio/EsvAudioResolver.kt`). The phone streams the MP3 from Crossway and saves none of it, so
+  the 500-verse storage limit isn't touched. Each chapter listened to is one of the key's queries,
+  under the same limits; past them the player says it couldn't play. Crossway's "ESV Audio
+  Permissions" say the notice "must fully be listed on audio products quoting from the ESV" and
+  that "verbal credit must also be given to the 'ESV'": the player shows the full notice with
+  "ESV" linked to esv.org under every ESV chapter, and the recording is Crossway's own. These
+  recordings are not text-to-speech, which Crossway bars for the ESV text.
 
 | Condition | How the app meets it |
 |---|---|
@@ -289,7 +311,7 @@ HelloAO serves its own copy.
 | Chinese `mandarin` (HelloAO) | No license written down anywhere; only a voice whose license is recorded here ships |
 | `cmn_cuvmps`, `cmn_cuvmpt` (CUV Modern Punctuation) | The text is CC BY-NC-ND, so no recording is mapped to it |
 | Luther 1912 (`deu_l12`, Wordproject): 76 chapters | The recording splits them where Luther does, not where the app's text does (#537, listed above) |
-| ESV, Lockman versions | No audio from their sources yet (#422, #432's comments) |
+| Lockman versions | No audio from their source yet (#432's comments) |
 
 ## Pending requests
 
@@ -381,7 +403,9 @@ device's IP address, never account data. Word search in one sends the words sear
 Reading the ESV (#377) sends **our server** the chapter, and word search in it the words searched,
 without the account (the request carries no sign-in) and without anything kept or logged; the
 server asks Crossway, so Crossway sees our server's address, never the reader's (since
-2026-12-23; before that the phone asked Crossway directly). `docs/privacy-policy.md` says so
+2026-12-23; before that the phone asked Crossway directly). Listening to an ESV chapter (#422)
+sends our server the chapter the same way, then streams the recording from Crossway's audio
+server, which sees the device's IP address, as for any streamed recording (bible.helloao.org's too). `docs/privacy-policy.md` says so
 (effective 2026-12-23).
 The Play Console **Data safety** form must list it: data shared with a third party is none of the
 user's personal data beyond the IP address that every web request carries, so it's the same answer

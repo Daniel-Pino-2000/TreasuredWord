@@ -71,6 +71,34 @@ class EsvApiClientTest {
     }
 
     @Test
+    fun aChaptersRecordingIsTheAddressCrosswayRedirectsTo() = runBlocking {
+        val url = client(HttpStatusCode.Found, headers = mapOf(HttpHeaders.Location to "https://audio.example/made-up/43003.mp3"))
+            .chapterAudioUrl(43, 3)
+
+        assertEquals("https://audio.example/made-up/43003.mp3", url)
+        val request = requests.single()
+        assertEquals("/v3/passage/audio/", request.url.encodedPath)
+        assertEquals("43003001-43003999", request.url.parameters["q"])
+        assertEquals("Token test-key", request.headers[HttpHeaders.Authorization])
+        assertEquals(1, requests.size, "the redirect is read, not followed")
+    }
+
+    @Test
+    fun aRelativeRedirectIsMadeWholeAndAnythingButHttpsIsRefused() = runBlocking {
+        assertEquals(
+            "https://esv.example/audio/made-up.mp3",
+            client(HttpStatusCode.Found, headers = mapOf(HttpHeaders.Location to "/audio/made-up.mp3")).chapterAudioUrl(1, 1)
+        )
+        assertFailsWith<EsvFailed> {
+            client(HttpStatusCode.Found, headers = mapOf(HttpHeaders.Location to "http://audio.example/a.mp3")).chapterAudioUrl(1, 1)
+        }
+        assertFailsWith<EsvFailed> { client(HttpStatusCode.OK, body = "not a redirect").chapterAudioUrl(1, 1) }
+        assertEquals(null, client(HttpStatusCode.Found).chapterAudioUrl(1, 1), "no Location: no recording")
+        assertFailsWith<EsvThrottled> { client(HttpStatusCode.TooManyRequests).chapterAudioUrl(1, 1) }
+        Unit
+    }
+
+    @Test
     fun chapterQueryPadsTheBookAndChapter() {
         assertEquals("01001001-01001999", EsvApiClient.chapterQuery(1, 1))
         assertEquals("19119001-19119999", EsvApiClient.chapterQuery(19, 119))
