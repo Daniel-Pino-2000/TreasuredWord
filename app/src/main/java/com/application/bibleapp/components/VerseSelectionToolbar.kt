@@ -21,6 +21,11 @@ import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -40,6 +45,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -91,9 +100,9 @@ internal class SelectionMenuItem(val label: String, val icon: Painter, val onCli
  * one row has no room for. [onAsk] null
  * hides Ask ("Ask about this verse", #132), as in release builds until the Bible Helper ships.
  *
- * Compare (#436) sits in portrait's header, beside Close, rather than as a sixth labeled action:
- * five already share portrait's row. Study notes (#487), Tyndale's notes on the verses, is in a
- * More (⋮) menu there, as in landscape.
+ * Compare (#436) and Study (#487, #557) sit in portrait's header, beside Close, rather than as
+ * more labeled actions: five already share portrait's row. Study used to hide in a one-item More
+ * (⋮) menu there; landscape keeps its More menu (#484).
  */
 @Composable
 fun VerseSelectionToolbar(
@@ -137,41 +146,12 @@ fun VerseSelectionToolbar(
                 modifier = Modifier
                     .padding(start = Spacing.lg, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.md)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = pluralStringResource(R.plurals.selection_verses_selected, selectionCount, selectionCount),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    // The label in onSurface like the other actions: primary text on this tinted card
-                    // is just under AA in Parchment light (ThemePaletteContrastTest); the icon keeps the accent.
-                    TextButton(
-                        onClick = onCompare,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.CompareArrows,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(Spacing.xs))
-                        Text(stringResource(R.string.action_compare))
-                    }
-                    // Study notes (#487) in a More menu, like landscape's: a second labeled button
-                    // left the "N verses selected" label one word per line on a 360 dp phone in German.
-                    SelectionMoreMenu(
-                        listOf(SelectionMenuItem(stringResource(R.string.study_notes_menu), rememberVectorPainter(Icons.Outlined.AutoStories), onStudy))
-                    )
-                    IconButton(onClick = onCancel) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_cancel))
-                    }
-                }
+                PortraitSelectionHeader(
+                    selectionCount = selectionCount,
+                    onCompare = onCompare,
+                    onStudy = onStudy,
+                    onCancel = onCancel
+                )
                 HighlightColorSwatchRow(
                     onColorSelected = onColorSelected,
                     modifier = Modifier.padding(end = Spacing.md)
@@ -191,6 +171,133 @@ fun VerseSelectionToolbar(
                     SelectionAction(stringResource(R.string.action_memorize), rememberVectorPainter(Icons.Outlined.School), onMemorize, actionModifier)
                     SelectionAction(stringResource(R.string.title_note), painterResource(R.drawable.ic_stylus_note), onAddNote, actionModifier, emphasized = true)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Portrait's header: "N verses selected · Compare · Study · ✕" (#557). Compare and Study are the
+ * same quiet text buttons. Labels give way to icon buttons, with their names as content
+ * description and tooltip, rather than wrapping or cutting text: Compare's first (a 360 dp phone
+ * in English is ~15 dp short of both), then Study's for a long language, many verses or the
+ * largest font.
+ */
+@Composable
+private fun PortraitSelectionHeader(
+    selectionCount: Int,
+    onCompare: () -> Unit,
+    onStudy: () -> Unit,
+    onCancel: () -> Unit
+) {
+    val countText = pluralStringResource(R.plurals.selection_verses_selected, selectionCount, selectionCount)
+    val compareLabel = stringResource(R.string.action_compare)
+    val studyLabel = stringResource(R.string.action_study)
+    // TalkBack and the tooltip say what Study opens, not just "Study".
+    val studyName = stringResource(R.string.study_notes_menu)
+    val countStyle = MaterialTheme.typography.labelLarge
+    val buttonStyle = MaterialTheme.typography.labelLarge
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val available = maxWidth
+        // How many labels fit: Study's goes last, as this update's headline feature (#557).
+        val labels = remember(available, countText, compareLabel, studyLabel, countStyle, buttonStyle, density) {
+            with(density) {
+                fun textWidth(text: String, style: androidx.compose.ui.text.TextStyle): Dp =
+                    textMeasurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toDp() + 1.dp
+                // A TextButton: its content padding either side, the 18dp icon, a gap, the label.
+                fun labeledButton(label: String): Dp = maxOf(
+                    ButtonDefaults.MinWidth,
+                    HEADER_BUTTON_PADDING * 2 + HEADER_ICON_SIZE + Spacing.xs + textWidth(label, buttonStyle)
+                )
+                val fixed = textWidth(countText, countStyle) + ICON_BUTTON_SIZE
+                when {
+                    fixed + labeledButton(compareLabel) + labeledButton(studyLabel) <= available -> HeaderLabels.BOTH
+                    fixed + ICON_BUTTON_SIZE + labeledButton(studyLabel) <= available -> HeaderLabels.STUDY_ONLY
+                    else -> HeaderLabels.NONE
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Shrinks rather than wraps when even the icon buttons leave too little room (German
+            // at the largest font).
+            FitOnOneLineText(
+                text = countText,
+                style = countStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                textAlign = TextAlign.Start,
+                modifier = Modifier.weight(1f)
+            )
+            HeaderAction(
+                label = compareLabel,
+                name = compareLabel,
+                icon = rememberVectorPainter(Icons.AutoMirrored.Outlined.CompareArrows),
+                onClick = onCompare,
+                showLabel = labels == HeaderLabels.BOTH
+            )
+            HeaderAction(
+                label = studyLabel,
+                name = studyName,
+                icon = rememberVectorPainter(Icons.Outlined.AutoStories),
+                onClick = onStudy,
+                showLabel = labels != HeaderLabels.NONE
+            )
+            IconButton(onClick = onCancel) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_cancel))
+            }
+        }
+    }
+}
+
+/** Tags the visible label of Compare and Study in portrait's header (#557). */
+internal const val HEADER_LABEL_TAG = "selection_header_label"
+
+/** Which of Compare and Study show their labels in portrait's header (#557). */
+private enum class HeaderLabels { BOTH, STUDY_ONLY, NONE }
+
+/** TextButton's own horizontal content padding (ButtonDefaults.TextButtonContentPadding). */
+private val HEADER_BUTTON_PADDING = 12.dp
+
+/** The header buttons' icon. */
+private val HEADER_ICON_SIZE = 18.dp
+
+/**
+ * Compare or Study in portrait's header (#557): a text button with [label], or an icon button with
+ * [name] as tooltip when there's no room. Either way TalkBack reads [name].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HeaderAction(label: String, name: String, icon: Painter, onClick: () -> Unit, showLabel: Boolean) {
+    if (showLabel) {
+        // The label in onSurface like the other actions: primary text on this tinted card is just
+        // under AA in Parchment light (ThemePaletteContrastTest); the icon keeps the accent.
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.semantics { contentDescription = name },
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(HEADER_ICON_SIZE)
+            )
+            Spacer(Modifier.size(Spacing.xs))
+            // Only [name] is read; the tag lets a test tell labeled buttons from icon ones.
+            Text(label, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { testTag = HEADER_LABEL_TAG })
+        }
+    } else {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+            tooltip = { PlainTooltip { Text(name) } },
+            state = rememberTooltipState()
+        ) {
+            IconButton(onClick = onClick) {
+                Icon(icon, contentDescription = name, tint = MaterialTheme.colorScheme.primary)
             }
         }
     }

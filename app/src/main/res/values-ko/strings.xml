@@ -908,6 +908,8 @@
 
     <!-- Compare a verse across versions (#436) -->
     <string name="action_compare">비교</string>
+    <!-- Opens the study notes on the selected verses, beside Compare (#557) -->
+    <string name="action_study">연구</string>
     <string name="compare_title">번역본 비교</string>
     <string name="compare_add_version">번역본 추가</string>
     <string name="compare_choose_title">비교할 번역본</string>
