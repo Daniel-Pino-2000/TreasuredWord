@@ -983,6 +983,23 @@
     <string name="study_notes_none_in_chapter">Walang mga tala sa pag-aaral para sa kabanatang ito.</string>
     <string name="study_notes_people_and_themes">Mga tao at tema</string>
     <string name="study_notes_english_only">Sa Ingles lang available ang mga tala sa pag-aaral.</string>
+    <!-- Classic commentaries in the study sheet (#503) -->
+    <string name="study_notes_tab_tyndale">Mga tala sa pag-aaral (Tyndale)</string>
+    <string name="commentary_english_only">Sa Ingles lang available ang komentaryong ito.</string>
+    <string name="commentary_none_in_chapter">Walang tala ang komentaryong ito sa kabanatang ito.</string>
+    <string name="commentary_whole_chapter">Basahin ang mga tala sa buong kabanata</string>
+    <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
+    <string name="commentary_load_failed">Hindi ma-load ang komentaryo. %1$s</string>
+    <string name="commentary_introduction">Panimula</string>
+    <!-- %1$d is a verse number -->
+    <string name="commentary_verse">Talata %1$d</string>
+    <!-- %1$d is the first verse and %2$d the last -->
+    <string name="commentary_verses">Mga talata %1$d–%2$d</string>
+    <!-- %1$d is the first verse; the note runs to the chapter's end -->
+    <string name="commentary_from_verse">Mula talata %1$d</string>
+    <string name="commentary_public_domain">Pampublikong domain</string>
+    <!-- %1$s is the website the commentary comes from, bible.helloao.org -->
+    <string name="commentary_via">sa pamamagitan ng %1$s</string>
     <string name="about_book_study">Pag-aralan</string>
     <string name="about_book_study_download">Basahin ang panimula ng Tyndale sa aklat na ito, kasama ang mga tao at tema nito. Kasama ang mga ito sa libreng mga tala sa pag-aaral.</string>
     <string name="about_book_intro_read_more">Basahin ang buong panimula</string>

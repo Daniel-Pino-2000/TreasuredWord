@@ -955,6 +955,23 @@
     <string name="study_notes_none_in_chapter">이 장에는 연구 노트가 없어요.</string>
     <string name="study_notes_people_and_themes">인물과 주제</string>
     <string name="study_notes_english_only">연구 노트는 영어로만 제공돼요.</string>
+    <!-- Classic commentaries in the study sheet (#503) -->
+    <string name="study_notes_tab_tyndale">연구 노트 (Tyndale)</string>
+    <string name="commentary_english_only">이 주석은 영어로만 제공됩니다.</string>
+    <string name="commentary_none_in_chapter">이 주석에는 이 장에 대한 노트가 없습니다.</string>
+    <string name="commentary_whole_chapter">장 전체 노트 읽기</string>
+    <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
+    <string name="commentary_load_failed">주석을 불러올 수 없습니다. %1$s</string>
+    <string name="commentary_introduction">서론</string>
+    <!-- %1$d is a verse number -->
+    <string name="commentary_verse">%1$d절</string>
+    <!-- %1$d is the first verse and %2$d the last -->
+    <string name="commentary_verses">%1$d–%2$d절</string>
+    <!-- %1$d is the first verse; the note runs to the chapter's end -->
+    <string name="commentary_from_verse">%1$d절부터</string>
+    <string name="commentary_public_domain">퍼블릭 도메인</string>
+    <!-- %1$s is the website the commentary comes from, bible.helloao.org -->
+    <string name="commentary_via">출처: %1$s</string>
     <string name="about_book_study">연구</string>
     <string name="about_book_study_download">이 책에 대한 Tyndale의 개요와 인물, 주제를 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
     <string name="about_book_intro_read_more">개요 전체 읽기</string>

@@ -1,8 +1,9 @@
-# Study notes: Tyndale Open Study Notes
+# Study notes: Tyndale Open Study Notes and classic commentaries
 
-The record for the study notes in the reader and in About this book (#487): where they come from,
-their license, what the app must show, and how the file the app downloads is built. Read it before
-changing the notes, their credit, or how they're downloaded. Bible text and its licenses are in
+The record for the study notes in the reader and in About this book (#487), and for the classic
+commentaries beside them in the study sheet (#503, [below](#classic-commentaries)): where they come
+from, their license, what the app must show, and how the app gets them. Read it before changing the
+notes, their credit, or how they're downloaded. Bible text and its licenses are in
 [bible-licensing.md](bible-licensing.md).
 
 Last checked: 2026-12-23.
@@ -85,3 +86,69 @@ Nothing in the license costs money, limits a free app, or reaches the app's own 
   words above it.
 - Notes use English verse numbering. Versions that number a few places differently (some Psalm
   titles, Malachi 4, Joel 2–3) can show the note for a neighbouring verse there.
+
+## Classic commentaries
+
+The study sheet's tabs after "Study notes (Tyndale)" (#503). Last checked: 2026-12-23.
+
+### Source and license
+
+From [bible.helloao.org](https://bible.helloao.org), the free API the app already uses for Bibles and
+audio: no key, no account, no published limit. Its catalog,
+`GET https://bible.helloao.org/api/available_commentaries.json`, checked 2026-12-23:
+
+| Tab | Id | Catalog name | License in the catalog | Books |
+| --- | --- | --- | --- | --- |
+| Matthew Henry | `matthew-henry` | Matthew Henry Bible Commentary | Public Domain Mark 1.0 (`licenseUrl` https://creativecommons.org/publicdomain/mark/1.0/, no notes or notice) | 65: no Song of Songs |
+| Jamieson-Fausset-Brown | `jamieson-fausset-brown` | Jamieson-Fausset-Brown Bible Commentary | Public Domain Mark 1.0 (same) | 66 |
+
+Both are old (Matthew Henry's from the early 1700s; Jamieson, Fausset and Brown's from
+1871), so they're in the public domain everywhere. Public Domain Mark has no conditions; the app
+credits them anyway. They aren't licensed Scripture, so the YouVersion rules don't apply, and they
+show with any version.
+
+Other commentaries in the catalog that could be added later: `john-gill`, `keil-delitzsch` and
+`john-calvin` are also marked Public Domain Mark 1.0 there. The rest (Adam Clarke, Barnes,
+Scofield 1917, TSK…) point to CrossWire SWORD module pages for their license: check each module page
+and record it here before adding one.
+
+### What the app shows
+
+- **Credit** under every commentary page: "<catalog name> · Public domain · via bible.helloao.org",
+  with "Public domain" linked to the Public Domain Mark and the site linked to bible.helloao.org,
+  through `ExternalLinks` (`CommentaryCredit` in `components/CommentaryViews.kt`).
+- **English only**, like Tyndale's notes: in other app languages a line says so.
+- **The text isn't changed.** It's plain text in the API; the app only lays it out: a paragraph
+  per line, a line in capitals as a heading, the words a Jamieson-Fausset-Brown note is on in bold
+  with its "--" shown as a dash, and Bible references (e-Sword style, "Joh 3:16", "Co1 13:4") as
+  links that open the reader. Everything else is escaped text, never HTML
+  (`CommentaryText` in `data/model/Commentaries.kt`).
+- **The selected verses first:** the API gives one note per starting verse, and a note runs to the
+  next one (Matthew Henry writes on sections such as John 3:1–21; Jamieson-Fausset-Brown mostly
+  verse by verse). The sheet shows the notes covering the selection, and "Read the whole chapter's
+  notes" opens the rest. Jamieson-Fausset-Brown's note on verse 1 comes in the chapter's
+  `introduction` field, so the sheet shows it for verse 1.
+- They don't go to Bible Helper or any AI feature.
+
+### Known limits
+
+- bible.helloao.org keeps at most about 32,700 characters per note, so Matthew Henry's longest
+  sections (John 3:1–21 and 3:22–36, Matthew 5:3–12, Philemon 8–21…) stop mid-word there: 4 of 82
+  sections sampled on 2026-12-23. The app adds "…" to such a note (`CommentaryJson.markCutShort`)
+  rather than pretend it's whole. The full text is in CrossWire's SWORD module if that ever matters.
+- Notes use the KJV's verse numbering.
+
+### How the app gets them
+
+- One chapter at a time, `GET https://bible.helloao.org/api/c/<id>/<BOOK>/<chapter>.json` (USFM
+  book code), the first time it's opened; a chapter is 5–220 KB. Nothing is downloaded in bulk.
+- The answer is kept as it came in `files/commentaries/<id>/<BOOK>/<chapter>.json` and read from
+  there afterwards, offline too. A 404 (a book the commentary skips) is remembered as
+  `<chapter>.missing`, so offline it still says the commentary has nothing there. Not in the
+  phone's backup (`data_extraction_rules.xml` lists only what's backed up).
+- Offline before a chapter is kept, or if the site doesn't answer, the page says the commentary
+  couldn't load, with Retry; the reader and Tyndale's notes are unaffected.
+- **Free:** bible.helloao.org has no key, no account and no published limit or charge.
+- **Privacy:** the requests go to bible.helloao.org, which sees the phone's IP address and which
+  commentary and chapter it asked for; nothing else about the reader is sent.
+  `docs/privacy-policy.md` names it.

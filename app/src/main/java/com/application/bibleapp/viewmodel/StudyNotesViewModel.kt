@@ -5,9 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.application.bibleapp.R
+import com.application.bibleapp.data.local.CommentarySource
+import com.application.bibleapp.data.local.CommentaryStore
 import com.application.bibleapp.data.local.StudyNotesSource
 import com.application.bibleapp.data.local.StudyNotesStore
 import com.application.bibleapp.data.local.StudyNotesUnreadableException
+import com.application.bibleapp.data.model.Commentary
+import com.application.bibleapp.data.model.CommentaryChapter
 import com.application.bibleapp.data.model.PassageNotes
 import com.application.bibleapp.data.model.StudyArticle
 import com.application.bibleapp.data.model.StudyArticleSummary
@@ -29,6 +33,18 @@ sealed interface StudyPage {
     data class Article(val id: Long) : StudyPage
     /** A book's full introduction ("Read more" in About this book, or a link in a note). */
     data class Intro(val bookId: Int) : StudyPage
+    /** All of a commentary's notes on [chapter] ("Read the whole chapter's notes", #503). */
+    data class CommentaryChapter(val commentary: Commentary, val bookId: Int, val chapter: Int) : StudyPage
+}
+
+/** A commentary's chapter for the study sheet (#503). */
+sealed interface CommentaryContent {
+    data object Loading : CommentaryContent
+    data class Loaded(val chapter: CommentaryChapter) : CommentaryContent
+    /** The commentary has nothing on this chapter. */
+    data object Missing : CommentaryContent
+    /** It couldn't be fetched: [error] says why (offline, a timeout), with Retry. */
+    data class Failed(val error: UiText) : CommentaryContent
 }
 
 sealed interface StudyPageContent {
@@ -58,7 +74,10 @@ data class BookStudy(val intro: StudyBookIntro?, val articles: List<StudyArticle
  * book read. Pages are loaded on request ([content]) rather than held here, so a sheet's back
  * stack is just a list of [StudyPage]s in the composable.
  */
-class StudyNotesViewModel(private val source: StudyNotesSource) : ViewModel() {
+class StudyNotesViewModel(
+    private val source: StudyNotesSource,
+    private val commentaries: CommentarySource
+) : ViewModel() {
 
     private val _download = MutableStateFlow<StudyDownloadState>(
         if (source.isDownloaded()) StudyDownloadState.Ready else StudyDownloadState.NotDownloaded()
@@ -76,6 +95,23 @@ class StudyNotesViewModel(private val source: StudyNotesSource) : ViewModel() {
 
     fun close() {
         _sheet.value = null
+    }
+
+    private val _commentary = MutableStateFlow<Commentary?>(null)
+    /** The sheet's open tab: a commentary, or null for Tyndale's notes. Kept while the app runs (#503). */
+    val commentary: StateFlow<Commentary?> = _commentary.asStateFlow()
+
+    fun selectCommentary(commentary: Commentary?) {
+        _commentary.value = commentary
+    }
+
+    /** [chapter] of [bookId] in [commentary]: from the phone, or fetched once (#503). */
+    suspend fun commentaryChapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryContent = try {
+        commentaries.chapter(commentary, bookId, chapter)?.let { CommentaryContent.Loaded(it) } ?: CommentaryContent.Missing
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        CommentaryContent.Failed(downloadErrorText(e))
     }
 
     /** Starts the download, unless it's running or done; it carries on if the sheet is closed. */
@@ -107,6 +143,8 @@ class StudyNotesViewModel(private val source: StudyNotesSource) : ViewModel() {
             is StudyPage.Note -> source.note(page.id)?.let { StudyPageContent.Note(it) } ?: StudyPageContent.Missing
             is StudyPage.Article -> source.article(page.id)?.let { StudyPageContent.Article(it) } ?: StudyPageContent.Missing
             is StudyPage.Intro -> source.intro(page.bookId)?.let { StudyPageContent.Intro(it) } ?: StudyPageContent.Missing
+            // Shown by the sheet's own commentary page, never from Tyndale's file.
+            is StudyPage.CommentaryChapter -> StudyPageContent.Missing
         }
     }
 
@@ -135,6 +173,6 @@ class StudyNotesViewModelFactory(private val context: Context) : ViewModelProvid
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(StudyNotesViewModel::class.java)) { "Unknown ViewModel class" }
         @Suppress("UNCHECKED_CAST")
-        return StudyNotesViewModel(StudyNotesStore(context)) as T
+        return StudyNotesViewModel(StudyNotesStore(context), CommentaryStore(context)) as T
     }
 }
