@@ -88,6 +88,13 @@ only needed when a secret changes.
      may wait 12 s instead of 3 s, so a just-woken server doesn't skip the guide (#341): the
      first request to Cloudflare after a start takes ~8 s on the free instance. Turn it on only
      after the developer has reviewed every guide in `server/src/main/resources/ai/topics.md`.
+   - `ESV_API_KEY` — Crossway's ESV API key (#377, `docs/bible-licensing.md`), a **secret**: it
+     lives only here, never in the app or the repo. Set it only once Crossway has approved the
+     application and the developer gives the go-ahead. Unset (as now), `GET /api/v1/esv/status`
+     says `available: false` and the app doesn't offer the ESV; set, the app starts offering it
+     within 12 hours of its next status check, with no app update. The server holds the key's
+     60/1,000/5,000 limits itself (`esv_usage`). A refused key logs `ESV API refused the key`
+     and the routes answer `ESV_FAILED`; replace the key here if Crossway revokes or rotates it.
 
    Saving env var changes triggers a redeploy automatically.
 

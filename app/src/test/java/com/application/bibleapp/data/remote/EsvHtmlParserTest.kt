@@ -95,9 +95,7 @@ class EsvHtmlParserTest {
     }
 
     @Test
-    fun `a whole chapter is asked for by verse ids, and search references are read`() {
-        assertEquals("01001001-01001999", EsvBibleSource.chapterQuery(1, 1))
-        assertEquals("65001001-65001999", EsvBibleSource.chapterQuery(65, 1))
+    fun `search references are read`() {
         assertEquals(VerseRef(43, 3, 16), EsvBibleSource.parseEsvReference("John 3:16"))
         assertEquals(VerseRef(19, 23, 1), EsvBibleSource.parseEsvReference("Psalm 23:1"))
         assertEquals(VerseRef(22, 2, 4), EsvBibleSource.parseEsvReference("Song of Solomon 2:4"))

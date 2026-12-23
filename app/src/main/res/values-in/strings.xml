@@ -788,6 +788,7 @@
     <string name="practice_how_to_play">Cara bermain %1$s</string>
     <string name="practice_help_close">Mengerti</string>
     <string name="practice_read_instructions">Baca ayatnya, atau ketuk Dengarkan untuk mendengarnya.</string>
+    <string name="practice_read_no_speech">Baca ayatnya. Dengarkan tidak tersedia untuk ESV: penerbitnya, Crossway, tidak mengizinkan teksnya dibacakan suara sintetis.</string>
     <string name="practice_reference_instructions">Ketuk jawaban yang benar dari empat pilihan.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Beberapa kata dalam ayat dikosongkan.</item>

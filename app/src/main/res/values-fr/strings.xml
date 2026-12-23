@@ -825,6 +825,7 @@
     <string name="practice_how_to_play">Comment jouer : %1$s</string>
     <string name="practice_help_close">Compris</string>
     <string name="practice_read_instructions">Lisez le verset, ou touchez Écouter pour l\'entendre.</string>
+    <string name="practice_read_no_speech">Lisez le verset. Écouter n\'est pas proposé pour l\'ESV : son éditeur, Crossway, n\'autorise pas la synthèse vocale.</string>
     <string name="practice_reference_instructions">Touchez la bonne réponse parmi les quatre.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Certains mots du verset sont cachés.</item>

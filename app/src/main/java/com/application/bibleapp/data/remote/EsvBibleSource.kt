@@ -1,22 +1,29 @@
 package com.application.bibleapp.data.remote
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
-import com.application.bibleapp.BuildConfig
 import com.application.bibleapp.data.model.BibleBooks
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
-import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.encodeURLParameter
+import io.ktor.http.contentType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerialName
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
-/** Crossway throttled the app's key (HTTP 429): over 60 a minute, 1,000 an hour or 5,000 a day (#377). */
-class EsvBusyException(val retryAfterSeconds: Long?) : IOException("ESV API rate limit reached")
+/** The ESV's limits were reached (HTTP 429): the server's share of Crossway's 60 a minute, 1,000 an hour or 5,000 a day (#377). */
+class EsvBusyException(val retryAfterSeconds: Long?) : IOException("ESV rate limit reached")
 
 /** One verse of a Crossway search result (#377): its reference and its text, shown but never saved. */
 data class EsvSearchResult(val ref: VerseRef, val text: String)
@@ -25,35 +32,104 @@ data class EsvSearchResult(val ref: VerseRef, val text: String)
 data class EsvSearchPage(val results: List<EsvSearchResult>, val hasMore: Boolean)
 
 /**
- * Reads the ESV from Crossway's free, non-commercial ESV API (https://api.esv.org, #377). The key
- * is shared by every user of the app, and the API allows it 5,000 queries a day, 1,000 an hour and
- * 60 a minute; above that it throttles (HTTP 429) and charges nothing. So a chapter is fetched only
- * when it's opened and isn't saved (no read-ahead), and search asks for one page at a time.
+ * Whether our server can serve the ESV (#377), as `GET /esv/status` last said, kept in [prefs] so
+ * it holds across launches. False until the server says yes: the server has the ESV only once
+ * Crossway approves the key and it's set there, and until then nothing changes for anyone.
+ */
+class EsvAvailability(private val prefs: SharedPreferences, private val now: () -> Long = System::currentTimeMillis) {
+    val isAvailable: Boolean get() = prefs.getBoolean(KEY_AVAILABLE, false)
+
+    /** Whether it's time to ask the server again: never asked, or not for [CHECK_EVERY_MS]. */
+    val isStale: Boolean get() {
+        val checkedAt = prefs.getLong(KEY_CHECKED_AT, -1L).takeIf { it >= 0 } ?: return true
+        return now() - checkedAt !in 0..CHECK_EVERY_MS // a clock set back counts as stale too
+    }
+
+    fun record(available: Boolean) {
+        prefs.edit().putBoolean(KEY_AVAILABLE, available).putLong(KEY_CHECKED_AT, now()).apply()
+    }
+
+    companion object {
+        private const val KEY_AVAILABLE = "esv_available"
+        private const val KEY_CHECKED_AT = "esv_checked_at"
+        /** Twice a day: the answer changes once, when the key is set, so there's no hurry. */
+        const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L
+
+        fun from(context: Context) = EsvAvailability(context.applicationContext.getSharedPreferences("esv_prefs", Context.MODE_PRIVATE))
+    }
+}
+
+/**
+ * Reads the ESV through our server (#377, docs/api_contract.md "ESV"), which calls Crossway's
+ * free, non-commercial ESV API (https://api.esv.org) with the key. The key never ships in the app:
+ * Crossway's conditions say "You may not sell, share, or publish your access key". The server
+ * also holds the key's 5,000 queries a day, 1,000 an hour and 60 a minute for every reader
+ * together; past them it answers 429 ([EsvBusyException]). So a chapter is fetched only when
+ * it's opened (no read-ahead), and search asks for one page at a time.
  *
- * Endpoints: `GET /v3/passage/html/` (one chapter) and `GET /v3/passage/search/` (word search:
- * the words go to Crossway, see docs/privacy-policy.md). What may be kept on the phone is decided
- * by [com.application.bibleapp.data.model.EsvStorage].
+ * Requests carry no account ([anonymousBackendRequest]): the server can't tell who opened which
+ * chapter, and Crossway sees only the server. What may be kept on the phone is decided by
+ * [com.application.bibleapp.data.model.EsvStorage].
  */
 class EsvBibleSource(
-    private val apiKey: String = BuildConfig.ESV_API_KEY,
-    private val baseUrl: String = "https://api.esv.org",
-    private val client: HttpClient = HttpClientProvider.client
+    private val availability: EsvAvailability? = null,
+    private val baseUrl: String = HttpClientProvider.BASE_URL,
+    private val client: HttpClient = HttpClientProvider.client,
+    private val log: (String) -> Unit = { Log.w(TAG, it) }
 ) {
-    /** False in a build made without the key (a fork's CI): ESV isn't offered then. */
-    val isConfigured: Boolean get() = apiKey.isNotBlank()
+    /** Whether the ESV is offered: only once our server has said it can serve it. */
+    val isAvailable: Boolean get() = availability?.isAvailable == true
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val checking = AtomicBoolean(false)
+
+    /**
+     * Asks the server in the background whether the ESV is available, when the last answer is
+     * old ([EsvAvailability.isStale]). Never waits: the version list shows what was known, and
+     * the ESV appears the next time it's built. A failed check (offline, a sleeping server that
+     * took too long) changes nothing and is tried again next time.
+     */
+    fun refreshAvailabilityIfStale() {
+        val availability = availability ?: return
+        if (!availability.isStale || !checking.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                checkAvailability()
+            } finally {
+                checking.set(false)
+            }
+        }
+    }
+
+    /** `GET /esv/status`, recorded in [availability]; a failure changes nothing. */
+    internal suspend fun checkAvailability() {
+        val availability = availability ?: return
+        try {
+            val response = client.get("$baseUrl/esv/status") { anonymousBackendRequest() }
+            if (response.status == HttpStatusCode.OK) {
+                availability.record(HttpClientProvider.json.decodeFromString(StatusDto.serializer(), response.bodyAsText()).available)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("ESV status check failed: ${e.message}")
+        }
+    }
 
     /** [bookId] [chapter] as Crossway's HTML, parsed; its verse count is what the chapter really has. */
     suspend fun fetchChapter(bookId: Int, chapter: Int): EsvHtmlParser.Chapter {
-        val path = "/v3/passage/html/?q=${chapterQuery(bookId, chapter).encodeURLParameter()}&$CHAPTER_OPTIONS"
-        val passage = HttpClientProvider.json.decodeFromString(PassageDto.serializer(), get(path))
-        return EsvHtmlParser.parse(passage.passages.joinToString(""))
+        val body = answer(client.get("$baseUrl/esv/chapters/$bookId/$chapter") { anonymousBackendRequest() })
+        return EsvHtmlParser.parse(HttpClientProvider.json.decodeFromString(ChapterDto.serializer(), body).html)
     }
 
     /** Page [page] (from 1) of Crossway's search for [query]. */
     suspend fun search(query: String, page: Int): EsvSearchPage {
-        val path = "/v3/passage/search/?q=${query.take(MAX_QUERY_LENGTH).encodeURLParameter()}" +
-            "&page-size=$SEARCH_PAGE_SIZE&page=$page"
-        val dto = HttpClientProvider.json.decodeFromString(SearchDto.serializer(), get(path))
+        val response = client.post("$baseUrl/esv/search") {
+            anonymousBackendRequest()
+            contentType(ContentType.Application.Json)
+            setBody(SearchRequestDto(query.trim().take(MAX_QUERY_LENGTH), page))
+        }
+        val dto = HttpClientProvider.json.decodeFromString(SearchDto.serializer(), answer(response))
         return EsvSearchPage(
             results = dto.results.mapNotNull { result ->
                 val ref = parseEsvReference(result.reference) ?: return@mapNotNull null
@@ -64,32 +140,35 @@ class EsvBibleSource(
         )
     }
 
-    private suspend fun get(path: String): String {
-        if (!isConfigured) throw IOException("No ESV API key in this build")
-        val response: HttpResponse = client.get(baseUrl + path) {
-            header("Authorization", "Token $apiKey")
-            timeout { requestTimeoutMillis = TIMEOUT_MS }
+    /** The body of a 200; otherwise what went wrong, as the server's code says (docs/api_contract.md). */
+    private suspend fun answer(response: HttpResponse): String = when (response.status) {
+        HttpStatusCode.OK -> response.bodyAsText()
+        HttpStatusCode.TooManyRequests -> {
+            val retryAfter = response.headers["Retry-After"]?.toLongOrNull()
+            log("Busy, retry after ${retryAfter}s")
+            throw EsvBusyException(retryAfter)
         }
-        when (response.status) {
-            HttpStatusCode.OK -> return response.bodyAsText()
-            HttpStatusCode.TooManyRequests -> {
-                val retryAfter = response.headers["Retry-After"]?.toLongOrNull()
-                Log.w(TAG, "Throttled, retry after ${retryAfter}s")
-                throw EsvBusyException(retryAfter)
-            }
-            // A key that was revoked or mistyped: only a new key fixes it (docs/bible-licensing.md).
-            HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> throw IOException("ESV API refused the key: ${response.status}")
-            else -> throw IOException("ESV API returned ${response.status}")
+        // ESV_UNAVAILABLE: the server has no key (any more). The ESV stops being offered.
+        HttpStatusCode.ServiceUnavailable -> {
+            availability?.record(false)
+            throw IOException("The server doesn't offer the ESV")
         }
+        else -> throw IOException("ESV request returned ${response.status}")
     }
 
     @Serializable
-    private data class PassageDto(val passages: List<String> = emptyList())
+    private data class StatusDto(val available: Boolean = false)
+
+    @Serializable
+    private data class ChapterDto(val html: String = "")
+
+    @Serializable
+    private data class SearchRequestDto(val q: String, val page: Int)
 
     @Serializable
     private data class SearchDto(
         val page: Int = 1,
-        @SerialName("total_pages") val totalPages: Int = 1,
+        val totalPages: Int = 1,
         val results: List<SearchResultDto> = emptyList()
     )
 
@@ -97,31 +176,10 @@ class EsvBibleSource(
     private data class SearchResultDto(val reference: String = "", val content: String = "")
 
     companion object {
-        private const val TAG = "EsvAPI"
-        private const val TIMEOUT_MS = 20_000L
+        private const val TAG = "EsvSource"
         const val SEARCH_PAGE_SIZE = 20
         private const val MAX_QUERY_LENGTH = 100
         private val WHITESPACE = Regex("""\s+""")
-
-        /**
-         * What a chapter request asks for: the text with its verse numbers, headings, psalm titles
-         * and footnotes, without the parts the reader shows itself (the reference, the copyright,
-         * which the chapter's credit carries in full) or doesn't offer (audio, cross-references).
-         */
-        private const val CHAPTER_OPTIONS = "include-passage-references=false&include-short-copyright=false" +
-            "&include-copyright=false&include-audio-link=false&include-crossrefs=false&include-css-link=false" +
-            "&include-footnotes=true&include-footnote-body=true&include-headings=true&include-subheadings=true" +
-            "&include-verse-numbers=true&include-first-verse-numbers=true&include-chapter-numbers=true" +
-            "&include-surrounding-chapters=false&include-book-titles=false&include-verse-anchors=false&wrapping-div=false"
-
-        /**
-         * A whole chapter as Crossway's verse ids, `BBCCC001-BBCCC999` (Genesis 1 is
-         * `01001001-01001999`), so a one-chapter book like Jude needs no special name.
-         */
-        internal fun chapterQuery(bookId: Int, chapter: Int): String {
-            val prefix = "%02d%03d".format(bookId, chapter)
-            return "${prefix}001-${prefix}999"
-        }
 
         /** "John 3:16" or "Song of Solomon 2:4" (a search result's reference) as a verse; null for a range or anything else. */
         internal fun parseEsvReference(reference: String): VerseRef? {

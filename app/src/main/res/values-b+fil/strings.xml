@@ -809,6 +809,7 @@
     <string name="practice_how_to_play">Paano laruin ang %1$s</string>
     <string name="practice_help_close">Sige</string>
     <string name="practice_read_instructions">Basahin ang talata, o i-tap ang Pakinggan para marinig ito.</string>
+    <string name="practice_read_no_speech">Basahin ang talata. Walang Pakinggan para sa ESV: hindi pinapayagan ng tagapaglathala nito, ang Crossway, ang text-to-speech.</string>
     <string name="practice_reference_instructions">I-tap ang tamang sagot sa apat na pagpipilian.</string>
     <string-array name="practice_help_gaps_steps">
         <item>May ilang salita sa talata na nakatago.</item>

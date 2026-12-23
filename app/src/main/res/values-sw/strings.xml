@@ -808,6 +808,7 @@
     <string name="practice_how_to_play">Jinsi ya kucheza %1$s</string>
     <string name="practice_help_close">Sawa</string>
     <string name="practice_read_instructions">Soma mstari, au gusa Sikiliza ili kuusikia.</string>
+    <string name="practice_read_no_speech">Soma mstari. Sikiliza haipatikani kwa ESV: mchapishaji wake, Crossway, haruhusu maandishi yake kusomwa kwa sauti ya kompyuta.</string>
     <string name="practice_reference_instructions">Gusa jibu sahihi kati ya chaguo nne.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Baadhi ya maneno ya mstari yamefichwa.</item>

@@ -696,6 +696,8 @@ private fun PracticePassagePage(
                         words = remember(text) { practiceWords(text) },
                         text = text,
                         languageCode = languageCode,
+                        // The ESV is never spoken (#377); a verse shown in the KJV instead may be.
+                        speechAllowed = shownInKjv || LicensedBibles.allowsSpeech(verse.versionId),
                         header = if (compact) headerFor(null) else ({}),
                         onContinue = { inIntro = false }
                     )
@@ -1198,22 +1200,25 @@ private fun blankFor(word: PracticeWord): String = if (word.isCharacter) "＿" e
 /**
  * A new passage's introduction (#479): the verse to read, or hear with Listen, before its first
  * game. Not a game: nothing is checked or counted. Continue, once it's read, and Skip, for a verse
- * already known, both lead to the games.
+ * already known, both lead to the games. Without [speechAllowed] (the ESV, #377) there's no Listen,
+ * and a line says why.
  */
 @Composable
 private fun ReadAndListen(
     words: List<PracticeWord>,
     text: String,
     languageCode: String?,
+    speechAllowed: Boolean,
     header: @Composable ColumnScope.() -> Unit,
     onContinue: () -> Unit
 ) {
-    val speaker = rememberVerseSpeaker(languageCode)
+    // No text-to-speech engine is even started for a verse that may not be spoken.
+    val speaker = rememberVerseSpeaker(languageCode.takeIf { speechAllowed })
     PracticePageLayout(
         header = header,
         verse = { VerseText(words.joinWords()) },
         controls = {
-            Instructions(R.string.practice_read_instructions)
+            Instructions(if (speechAllowed) R.string.practice_read_instructions else R.string.practice_read_no_speech)
             if (speaker?.available == true) {
                 OutlinedButton(onClick = { if (speaker.speaking) speaker.stop() else speaker.speak(text) }) {
                     Icon(

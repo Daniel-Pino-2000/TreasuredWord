@@ -78,6 +78,14 @@ object LicensedBibles {
         EsvBible.isEsv(versionId) -> false
         else -> YouVersionBibles.find(versionId)?.allowsAi ?: true
     }
+
+    /**
+     * Whether [versionId]'s text may be read aloud by text-to-speech (Memorize's Listen, #479).
+     * False for the ESV (#377): Crossway's permissions bar its text from "powering text-to-speech
+     * (TTS) or other synthetic audio generation technologies" (crossway.org/permissions, read
+     * 2026-12-22). The phone's own screen reader is the person's accessibility tool, not the app's.
+     */
+    fun allowsSpeech(versionId: String): Boolean = !EsvBible.isEsv(versionId)
 }
 
 /**

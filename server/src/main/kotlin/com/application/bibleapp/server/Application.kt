@@ -7,6 +7,9 @@ import com.application.bibleapp.server.ai.TopicRouter
 import com.application.bibleapp.server.db.startRetentionCleanup
 import com.application.bibleapp.server.email.EmailSender
 import com.application.bibleapp.server.email.GmailEmailSender
+import com.application.bibleapp.server.esv.EsvApiClient
+import com.application.bibleapp.server.esv.EsvQuota
+import com.application.bibleapp.server.esv.EsvSource
 import com.application.bibleapp.server.plugins.configureDatabases
 import com.application.bibleapp.server.plugins.configureMonitoring
 import com.application.bibleapp.server.plugins.configureRateLimiting
@@ -53,7 +56,8 @@ fun Application.module() {
         aiProvider = aiProvider,
         embeddingProvider = embeddingProvider,
         topicRouter = router?.takeIf { topicGuides },
-        keyPassagesRouter = router
+        keyPassagesRouter = router,
+        esv = EsvApiClient.fromConfig(environment.config)
     )
     // Warms both Cloudflare clients in the background, so the start isn't delayed (#347).
     launch(Dispatchers.IO) { aiProvider?.warmUp() }
@@ -78,7 +82,9 @@ internal suspend fun warmUpEmbeddings(guides: TopicGuideMatcher?, warmUpClient: 
  * limits to the next day. A [topicRouter] turns the Bible Helper's topic guides on (#319); they
  * need [embeddingProvider] too, and without either every question gets v5's instructions.
  * [keyPassagesRouter] gives search its key passages (#320); null leaves them out. Returns the
- * topic guide matcher, or null when the guides are off, for [module]'s warm-up (#341).
+ * topic guide matcher, or null when the guides are off, for [module]'s warm-up (#341). [esv] is
+ * Crossway's ESV API when ESV_API_KEY is set (#377); null makes the ESV routes answer
+ * ESV_UNAVAILABLE. Tests pass a fake, and an [esvQuota] that counts in memory.
  */
 fun Application.serverModule(
     emailSender: EmailSender?,
@@ -86,7 +92,9 @@ fun Application.serverModule(
     clock: Clock = Clock.systemUTC(),
     embeddingProvider: EmbeddingProvider? = null,
     topicRouter: TopicRouter? = null,
-    keyPassagesRouter: TopicRouter? = null
+    keyPassagesRouter: TopicRouter? = null,
+    esv: EsvSource? = null,
+    esvQuota: EsvQuota = EsvQuota(clock = clock)
 ): TopicGuideMatcher? {
     configureMonitoring()
     configureSerialization()
@@ -97,6 +105,6 @@ fun Application.serverModule(
     val search = embeddingProvider?.let { VerseSearch(it, clock = clock, keyPassages = keyPassagesRouter?.let(::KeyPassages)) }
     // Matching a question spends one embedding from search's daily cap (#319).
     val guides = topicRouter?.let { router -> search?.let { TopicGuideMatcher(router, it::embedQuery) } }
-    configureRouting(emailSender, aiProvider, search, clock, guides)
+    configureRouting(emailSender, aiProvider, search, clock, guides, esv, esvQuota)
     return guides
 }

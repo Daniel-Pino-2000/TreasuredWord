@@ -919,6 +919,8 @@
     <!-- Closes the "How to play" sheet (#476) -->
     <string name="practice_help_close">Got it</string>
     <string name="practice_read_instructions">Read the verse, or tap Listen to hear it.</string>
+    <!-- Memorize's Read and listen for an ESV verse (#377): Crossway bars text-to-speech, so there's no Listen button. -->
+    <string name="practice_read_no_speech">Read the verse. Listen isn\'t offered for the ESV: its publisher, Crossway, doesn\'t allow text-to-speech.</string>
     <string name="practice_reference_instructions">Tap the right one of the four choices.</string>
     <string-array name="practice_help_gaps_steps">
         <item>Some words of the verse are blanks.</item>
