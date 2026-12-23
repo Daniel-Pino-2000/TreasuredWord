@@ -995,4 +995,6 @@
     <string name="reader_missing_verses">May ilang talata ng kabanatang ito na wala sa bersyong ito.</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">Wala sa bersyong ito ang kabanata %1$d ng aklat na ito.</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">Wala sa bersyong ito ang kabanatang ito.</string>
 </resources>

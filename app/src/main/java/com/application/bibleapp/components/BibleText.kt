@@ -445,7 +445,10 @@ fun BibleText(
     /** The first verse of the paragraph at the top of the screen, reported as the user scrolls. */
     onTopVisibleVerseChange: (Int) -> Unit = {},
     /** Shown under the last paragraph, e.g. the translation's credit (#98). */
-    chapterFooter: @Composable () -> Unit = {}
+    chapterFooter: @Composable () -> Unit = {},
+    /** Shows [chapterFooter] under the title even with no verses: a chapter the version doesn't
+     *  have says so there (#552). Off otherwise, so a chapter not loaded yet shows nothing. */
+    footerWhenEmpty: Boolean = false
 ) {
     // A new LazyListState each time the verses list changes (a new chapter or translation), saved
     // so the reader keeps its place when the activity is recreated (#179). Turning the phone no
@@ -773,7 +776,7 @@ fun BibleText(
             }
         }
         // After every paragraph, so it never shifts their list indices (see the scroll effects above).
-        if (paragraphs.isNotEmpty()) {
+        if (paragraphs.isNotEmpty() || footerWhenEmpty) {
             item {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(modifier = Modifier.widthIn(max = MAX_READING_WIDTH).fillMaxWidth().padding(top = Spacing.xl)) {

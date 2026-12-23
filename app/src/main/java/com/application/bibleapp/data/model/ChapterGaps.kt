@@ -7,8 +7,14 @@ import kotlin.math.sqrt
  * its text stops before the chapter's last verse, [missingChapter] when the version doesn't have
  * the chapter after it. The reader says so under the chapter, so nobody takes a short chapter
  * for the whole one (with audio playing, the recording reads on past where the text stops).
+ * [chapterMissing] is the chapter itself not being in the version at all (#552): the reader says
+ * so in place of an empty page.
  */
-data class ChapterGap(val versesMissing: Boolean, val missingChapter: Int?)
+data class ChapterGap(val versesMissing: Boolean, val missingChapter: Int?, val chapterMissing: Boolean = false) {
+    companion object {
+        val CHAPTER_MISSING = ChapterGap(versesMissing = false, missingChapter = null, chapterMissing = true)
+    }
+}
 
 /**
  * Finds chapters a downloaded version really lacks verses in, without flagging the many ways
@@ -28,6 +34,16 @@ data class ChapterGap(val versesMissing: Boolean, val missingChapter: Int?)
  * - it's in [KNOWN_DIFFERENCES].
  */
 object ChapterGaps {
+
+    /**
+     * Whether a chapter that loaded with no verses is simply not in the version (#552), such as
+     * Korean 1910's 1 Peter 5 or a partial HelloAO Bible downloaded before #548 hid them. Not
+     * when the load had a [hasProblem] (a licensed chapter that couldn't be fetched says why
+     * itself) or the version isn't on the device ([versionOnDevice] false: nothing could be
+     * read, which says nothing about the version's text).
+     */
+    fun wholeChapterMissing(versesEmpty: Boolean, hasProblem: Boolean, versionOnDevice: Boolean): Boolean =
+        versesEmpty && !hasProblem && versionOnDevice
 
     /**
      * Chapters that end early in many Bibles without missing text: other numbering (2 Cor 13's

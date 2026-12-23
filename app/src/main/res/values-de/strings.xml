@@ -993,4 +993,6 @@
     <string name="reader_missing_verses">Einige Verse dieses Kapitels fehlen in dieser Übersetzung.</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">Kapitel %1$d dieses Buches fehlt in dieser Übersetzung.</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">Dieses Kapitel fehlt in dieser Übersetzung.</string>
 </resources>
