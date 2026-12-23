@@ -379,6 +379,17 @@
     <string name="library_missing_version">May mga highlight at tala sa %1$s, na hindi pa naka-download. Ipinapakita ang mga ito sa KJV hanggang i-download mo ito.</string>
     <string name="library_shown_in_kjv">Ipinapakita sa KJV</string>
     <string name="library_open_in_bible">Buksan sa Bibliya</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">Mga tala mo (%1$d)</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">Magdagdag ng tala</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="one">Ipakita ang lahat ng %d talata</item>
+        <item quantity="other">Ipakita ang lahat ng %d talata</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">Ipakita nang mas kaunti</string>
     <plurals name="verse_ref_with_more">
         <item quantity="one">%1$s at %2$d pa</item>
         <item quantity="other">%1$s at %2$d pa</item>

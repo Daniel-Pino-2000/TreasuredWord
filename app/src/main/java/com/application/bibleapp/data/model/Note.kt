@@ -17,3 +17,15 @@ data class Note(
     val deletedAt: String? = null,
     val syncStatus: SyncStatus = SyncStatus.PENDING
 )
+
+/**
+ * The notes that cover at least one of [verses], newest first — what a highlight's page in
+ * Library lists under its verse (#467). Matched by verse location only, so a note written in
+ * another translation of the same verses still counts.
+ */
+fun List<Note>.sharingVersesWith(verses: List<VerseLocationDto>): List<Note> {
+    if (verses.isEmpty()) return emptyList()
+    val wanted = verses.toSet()
+    return filter { note -> note.verses.any { it in wanted } }
+        .sortedWith(compareByDescending<Note> { it.createdAt }.thenByDescending { it.localId })
+}

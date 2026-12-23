@@ -377,6 +377,17 @@
     <string name="library_missing_version">Einige Markierungen und Notizen sind in %1$s, das nicht heruntergeladen ist. Bis du es herunterlädst, werden sie in der KJV angezeigt.</string>
     <string name="library_shown_in_kjv">In der KJV angezeigt</string>
     <string name="library_open_in_bible">In der Bibel öffnen</string>
+    <!-- Heading over the notes on a highlight's verses, on its Library page (#467). %1$d is how many notes -->
+    <string name="library_your_notes">Deine Notizen (%1$d)</string>
+    <!-- Button on a highlight's Library page with no notes yet: opens the note editor on its verses (#467) -->
+    <string name="library_add_note">Notiz hinzufügen</string>
+    <!-- Expands a long highlighted passage on its Library page (#467). %d is how many verses it covers -->
+    <plurals name="library_show_all_verses">
+        <item quantity="one">Ganzen Vers anzeigen</item>
+        <item quantity="other">Alle %d Verse anzeigen</item>
+    </plurals>
+    <!-- Collapses the expanded passage again (#467) -->
+    <string name="library_show_fewer_verses">Weniger anzeigen</string>
     <plurals name="verse_ref_with_more">
         <item quantity="one">%1$s +%2$d weiterer</item>
         <item quantity="other">%1$s +%2$d weitere</item>

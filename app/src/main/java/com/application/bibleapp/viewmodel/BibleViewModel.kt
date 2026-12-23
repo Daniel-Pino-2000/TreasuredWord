@@ -118,7 +118,10 @@ import com.application.bibleapp.data.local.NoInternetException
 data class NoteEditorState(
     val existingNote: Note?,
     val verses: List<VerseLocationDto>,
-    val text: String
+    val text: String,
+    /** The translation a new note is saved in; null means the reader's current one. A highlight's
+     *  page in Library sets the highlight's own, so the note matches it (#467). */
+    val versionId: String? = null
 ) {
     /** Whether closing the editor now would lose something — a non-blank new note, or any edit
      *  to an existing note's text or verses. Drives NoteEditorSheet's "Discard note?" guard. */
@@ -1409,6 +1412,14 @@ class BibleViewModel(
         openNoteEditorForNote(note)
     }
 
+    /** "Add a note" on a highlight's page in Library (#467): a new note over the highlight's
+     *  verses, in its translation. */
+    fun openNoteEditorForVerses(versionId: String, verses: List<VerseLocationDto>) {
+        if (verses.isEmpty()) return
+        val ordered = verses.sortedWith(compareBy({ it.bookId }, { it.chapter }, { it.verse }))
+        _noteEditor.value = NoteEditorState(existingNote = null, verses = ordered, text = "", versionId = versionId)
+    }
+
     fun updateNoteEditorText(text: String) {
         _noteEditor.update { it?.copy(text = text) }
     }
@@ -1435,7 +1446,7 @@ class BibleViewModel(
         viewModelScope.launch {
             val existing = state.existingNote
             if (existing == null) {
-                repository.createNote(_selectedVersion.value.id, state.verses, state.text)
+                repository.createNote(state.versionId ?: _selectedVersion.value.id, state.verses, state.text)
                 maybeOfferSignIn()
             } else {
                 repository.updateNote(existing.localId, state.verses, state.text)

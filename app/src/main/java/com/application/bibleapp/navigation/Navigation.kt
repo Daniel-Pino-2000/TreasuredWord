@@ -314,7 +314,11 @@ fun Navigation(
                 // Back to Library, whose snackbar's Undo puts the card back (#492). Only while
                 // this page is the one showing, so a late call can't pop Library itself.
                 onDeleted = { navController.popBackIfCurrent(backStackEntry) },
-                onBack = { navController.popBackIfCurrent(backStackEntry) }
+                onBack = { navController.popBackIfCurrent(backStackEntry) },
+                // A note listed on a highlight's page opens on its own page (#467).
+                onOpenNote = { noteId ->
+                    navController.navigate(Screen.LibraryItemDetail.createRoute(Screen.LibraryItemDetail.TYPE_NOTE, noteId))
+                }
             )
         }
 
