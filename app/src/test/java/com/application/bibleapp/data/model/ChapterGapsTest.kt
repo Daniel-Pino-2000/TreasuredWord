@@ -1,7 +1,9 @@
 package com.application.bibleapp.data.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -108,5 +110,27 @@ class ChapterGapsTest {
         // ceb_wp prints some short psalms as one verse: Psalm 1's six verses as verse 1.
         val gap = ChapterGaps.find(psalms, 1, lengths(1, 240), kjv(psalms, 1), structure(psalms, 1 to 1))
         assertNull(gap)
+    }
+
+    @Test
+    fun `an empty chapter of a version on the device is missing from it`() {
+        // Korean 1910's 1 Peter 5, or a partial Bible downloaded before #548 (#552).
+        assertTrue(ChapterGaps.wholeChapterMissing(versesEmpty = true, hasProblem = false, versionOnDevice = true))
+    }
+
+    @Test
+    fun `a chapter that couldn't be fetched keeps its own message`() {
+        // A licensed chapter offline or refused: the reader's offline / try-again state (#366).
+        assertFalse(ChapterGaps.wholeChapterMissing(versesEmpty = true, hasProblem = true, versionOnDevice = true))
+    }
+
+    @Test
+    fun `a version not on the device says nothing about its chapters`() {
+        assertFalse(ChapterGaps.wholeChapterMissing(versesEmpty = true, hasProblem = false, versionOnDevice = false))
+    }
+
+    @Test
+    fun `a chapter with verses isn't missing`() {
+        assertFalse(ChapterGaps.wholeChapterMissing(versesEmpty = false, hasProblem = false, versionOnDevice = true))
     }
 }

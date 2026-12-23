@@ -966,4 +966,6 @@
     <string name="reader_missing_verses">此译本缺少本章的部分经文。</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">此译本缺少本书第 %1$d 章。</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">此译本中没有这一章。</string>
 </resources>

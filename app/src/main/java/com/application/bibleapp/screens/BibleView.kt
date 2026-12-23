@@ -168,7 +168,8 @@ fun BibleView(
                     content.gap?.let { ChapterGapNote(it) }
                     TranslationCreditFooter(translationCredit, onOpenLink = links::openPage)
                 }
-            }
+            },
+            footerWhenEmpty = content.gap?.chapterMissing == true
         )
     }
 

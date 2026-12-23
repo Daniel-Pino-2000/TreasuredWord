@@ -967,4 +967,6 @@
     <string name="reader_missing_verses">이 역본에는 이 장의 일부 구절이 빠져 있어요.</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">이 역본에는 이 책의 %1$d장이 없어요.</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">이 역본에는 이 장이 없습니다.</string>
 </resources>

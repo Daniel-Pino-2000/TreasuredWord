@@ -57,6 +57,7 @@ import com.application.bibleapp.data.remote.groupVersionsByLanguage
 import com.application.bibleapp.data.remote.withBundledTranslation
 import com.application.bibleapp.data.repository.AuthRepository
 import com.application.bibleapp.data.repository.BibleRepository
+import com.application.bibleapp.data.repository.ChapterLoad
 import com.application.bibleapp.data.repository.NotificationTime
 import com.application.bibleapp.data.repository.ReadingPosition
 import com.application.bibleapp.data.repository.ReadingProgressRepository
@@ -833,7 +834,7 @@ class BibleViewModel(
             notes = repository.getNotesForChapter(ref.bookId, ref.chapter),
             // Only a YouVersion chapter not read yet can fail to load (#366); the reader says why.
             problem = load.problem.takeIf { load.verses.isEmpty() },
-            gap = chapterGap(ref, versionId, load.verses)
+            gap = if (chapterNotInVersion(versionId, load)) ChapterGap.CHAPTER_MISSING else chapterGap(ref, versionId, load.verses)
         )
     }
 
@@ -855,6 +856,15 @@ class BibleViewModel(
             structure = structure
         )
     }
+
+    /** Whether [load] is empty because [versionId] doesn't have the chapter (#552). */
+    private suspend fun chapterNotInVersion(versionId: String, load: ChapterLoad): Boolean =
+        // Asks the database only for an empty chapter, which is rare.
+        load.verses.isEmpty() && ChapterGaps.wholeChapterMissing(
+            versesEmpty = true,
+            hasProblem = load.problem != null,
+            versionOnDevice = repository.isVersionDownloaded(versionId)
+        )
 
     private fun List<VerseUI>.lengthsByNumber(): Map<Int, Int> =
         mapNotNull { verse -> verse.verse?.let { it to verse.text.removePrefix("¶ ").length } }.toMap()

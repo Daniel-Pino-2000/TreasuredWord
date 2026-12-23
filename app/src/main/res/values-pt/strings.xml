@@ -1017,4 +1017,6 @@
     <string name="reader_missing_verses">Alguns versículos deste capítulo estão faltando nesta versão.</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">O capítulo %1$d deste livro está faltando nesta versão.</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">Este capítulo não está nesta versão.</string>
 </resources>

@@ -23,12 +23,14 @@ import com.application.bibleapp.ui.theme.Spacing
 /**
  * Under a chapter whose text is short in this version (#538): right after its last verse, where
  * the missing ones would be, and above the translation's credit. Quiet like the credit, since
- * it's about the text rather than something to act on.
+ * it's about the text rather than something to act on. A chapter the version doesn't have at all
+ * (#552) shows only this, under its heading.
  */
 @Composable
 fun ChapterGapNote(gap: ChapterGap, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier = modifier.padding(bottom = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        if (gap.chapterMissing) NoteLine(stringResource(R.string.reader_chapter_not_in_version), color)
         if (gap.versesMissing) NoteLine(stringResource(R.string.reader_missing_verses), color)
         gap.missingChapter?.let { NoteLine(stringResource(R.string.reader_missing_chapter, it), color) }
     }

@@ -967,4 +967,6 @@
     <string name="reader_missing_verses">Beberapa ayat pasal ini tidak ada dalam versi ini.</string>
     <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
     <string name="reader_missing_chapter">Pasal %1$d kitab ini tidak ada dalam versi ini.</string>
+    <!-- In place of the text of a chapter the version doesn't have at all (#552) -->
+    <string name="reader_chapter_not_in_version">Pasal ini tidak ada dalam versi ini.</string>
 </resources>
