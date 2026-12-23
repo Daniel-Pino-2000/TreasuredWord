@@ -1089,4 +1089,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">One notification at %1$s, only on days a verse is due and you haven\'t practiced. You can change the time in Settings.</string>
     <string name="memorize_reminder_not_now">Not now</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Study notes</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Study notes · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Introduction to %1$s</string>
+    <string name="study_notes_download_body">Free notes from Tyndale House Publishers on what each verse means, its background, and the people and themes around it. Download them once to read them anywhere, even offline.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Download (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Downloading… %1$d%%</string>
+    <string name="study_notes_damaged">The study notes were damaged and have been removed. Download them again.</string>
+    <string name="study_notes_missing">This study note isn\'t available.</string>
+    <string name="study_notes_none_nearest">There\'s no study note on these verses. Here\'s the nearest one in this chapter.</string>
+    <string name="study_notes_none_in_chapter">There are no study notes for this chapter.</string>
+    <string name="study_notes_people_and_themes">People and themes</string>
+    <string name="study_notes_english_only">Study notes are only available in English.</string>
+    <string name="about_book_study">Study</string>
+    <string name="about_book_study_download">Read Tyndale\'s introduction to this book, with its people and themes. They come with the free study notes.</string>
+    <string name="about_book_intro_read_more">Read the full introduction</string>
+    <string name="about_book_people">People in this book</string>
+    <string name="about_book_themes">Themes</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Show all (%1$d)</string>
 </resources>

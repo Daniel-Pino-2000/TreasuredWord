@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.School
@@ -91,7 +92,8 @@ internal class SelectionMenuItem(val label: String, val icon: Painter, val onCli
  * hides Ask ("Ask about this verse", #132), as in release builds until the Bible Helper ships.
  *
  * Compare (#436) sits in portrait's header, beside Close, rather than as a sixth labeled action:
- * five already share portrait's row.
+ * five already share portrait's row. Study notes (#487), Tyndale's notes on the verses, is in a
+ * More (⋮) menu there, as in landscape.
  */
 @Composable
 fun VerseSelectionToolbar(
@@ -103,6 +105,7 @@ fun VerseSelectionToolbar(
     onAddNote: () -> Unit,
     onMemorize: () -> Unit,
     onCompare: () -> Unit,
+    onStudy: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     onAsk: (() -> Unit)? = null
@@ -125,6 +128,7 @@ fun VerseSelectionToolbar(
                 onAddNote = onAddNote,
                 onMemorize = onMemorize,
                 onCompare = onCompare,
+                onStudy = onStudy,
                 onCancel = onCancel,
                 onAsk = onAsk
             )
@@ -159,6 +163,11 @@ fun VerseSelectionToolbar(
                         Spacer(Modifier.size(Spacing.xs))
                         Text(stringResource(R.string.action_compare))
                     }
+                    // Study notes (#487) in a More menu, like landscape's: a second labeled button
+                    // left the "N verses selected" label one word per line on a 360 dp phone in German.
+                    SelectionMoreMenu(
+                        listOf(SelectionMenuItem(stringResource(R.string.study_notes_menu), rememberVectorPainter(Icons.Outlined.AutoStories), onStudy))
+                    )
                     IconButton(onClick = onCancel) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_cancel))
                     }
@@ -210,6 +219,7 @@ private fun LandscapeSelectionRow(
     onAddNote: () -> Unit,
     onMemorize: () -> Unit,
     onCompare: () -> Unit,
+    onStudy: () -> Unit,
     onCancel: () -> Unit,
     onAsk: (() -> Unit)?
 ) {
@@ -222,7 +232,8 @@ private fun LandscapeSelectionRow(
     }
     val alwaysInMore = listOf(
         SelectionMenuItem(stringResource(R.string.action_memorize), rememberVectorPainter(Icons.Outlined.School), onMemorize),
-        SelectionMenuItem(stringResource(R.string.compare_title), rememberVectorPainter(Icons.AutoMirrored.Outlined.CompareArrows), onCompare)
+        SelectionMenuItem(stringResource(R.string.compare_title), rememberVectorPainter(Icons.AutoMirrored.Outlined.CompareArrows), onCompare),
+        SelectionMenuItem(stringResource(R.string.study_notes_menu), rememberVectorPainter(Icons.Outlined.AutoStories), onStudy)
     )
 
     val textMeasurer = rememberTextMeasurer()

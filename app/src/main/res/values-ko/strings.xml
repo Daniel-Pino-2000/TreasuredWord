@@ -933,4 +933,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">복습할 구절이 있고 아직 연습하지 않은 날에만 %1$s에 알림을 한 번 보내 드려요. 시간은 설정에서 바꿀 수 있어요.</string>
     <string name="memorize_reminder_not_now">나중에</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">연구 노트</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">연구 노트 · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">%1$s 개요</string>
+    <string name="study_notes_download_body">Tyndale House Publishers의 무료 노트로 각 구절의 의미와 배경, 관련된 인물과 주제를 알아보세요. 한 번만 다운로드하면 오프라인에서도 어디서나 읽을 수 있어요.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">다운로드(%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">다운로드 중… %1$d%%</string>
+    <string name="study_notes_damaged">연구 노트가 손상되어 삭제했어요. 다시 다운로드하세요.</string>
+    <string name="study_notes_missing">이 연구 노트를 볼 수 없어요.</string>
+    <string name="study_notes_none_nearest">이 구절에는 연구 노트가 없어요. 이 장에서 가장 가까운 노트예요.</string>
+    <string name="study_notes_none_in_chapter">이 장에는 연구 노트가 없어요.</string>
+    <string name="study_notes_people_and_themes">인물과 주제</string>
+    <string name="study_notes_english_only">연구 노트는 영어로만 제공돼요.</string>
+    <string name="about_book_study">연구</string>
+    <string name="about_book_study_download">이 책에 대한 Tyndale의 개요와 인물, 주제를 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
+    <string name="about_book_intro_read_more">개요 전체 읽기</string>
+    <string name="about_book_people">이 책의 인물</string>
+    <string name="about_book_themes">주제</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">모두 보기(%1$d)</string>
 </resources>

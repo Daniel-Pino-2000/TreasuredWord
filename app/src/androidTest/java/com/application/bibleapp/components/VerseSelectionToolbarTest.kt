@@ -51,6 +51,7 @@ class VerseSelectionToolbarTest {
                     onAddNote = {},
                     onMemorize = {},
                     onCompare = {},
+                    onStudy = {},
                     onCancel = {},
                     onAsk = {}
                 )
@@ -106,6 +107,7 @@ class VerseSelectionToolbarTest {
                                 onAddNote = {},
                                 onMemorize = {},
                                 onCompare = {},
+                                onStudy = {},
                                 onCancel = {},
                                 onAsk = {}
                             )

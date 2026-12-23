@@ -983,4 +983,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Une notification à %1$s, seulement les jours où un verset est à revoir et où vous n\'avez pas pratiqué. Vous pouvez changer l\'heure dans les Paramètres.</string>
     <string name="memorize_reminder_not_now">Pas maintenant</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Notes d\'étude</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Notes d\'étude · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Introduction à %1$s</string>
+    <string name="study_notes_download_body">Des notes gratuites de Tyndale House Publishers sur le sens de chaque verset, son contexte, et les personnes et thèmes qui l\'entourent. Télécharge-les une fois pour les lire partout, même hors ligne.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Télécharger (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Téléchargement… %1$d %%</string>
+    <string name="study_notes_damaged">Les notes d\'étude étaient endommagées et ont été supprimées. Télécharge-les à nouveau.</string>
+    <string name="study_notes_missing">Cette note d\'étude n\'est pas disponible.</string>
+    <string name="study_notes_none_nearest">Il n\'y a pas de note d\'étude sur ces versets. Voici la plus proche dans ce chapitre.</string>
+    <string name="study_notes_none_in_chapter">Il n\'y a pas de notes d\'étude pour ce chapitre.</string>
+    <string name="study_notes_people_and_themes">Personnes et thèmes</string>
+    <string name="study_notes_english_only">Les notes d\'étude ne sont disponibles qu\'en anglais.</string>
+    <string name="about_book_study">Étude</string>
+    <string name="about_book_study_download">Lis l\'introduction de Tyndale à ce livre, avec ses personnes et ses thèmes. Elles font partie des notes d\'étude gratuites.</string>
+    <string name="about_book_intro_read_more">Lire toute l\'introduction</string>
+    <string name="about_book_people">Personnes de ce livre</string>
+    <string name="about_book_themes">Thèmes</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Tout afficher (%1$d)</string>
 </resources>

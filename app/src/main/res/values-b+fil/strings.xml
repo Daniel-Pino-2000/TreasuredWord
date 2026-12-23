@@ -961,4 +961,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Isang notification sa %1$s, sa mga araw lang na may talatang dapat ulitin at hindi ka pa nagsasanay. Mababago mo ang oras sa Settings.</string>
     <string name="memorize_reminder_not_now">Hindi muna</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Mga tala sa pag-aaral</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Mga tala sa pag-aaral · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Panimula sa %1$s</string>
+    <string name="study_notes_download_body">Libreng mga tala mula sa Tyndale House Publishers tungkol sa kahulugan ng bawat talata, ang pinagmulan nito, at ang mga tao at tema sa paligid nito. I-download nang isang beses para mabasa kahit saan, kahit offline.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">I-download (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Dina-download… %1$d%%</string>
+    <string name="study_notes_damaged">Nasira ang mga tala sa pag-aaral kaya inalis ang mga ito. I-download ulit.</string>
+    <string name="study_notes_missing">Hindi available ang talang ito.</string>
+    <string name="study_notes_none_nearest">Walang tala sa pag-aaral sa mga talatang ito. Ito ang pinakamalapit sa kabanatang ito.</string>
+    <string name="study_notes_none_in_chapter">Walang mga tala sa pag-aaral para sa kabanatang ito.</string>
+    <string name="study_notes_people_and_themes">Mga tao at tema</string>
+    <string name="study_notes_english_only">Sa Ingles lang available ang mga tala sa pag-aaral.</string>
+    <string name="about_book_study">Pag-aralan</string>
+    <string name="about_book_study_download">Basahin ang panimula ng Tyndale sa aklat na ito, kasama ang mga tao at tema nito. Kasama ang mga ito sa libreng mga tala sa pag-aaral.</string>
+    <string name="about_book_intro_read_more">Basahin ang buong panimula</string>
+    <string name="about_book_people">Mga tao sa aklat na ito</string>
+    <string name="about_book_themes">Mga tema</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Ipakita lahat (%1$d)</string>
 </resources>

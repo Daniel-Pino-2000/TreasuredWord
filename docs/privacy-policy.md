@@ -5,7 +5,7 @@ permalink: /privacy/
 
 # TreasuredWord privacy policy
 
-**Effective date:** December 22, 2026
+**Effective date:** December 23, 2026
 
 TreasuredWord is a free Bible reading app made by Daniel Pino, an independent developer. In this policy, "we" and "us" mean Daniel Pino, the developer of TreasuredWord. It explains what information the app uses, where it goes, and the choices you have. If you have questions, email [pinoponedaniel@gmail.com](mailto:pinoponedaniel@gmail.com).
 
@@ -103,12 +103,13 @@ We keep your account information until you delete your account. Technical logs a
 
 ## Content the app downloads
 
-To show Bible text, the verse of the day and your Google profile picture, and to play the chapter audio you listen to, the app downloads content from:
+To show Bible text, the verse of the day, study notes and your Google profile picture, and to play the chapter audio you listen to, the app downloads content from:
 
 - **[bible.helloao.org](https://bible.helloao.org)**: Bible translations you choose to download, and audio you choose to play (streamed from audio.bible.helloao.org while you listen, not saved on your phone).
 - **[OurManna](https://ourmanna.com)**: the daily verse.
 - **The [YouVersion Platform](https://developers.youversion.com)** (api.youversion.com), run by YouVersion, Inc.: the licensed translations listed under **Licensed versions** in the version picker, such as LBLA, NBLA, NASB and AMP. When you choose one, the app gets its list of books; after that it gets each chapter the first time you open it, or the first time a Bible Helper answer or a search by meaning shows a verse from it, and keeps it on your phone, so it opens offline next time. When you search one of these translations for words, the words you typed (up to 100 characters) are sent to YouVersion, which finds the verses in the whole translation; this happens as you type, once you pause, and not when you search for a verse reference (like "John 3:16") or have no internet, when the app searches only the chapters already on your phone. Each request tells YouVersion which translation and chapter, or which words, and carries the app's own key, which identifies TreasuredWord, not you. YouVersion may give each translation's publisher statistics on how often it's read, without information about who reads it. YouVersion's handling of these requests is covered by [its privacy policy](https://www.bible.com/privacy).
 - **Crossway's [ESV API](https://api.esv.org)** (api.esv.org), run by Crossway, the ESV's publisher: the **English Standard Version (ESV)**, listed under **Licensed versions** in the version picker. The app gets each chapter when you open it; Crossway's terms let the phone keep only about the last 500 verses you read, so older chapters are removed and fetched again if you open them later. When you search the ESV for words, the words you typed (up to 100 characters) are sent to Crossway, which finds the verses in the whole ESV and sends them back; the app shows those results without saving them. As with YouVersion, this happens as you type, once you pause, and not when you search for a verse reference or have no internet. Each request tells Crossway which chapter, or which words, and carries the app's own key, which identifies TreasuredWord, not you. Bible Helper answers and search by meaning never show ESV text, so they send Crossway nothing. Crossway's handling of these requests is covered by [its privacy policy](https://www.esv.org/about/privacy/).
+- **GitHub** (github.com, which sends the file from its release servers): the free Tyndale Open Study Notes, only when you choose to download them (from **Study** when you select verses, or **About this book**). They're downloaded once as one file and kept on your phone, so they work offline; the request asks only for that file.
 - **Google's image server**: your Google account's profile picture, only if you sign in with Google (see "Signing in with Google" above).
 
 These requests carry no TreasuredWord account information. Like any web request, they let those services see your device's internet (IP) address.

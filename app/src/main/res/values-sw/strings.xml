@@ -960,4 +960,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Arifa moja saa %1$s, siku tu ambazo mstari unapaswa kurudiwa na bado hujafanya mazoezi. Unaweza kubadilisha saa kwenye Mipangilio.</string>
     <string name="memorize_reminder_not_now">Si sasa</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Maelezo ya kujifunza</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Maelezo ya kujifunza · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Utangulizi wa %1$s</string>
+    <string name="study_notes_download_body">Maelezo ya bure kutoka Tyndale House Publishers kuhusu maana ya kila mstari, historia yake, na watu na mada zinazouzunguka. Yapakue mara moja ili uyasome popote, hata bila intaneti.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Pakua (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Inapakua… %1$d%%</string>
+    <string name="study_notes_damaged">Maelezo ya kujifunza yaliharibika na yameondolewa. Yapakue tena.</string>
+    <string name="study_notes_missing">Maelezo haya hayapatikani.</string>
+    <string name="study_notes_none_nearest">Hakuna maelezo kwa mistari hii. Haya ndiyo ya karibu zaidi katika sura hii.</string>
+    <string name="study_notes_none_in_chapter">Hakuna maelezo ya kujifunza kwa sura hii.</string>
+    <string name="study_notes_people_and_themes">Watu na mada</string>
+    <string name="study_notes_english_only">Maelezo ya kujifunza yanapatikana kwa Kiingereza tu.</string>
+    <string name="about_book_study">Jifunze</string>
+    <string name="about_book_study_download">Soma utangulizi wa Tyndale wa kitabu hiki, pamoja na watu na mada zake. Vinakuja na maelezo ya kujifunza ya bure.</string>
+    <string name="about_book_intro_read_more">Soma utangulizi wote</string>
+    <string name="about_book_people">Watu katika kitabu hiki</string>
+    <string name="about_book_themes">Mada</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Onyesha zote (%1$d)</string>
 </resources>

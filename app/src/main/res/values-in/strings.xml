@@ -933,4 +933,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Satu notifikasi pukul %1$s, hanya pada hari ada ayat yang perlu diulang dan Anda belum berlatih. Anda bisa mengubah waktunya di Setelan.</string>
     <string name="memorize_reminder_not_now">Nanti saja</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Catatan studi</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Catatan studi · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Pengantar %1$s</string>
+    <string name="study_notes_download_body">Catatan gratis dari Tyndale House Publishers tentang makna setiap ayat, latar belakangnya, serta tokoh dan tema di sekitarnya. Unduh sekali untuk membacanya di mana saja, bahkan saat offline.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Unduh (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Mengunduh… %1$d%%</string>
+    <string name="study_notes_damaged">Catatan studi rusak dan telah dihapus. Unduh lagi.</string>
+    <string name="study_notes_missing">Catatan studi ini tidak tersedia.</string>
+    <string name="study_notes_none_nearest">Tidak ada catatan studi untuk ayat-ayat ini. Ini catatan terdekat di pasal ini.</string>
+    <string name="study_notes_none_in_chapter">Tidak ada catatan studi untuk pasal ini.</string>
+    <string name="study_notes_people_and_themes">Tokoh dan tema</string>
+    <string name="study_notes_english_only">Catatan studi hanya tersedia dalam bahasa Inggris.</string>
+    <string name="about_book_study">Pelajari</string>
+    <string name="about_book_study_download">Baca pengantar Tyndale untuk kitab ini, beserta tokoh dan temanya. Semua itu ada dalam catatan studi gratis.</string>
+    <string name="about_book_intro_read_more">Baca pengantar lengkap</string>
+    <string name="about_book_people">Tokoh dalam kitab ini</string>
+    <string name="about_book_themes">Tema</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Lihat semua (%1$d)</string>
 </resources>
