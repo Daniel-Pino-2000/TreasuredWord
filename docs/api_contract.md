@@ -990,6 +990,21 @@ data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: Li
 
 20 results a page; there are more while `page < totalPages`.
 
+### `GET /api/v1/esv/audio/{bookId}/{chapter}`
+Auth: none (#422). Where Crossway's recording of the chapter streams from: the address its audio
+endpoint redirects to, read on the server without following it. The app streams the MP3 from
+there and saves none of it.
+
+```kotlin
+@Serializable
+data class EsvAudioResponse(val url: String) // https only
+```
+
+One Crossway query, except that the server keeps each chapter's address about ten minutes and
+answers from it without a query (so a pause or a seek costs nothing). Same validation, per-IP
+limits, `ESV_UNAVAILABLE`, `ESV_BUSY` and `ESV_FAILED` as a chapter; `404 NOT_FOUND` when Crossway
+has no recording of it.
+
 ---
 
 ## Deliberately deferred (not in v1)

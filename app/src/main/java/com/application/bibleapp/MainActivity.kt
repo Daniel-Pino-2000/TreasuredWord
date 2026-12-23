@@ -692,7 +692,7 @@ class MainActivity : AppCompatActivity() {
                                     // The book in the reader's names when it's the same version.
                                     val audioBookName = bookNames[audioItem.bookId]?.takeIf { selectedVersion.id == audioItem.versionId }
                                         ?: BibleBooks.getBookById(audioItem.bookId)?.name.orEmpty()
-                                    // Wordproject's credit links (#432); a failure (offline,
+                                    // Wordproject's and esv.org's credit links (#432, #422); a failure (offline,
                                     // no browser) shows in the app's snackbar.
                                     val audioLinks = rememberExternalLinks(onFailure = bibleViewModel::showMessage)
                                     ChapterAudioPlayer(
@@ -714,6 +714,7 @@ class MainActivity : AppCompatActivity() {
                                         onClose = audioViewModel::stop,
                                         onOpenWordprojectSite = { audioLinks.openPage(ChapterAudio.WORDPROJECT_URL) },
                                         onOpenWordprojectApp = { audioLinks.openStoreListing(ChapterAudio.WORDPROJECT_APP_ID) },
+                                        onOpenLink = audioLinks::openPage,
                                         modifier = if (compactHeight) Modifier.navigationBarsPadding() else Modifier,
                                         compact = compactHeight
                                     )

@@ -6,6 +6,7 @@ import com.application.bibleapp.server.auth.EmailCodeStore
 import com.application.bibleapp.server.auth.GoogleIdTokenVerifier
 import com.application.bibleapp.server.auth.getJwtConfig
 import com.application.bibleapp.server.email.EmailSender
+import com.application.bibleapp.server.esv.EsvAudioLinks
 import com.application.bibleapp.server.esv.EsvQuota
 import com.application.bibleapp.server.esv.EsvSource
 import com.application.bibleapp.server.models.ErrorResponse
@@ -61,7 +62,7 @@ fun Application.configureRouting(
             syncRoutes()
             aiRoutes(aiProvider, clock, guides)
             searchRoutes(search, clock)
-            esvRoutes(esv, esvQuota)
+            esvRoutes(esv, esvQuota, EsvAudioLinks(clock))
         }
     }
 }

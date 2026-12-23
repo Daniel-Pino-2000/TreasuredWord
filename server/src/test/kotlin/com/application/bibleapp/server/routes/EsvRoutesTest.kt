@@ -11,6 +11,7 @@ import com.application.bibleapp.server.esv.EsvSearchResults
 import com.application.bibleapp.server.esv.EsvSource
 import com.application.bibleapp.server.esv.EsvThrottled
 import com.application.bibleapp.server.models.ErrorResponse
+import com.application.bibleapp.server.models.EsvAudioResponse
 import com.application.bibleapp.server.models.EsvChapterResponse
 import com.application.bibleapp.server.models.EsvSearchRequest
 import com.application.bibleapp.server.models.EsvSearchResponse
@@ -64,7 +65,8 @@ import kotlin.test.assertTrue
 class EsvRoutesTest {
 
     private class FakeEsv(
-        var chapter: suspend (Int, Int) -> String = { book, chapter -> "<p>made-up $book:$chapter</p>" }
+        var chapter: suspend (Int, Int) -> String = { book, chapter -> "<p>made-up $book:$chapter</p>" },
+        var audio: suspend (Int, Int) -> String? = { book, chapter -> "https://audio.example/made-up/$book-$chapter.mp3" }
     ) : EsvSource {
         val calls = mutableListOf<String>()
         override suspend fun chapterHtml(bookId: Int, chapter: Int): String {
@@ -74,6 +76,10 @@ class EsvRoutesTest {
         override suspend fun search(query: String, page: Int): EsvSearchResults {
             calls += "search $query $page"
             return EsvSearchResults(page, 2, listOf(EsvSearchHit("John 1:1", "made-up")))
+        }
+        override suspend fun chapterAudioUrl(bookId: Int, chapter: Int): String? {
+            calls += "audio $bookId:$chapter"
+            return audio(bookId, chapter)
         }
     }
 
@@ -98,6 +104,50 @@ class EsvRoutesTest {
             contentType(ContentType.Application.Json)
             setBody(EsvSearchRequest(q, page))
         }
+
+    private suspend fun HttpClient.audio(book: Int, chapter: Int, ip: String = "203.0.113.20"): HttpResponse =
+        get("/api/v1/esv/audio/$book/$chapter") { header("True-Client-IP", ip) }
+
+    @Test
+    fun aChaptersRecordingAddressIsLookedUpOnceForAWhile() = testApplication {
+        val fake = FakeEsv()
+        val client = start(fake)
+
+        val response = client.audio(43, 3)
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(EsvAudioResponse("https://audio.example/made-up/43-3.mp3"), response.body<EsvAudioResponse>())
+
+        assertEquals(HttpStatusCode.OK, client.audio(43, 3).status)
+        assertEquals(HttpStatusCode.OK, client.audio(43, 4).status)
+        assertEquals(listOf("audio 43:3", "audio 43:4"), fake.calls, "a kept address costs no query")
+    }
+
+    @Test
+    fun aKeptAddressDoesNotWaitForTheQuota() = testApplication {
+        val fake = FakeEsv()
+        val client = start(fake, EsvQuota(EsvQuotaTest.MemoryUsageStore(), Clock.systemUTC(), perMinute = 1))
+
+        assertEquals(HttpStatusCode.OK, client.audio(19, 23).status)
+        assertEquals(HttpStatusCode.OK, client.audio(19, 23).status, "pausing and coming back works past the limit")
+        assertEquals(HttpStatusCode.TooManyRequests, client.audio(19, 24).status)
+    }
+
+    @Test
+    fun audioIsRefusedOutsideTheBibleWithoutAKeyOrWithoutARecording() = testApplication {
+        val fake = FakeEsv(audio = { _, _ -> null })
+        val client = start(fake)
+        assertEquals(HttpStatusCode.BadRequest, client.audio(67, 1).status)
+        assertEquals(HttpStatusCode.BadRequest, client.audio(1, 151).status)
+        assertEquals(HttpStatusCode.NotFound, client.audio(1, 1).status)
+        assertEquals(listOf("audio 1:1"), fake.calls)
+    }
+
+    @Test
+    fun withoutAKeyThereIsNoAudio() = testApplication {
+        val audio = start(esv = null).audio(43, 3)
+        assertEquals(HttpStatusCode.ServiceUnavailable, audio.status)
+        assertEquals("ESV_UNAVAILABLE", audio.body<ErrorResponse>().code)
+    }
 
     @Test
     fun withoutAKeyTheEsvIsNotAvailable() = testApplication {

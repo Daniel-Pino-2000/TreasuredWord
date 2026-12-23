@@ -2,6 +2,7 @@ package com.application.bibleapp.data.model
 
 import androidx.annotation.StringRes
 import com.application.bibleapp.R
+import com.application.bibleapp.data.remote.HttpClientProvider
 
 /** Who made a set of recordings, which decides how the player credits them (#432). */
 enum class AudioSource {
@@ -10,7 +11,11 @@ enum class AudioSource {
 
     /** Wordproject's recordings: the player names Wordproject and links to its site and audio
      *  app on every chapter, as its copyright page asks. */
-    WORDPROJECT
+    WORDPROJECT,
+
+    /** Crossway's own ESV recordings, through its ESV API (#422): the player shows Crossway's
+     *  full ESV notice with a link to esv.org, as its audio permissions ask. */
+    CROSSWAY
 }
 
 /**
@@ -36,7 +41,8 @@ enum class AudioNarrator(
     WORDPROJECT_CANTONESE(
         "wordproject_cantonese", "Wordproject", AudioSource.WORDPROJECT,
         dialect = R.string.audio_dialect_cantonese
-    );
+    ),
+    CROSSWAY("crossway", EsvBible.PUBLISHER, AudioSource.CROSSWAY);
 
     companion object {
         fun byId(id: String?): AudioNarrator? = entries.firstOrNull { it.id == id }
@@ -78,6 +84,13 @@ data class ChapterAudioItem(
  *   voice (no license written down anywhere), the CUV Modern Punctuation texts
  *   (`cmn_cuvmps`/`cmn_cuvmpt`, CC BY-NC-ND).
  *
+ * The ESV's recordings (#422) are Crossway's own, read by a person (never text-to-speech, which
+ * Crossway bars). Their address isn't fixed: [url] points at our server's
+ * `/esv/audio/{bookId}/{chapter}`, which looks up where Crossway streams the chapter from with the
+ * key only the server has, and the player's [EsvAudioResolver][com.application.bibleapp.audio.EsvAudioResolver]
+ * swaps that in before streaming. Streamed only, like every recording here: nothing is saved, so
+ * the 500-verse storage limit isn't touched. Each chapter is one of the key's queries.
+ *
  * If HelloAO ever stops serving a file, the player says it couldn't play it; the text is untouched.
  */
 object ChapterAudio {
@@ -112,8 +125,12 @@ object ChapterAudio {
         "kor_old" to Recordings("kor_old", listOf(AudioNarrator.WORDPROJECT)),
         "cmn_cuv" to wordprojectChinese,
         "cmn_cu1" to wordprojectChinese,
-        "deu_l12" to Recordings("deu_l12", listOf(AudioNarrator.WORDPROJECT), LutherChapterBreaks.unrecorded)
+        "deu_l12" to Recordings("deu_l12", listOf(AudioNarrator.WORDPROJECT), LutherChapterBreaks.unrecorded),
+        EsvBible.ID to Recordings(EsvBible.ID, listOf(AudioNarrator.CROSSWAY))
     )
+
+    /** Our server's address for an ESV chapter's recording (#422); see the class comment. */
+    const val ESV_AUDIO_PATH = "/esv/audio"
 
     /** The version's narrators, empty when it has no audio. */
     fun narrators(versionId: String): List<AudioNarrator> = recordingsByVersion[versionId]?.narrators.orEmpty()
@@ -149,6 +166,9 @@ object ChapterAudio {
         val recordings = recordingsByVersion[item.versionId] ?: return null
         if (item.narrator !in recordings.narrators) return null
         if (!isRecorded(item.versionId, item.bookId, item.chapter)) return null
+        if (EsvBible.isEsv(item.versionId)) {
+            return "${HttpClientProvider.BASE_URL}$ESV_AUDIO_PATH/${item.bookId}/${item.chapter}"
+        }
         val code = UsfmBookCodes.code(item.bookId) ?: return null
         return "$BASE_URL/${recordings.source}/$code/${item.chapter}/audio/${item.narrator.file}.mp3"
     }

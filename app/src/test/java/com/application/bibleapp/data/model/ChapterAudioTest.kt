@@ -154,4 +154,18 @@ class ChapterAudioTest {
         assertNull(ChapterAudio.unrecordedNext(kjvJoel1))
         assertNull(ChapterAudio.unrecordedNext(luther(66, 22)))
     }
+
+    @Test
+    fun `an ESV chapter plays through our server, read by Crossway (#422)`() {
+        assertTrue(ChapterAudio.hasAudio(EsvBible.ID))
+        assertEquals(listOf(AudioNarrator.CROSSWAY), ChapterAudio.narrators(EsvBible.ID))
+        val esvJohn3 = ChapterAudioItem(EsvBible.ID, bookId = 43, chapter = 3, narrator = AudioNarrator.CROSSWAY)
+
+        assertEquals("https://treasuredword.onrender.com/api/v1/esv/audio/43/3", ChapterAudio.url(esvJohn3))
+        assertEquals(esvJohn3, ChapterAudio.parseMediaId(esvJohn3.mediaId))
+        assertEquals(esvJohn3.copy(chapter = 4), ChapterAudio.playableNext(esvJohn3))
+        assertNull("another version's narrator", ChapterAudio.url(esvJohn3.copy(narrator = AudioNarrator.SOUER)))
+        assertNull("not a chapter", ChapterAudio.url(esvJohn3.copy(chapter = 22)))
+        assertNull("Crossway didn't record the BSB", ChapterAudio.url(john3.copy(narrator = AudioNarrator.CROSSWAY)))
+    }
 }

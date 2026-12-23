@@ -6,7 +6,9 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.config.ApplicationConfig
@@ -15,6 +17,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.net.URI
 
 /** One verse of a Crossway search result: its reference ("John 3:16") and its text. */
 data class EsvSearchHit(val reference: String, val content: String)
@@ -39,6 +42,12 @@ interface EsvSource {
 
     /** Page [page] (from 1) of Crossway's word search for [query]. */
     suspend fun search(query: String, page: Int): EsvSearchResults
+
+    /**
+     * Where Crossway's recording of [bookId] [chapter] streams from (#422): the https address its
+     * audio endpoint redirects to, or null when it has none. Only the address passes through here.
+     */
+    suspend fun chapterAudioUrl(bookId: Int, chapter: Int): String?
 }
 
 /**
@@ -46,7 +55,7 @@ interface EsvSource {
  * the ESV_API_KEY environment variable. The key never leaves the server: the conditions say "You
  * may not sell, share, or publish your access key", and inside the APK anyone could have read it.
  * Every call here counts against the key's 5,000 a day, 1,000 an hour and 60 a minute, so the
- * routes ask [EsvQuota] first. Nothing is cached: each chapter the app asks for is one query.
+ * routes ask [EsvQuota] first. No text is cached: each chapter the app asks for is one query.
  */
 class EsvApiClient(
     private val apiKey: String,
@@ -55,6 +64,9 @@ class EsvApiClient(
 ) : EsvSource {
     private val client = HttpClient(engine) {
         install(HttpTimeout) { requestTimeoutMillis = TIMEOUT_MILLIS }
+        // The audio endpoint answers with a redirect to the MP3; its address is what the app
+        // needs (chapterAudioUrl), so redirects are read here, never followed.
+        followRedirects = false
     }
 
     override suspend fun chapterHtml(bookId: Int, chapter: Int): String {
@@ -68,22 +80,50 @@ class EsvApiClient(
         return EsvSearchResults(dto.page, dto.totalPages, dto.results.map { EsvSearchHit(it.reference, it.content) })
     }
 
+    override suspend fun chapterAudioUrl(bookId: Int, chapter: Int): String? {
+        val response = send("/v3/passage/audio/?q=${chapterQuery(bookId, chapter).encodeURLParameter()}")
+        if (response.status.value !in REDIRECTS) {
+            check(response)
+            log.warn("ESV API: audio answered HTTP {} instead of a redirect", response.status.value)
+            throw EsvFailed("ESV audio answered ${response.status.value} instead of a redirect")
+        }
+        val location = response.headers[HttpHeaders.Location]?.trim().orEmpty()
+        if (location.isEmpty()) return null
+        val url = try {
+            URI(baseUrl + "/").resolve(location)
+        } catch (e: IllegalArgumentException) {
+            throw EsvFailed("ESV audio redirected to an unreadable address", e)
+        }
+        // The app streams from it: only https, so nothing about a reader goes out in the clear.
+        if (url.scheme != "https" || url.host.isNullOrEmpty()) throw EsvFailed("ESV audio redirected to a non-https address")
+        return url.toString()
+    }
+
     private suspend fun get(path: String): String {
-        val response = try {
+        val response = send(path)
+        check(response)
+        return try {
+            response.bodyAsText()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw EsvFailed("Couldn't read the ESV API's answer", e)
+        }
+    }
+
+    private suspend fun send(path: String): HttpResponse =
+        try {
             client.get(baseUrl + path) { header("Authorization", "Token $apiKey") }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             throw EsvFailed("Couldn't reach the ESV API", e)
         }
+
+    /** Returns for 200; throws [EsvThrottled] or [EsvFailed] for anything else. */
+    private fun check(response: HttpResponse) {
         when (response.status) {
-            HttpStatusCode.OK -> return try {
-                response.bodyAsText()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                throw EsvFailed("Couldn't read the ESV API's answer", e)
-            }
+            HttpStatusCode.OK -> return
             HttpStatusCode.TooManyRequests -> {
                 val retryAfter = response.headers["Retry-After"]?.toLongOrNull()
                 log.warn("ESV API: throttled, retry after {}s", retryAfter)
@@ -120,6 +160,7 @@ class EsvApiClient(
         const val DEFAULT_BASE_URL = "https://api.esv.org"
         private const val TIMEOUT_MILLIS = 20_000L
         const val SEARCH_PAGE_SIZE = 20
+        private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 
         /**
          * What a chapter request asks for: the text with its verse numbers, headings, psalm titles

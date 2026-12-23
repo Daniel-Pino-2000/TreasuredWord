@@ -1,10 +1,12 @@
 package com.application.bibleapp.server.routes
 
+import com.application.bibleapp.server.esv.EsvAudioLinks
 import com.application.bibleapp.server.esv.EsvFailed
 import com.application.bibleapp.server.esv.EsvQuota
 import com.application.bibleapp.server.esv.EsvSource
 import com.application.bibleapp.server.esv.EsvThrottled
 import com.application.bibleapp.server.models.ErrorResponse
+import com.application.bibleapp.server.models.EsvAudioResponse
 import com.application.bibleapp.server.models.EsvChapterResponse
 import com.application.bibleapp.server.models.EsvSearchRequest
 import com.application.bibleapp.server.models.EsvSearchResponse
@@ -41,13 +43,16 @@ const val ESV_SEARCH_MAX_PAGE = 50
  *   only after this says yes.
  * - `GET /esv/chapters/{bookId}/{chapter}`: one chapter as Crossway's HTML.
  * - `POST /esv/search`: one page of Crossway's word search; POST so the words never land in a URL.
+ * - `GET /esv/audio/{bookId}/{chapter}`: where Crossway's recording of the chapter streams from
+ *   (#422). The app streams the MP3 from Crossway itself; [audioLinks] keeps the address a few
+ *   minutes, so pausing and coming back doesn't cost another query.
  *
- * Nothing is kept: the text goes straight back to the app, which stores at most 500 verses.
+ * No text is kept: it goes straight back to the app, which stores at most 500 verses.
  * [quota] holds the key's 60/1,000/5,000 for everyone together, and the `esv` zones hold each IP
  * to its share. With [source] null (no key) every route but status answers ESV_UNAVAILABLE. These
  * paths are left out of the request log (Monitoring.kt).
  */
-fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota) {
+fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota, audioLinks: EsvAudioLinks = EsvAudioLinks()) {
     route("/esv") {
         get("/status") {
             call.respond(HttpStatusCode.OK, EsvStatusResponse(available = source != null))
@@ -57,8 +62,8 @@ fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota) {
                 get("/chapters/{bookId}/{chapter}") {
                     val bookId = call.parameters["bookId"]?.toIntOrNull()
                     val chapter = call.parameters["chapter"]?.toIntOrNull()
-                    if (bookId == null || bookId !in 1..66 || chapter == null || chapter !in 1..150) {
-                        call.respond(HttpStatusCode.BadRequest, ErrorResponse("VALIDATION_ERROR", "bookId must be 1-66 and chapter 1-150"))
+                    if (bookId == null || chapter == null || !isChapter(bookId, chapter)) {
+                        call.respondNotAChapter()
                         return@get
                     }
                     val esv = source ?: return@get call.respondEsvUnavailable()
@@ -67,6 +72,24 @@ fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota) {
                         call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "The ESV has no such chapter"))
                     } else {
                         call.respond(HttpStatusCode.OK, EsvChapterResponse(html))
+                    }
+                }
+                get("/audio/{bookId}/{chapter}") {
+                    val bookId = call.parameters["bookId"]?.toIntOrNull()
+                    val chapter = call.parameters["chapter"]?.toIntOrNull()
+                    if (bookId == null || chapter == null || !isChapter(bookId, chapter)) {
+                        call.respondNotAChapter()
+                        return@get
+                    }
+                    val esv = source ?: return@get call.respondEsvUnavailable()
+                    val lookUp: suspend () -> AudioLink = { AudioLink(audioLinks.get(bookId, chapter) { esv.chapterAudioUrl(bookId, chapter) }) }
+                    // A kept address costs no query, so it doesn't wait for the quota.
+                    val link = if (audioLinks.isFresh(bookId, chapter)) lookUp() else call.askCrossway(quota, lookUp) ?: return@get
+                    val url = link.url
+                    if (url == null) {
+                        call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "The ESV has no recording of that chapter"))
+                    } else {
+                        call.respond(HttpStatusCode.OK, EsvAudioResponse(url))
                     }
                 }
                 post("/search") {
@@ -98,6 +121,14 @@ fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota) {
         }
     }
 }
+
+/** A looked-up recording's address, null when Crossway has none (so [askCrossway]'s null still means "answered"). */
+private class AudioLink(val url: String?)
+
+private fun isChapter(bookId: Int, chapter: Int) = bookId in 1..66 && chapter in 1..150
+
+private suspend fun ApplicationCall.respondNotAChapter() =
+    respond(HttpStatusCode.BadRequest, ErrorResponse("VALIDATION_ERROR", "bookId must be 1-66 and chapter 1-150"))
 
 private suspend fun ApplicationCall.respondEsvUnavailable() =
     respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("ESV_UNAVAILABLE", "The ESV isn't available on this server"))

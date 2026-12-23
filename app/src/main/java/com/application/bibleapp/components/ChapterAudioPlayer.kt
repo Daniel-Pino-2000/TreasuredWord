@@ -51,6 +51,7 @@ import com.application.bibleapp.audio.CHAPTER_AUDIO_SKIP_MS
 import com.application.bibleapp.data.model.AudioNarrator
 import com.application.bibleapp.data.model.AudioSource
 import com.application.bibleapp.data.model.ChapterAudio
+import com.application.bibleapp.data.model.EsvBible
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.viewmodel.ChapterAudioState
 import java.text.NumberFormat
@@ -62,7 +63,8 @@ import java.text.NumberFormat
  * phone left the chapter's name about 100 dp; [compact] (landscape) keeps everything in one row,
  * so the reader keeps its height. The credit line names the narrator and the version, and opens
  * the narrator choice when there's more than one. Wordproject's recordings (#432) add a row of
- * links to its site and audio app under it, on every chapter, as its copyright page asks.
+ * links to its site and audio app under it, on every chapter, as its copyright page asks;
+ * Crossway's ESV recordings (#422) add the ESV notice, with "ESV" linked to esv.org.
  */
 @Composable
 fun ChapterAudioPlayer(
@@ -80,6 +82,8 @@ fun ChapterAudioPlayer(
     onClose: () -> Unit,
     onOpenWordprojectSite: () -> Unit,
     onOpenWordprojectApp: () -> Unit,
+    /** Opens a credit's link (esv.org under ESV audio). */
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
@@ -113,7 +117,8 @@ fun ChapterAudioPlayer(
                     chapterTitle = chapterTitle,
                     credit = when (item.narrator.source) {
                         AudioSource.BEREAN -> stringResource(R.string.audio_read_by, narratorLabel(item.narrator), versionLabel)
-                        AudioSource.WORDPROJECT -> stringResource(R.string.audio_recorded_by, narratorLabel(item.narrator), versionLabel)
+                        AudioSource.WORDPROJECT, AudioSource.CROSSWAY ->
+                            stringResource(R.string.audio_recorded_by, narratorLabel(item.narrator), versionLabel)
                     },
                     narrators = narrators,
                     selected = item.narrator,
@@ -188,8 +193,18 @@ fun ChapterAudioPlayer(
                     modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xs)
                 )
             }
-            if (item.narrator.source == AudioSource.WORDPROJECT) {
-                WordprojectLinks(onOpenSite = onOpenWordprojectSite, onOpenApp = onOpenWordprojectApp)
+            when (item.narrator.source) {
+                AudioSource.WORDPROJECT -> WordprojectLinks(onOpenSite = onOpenWordprojectSite, onOpenApp = onOpenWordprojectApp)
+                // Crossway's audio permissions: the notice "must fully be listed" with ESV audio,
+                // and the API's terms want esv.org linked wherever the ESV is used (#422).
+                AudioSource.CROSSWAY -> LicensedTextCredit(
+                    tag = EsvBible.ABBREVIATION,
+                    publisherUrl = EsvBible.URL,
+                    notice = EsvBible.NOTICE,
+                    onOpenLink = onOpenLink,
+                    modifier = Modifier.padding(bottom = Spacing.xs)
+                )
+                AudioSource.BEREAN -> Unit
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
         }
