@@ -252,6 +252,8 @@
         <item quantity="other">%d verses selected</item>
     </plurals>
     <string name="selection_cancel">Cancel selection</string>
+    <!-- Landscape selection bar: the ⋮ button opening Memorize, Compare and other reading tools (#484) -->
+    <string name="selection_more">More actions</string>
 
     <!-- Highlights -->
     <string name="highlight_remove">Remove highlight</string>

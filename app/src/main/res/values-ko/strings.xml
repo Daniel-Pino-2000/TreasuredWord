@@ -225,6 +225,8 @@
         <item quantity="other">%d개 절 선택됨</item>
     </plurals>
     <string name="selection_cancel">선택 취소</string>
+    <!-- Landscape selection bar: the ⋮ button opening Memorize, Compare and other reading tools (#484) -->
+    <string name="selection_more">추가 작업</string>
 
     <string name="highlight_remove">하이라이트 삭제</string>
     <string name="highlight_color_generic">하이라이트 색상</string>
