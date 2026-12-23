@@ -932,6 +932,8 @@
 
     <!-- Compare a verse across versions (#436) -->
     <string name="action_compare">Vergleichen</string>
+    <!-- Opens the study notes on the selected verses, beside Compare (#557) -->
+    <string name="action_study">Studieren</string>
     <string name="compare_title">Übersetzungen vergleichen</string>
     <string name="compare_add_version">Übersetzung hinzufügen</string>
     <string name="compare_choose_title">Zu vergleichende Übersetzungen</string>

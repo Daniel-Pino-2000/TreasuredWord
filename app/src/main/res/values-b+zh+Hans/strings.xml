@@ -907,6 +907,8 @@
 
     <!-- Compare a verse across versions (#436) -->
     <string name="action_compare">对照</string>
+    <!-- Opens the study notes on the selected verses, beside Compare (#557) -->
+    <string name="action_study">研读</string>
     <string name="compare_title">对照译本</string>
     <string name="compare_add_version">添加译本</string>
     <string name="compare_choose_title">要对照的译本</string>

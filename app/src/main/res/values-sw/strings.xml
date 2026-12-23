@@ -933,6 +933,8 @@
 
     <!-- Compare a verse across versions (#436) -->
     <string name="action_compare">Linganisha</string>
+    <!-- Opens the study notes on the selected verses, beside Compare (#557) -->
+    <string name="action_study">Jifunze</string>
     <string name="compare_title">Linganisha matoleo</string>
     <string name="compare_add_version">Ongeza toleo</string>
     <string name="compare_choose_title">Matoleo ya kulinganisha</string>

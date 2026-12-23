@@ -1058,6 +1058,8 @@
 
     <!-- Compare a verse across versions (#436) -->
     <string name="action_compare">Compare</string>
+    <!-- Opens the study notes on the selected verses, beside Compare (#557) -->
+    <string name="action_study">Study</string>
     <!-- Compare (#436): the sheet's title, and the landscape toolbar icon's description. -->
     <string name="compare_title">Compare versions</string>
     <!-- Opens the list of the phone's versions to choose which ones Compare shows. -->

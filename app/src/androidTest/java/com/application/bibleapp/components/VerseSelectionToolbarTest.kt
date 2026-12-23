@@ -85,6 +85,61 @@ class VerseSelectionToolbarTest {
         compose.onNodeWithText(context.getString(R.string.share_as_image)).assertExists()
     }
 
+    /** Portrait's card in a window [width] wide, with [count] verses selected (#557). */
+    private fun showPortraitToolbar(width: Dp, count: Int = 1, onStudy: () -> Unit = {}) {
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(width, 800.dp))) {
+                BibleAppTheme {
+                    Box(Modifier.fillMaxWidth()) {
+                        VerseSelectionToolbar(
+                            selectionCount = count,
+                            onColorSelected = {},
+                            onCopy = {},
+                            onShare = {},
+                            onShareImage = {},
+                            onAddNote = {},
+                            onMemorize = {},
+                            onCompare = {},
+                            onStudy = onStudy,
+                            onCancel = {},
+                            onAsk = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun portraitShowsStudyBesideCompareAndItOpensStudyNotes() {
+        var studied = false
+        showPortraitToolbar(480.dp, onStudy = { studied = true })
+        // Compare and Study both with their labels.
+        compose.onAllNodes(hasTestTag(HEADER_LABEL_TAG), useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithContentDescription(context.getString(R.string.action_compare)).assertExists()
+        // No more one-item More menu in portrait.
+        compose.onNodeWithContentDescription(context.getString(R.string.selection_more)).assertDoesNotExist()
+        // TalkBack reads what it opens.
+        compose.onNodeWithContentDescription(context.getString(R.string.study_notes_menu)).performClick()
+        assertTrue(studied)
+    }
+
+    @Test
+    fun aPhoneWidthKeepsStudysLabelAndTurnsCompareIntoAnIcon() {
+        showPortraitToolbar(328.dp) // The card's width on a 360 dp phone
+        compose.onAllNodes(hasTestTag(HEADER_LABEL_TAG), useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription(context.getString(R.string.study_notes_menu)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_compare)).assertExists()
+    }
+
+    @Test
+    fun narrowPortraitTurnsCompareAndStudyIntoIconButtonsRatherThanWrapping() {
+        showPortraitToolbar(260.dp, count = 99)
+        compose.onAllNodes(hasTestTag(HEADER_LABEL_TAG), useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithContentDescription(context.getString(R.string.study_notes_menu)).assertExists()
+        compose.onNodeWithContentDescription(context.getString(R.string.action_compare)).assertExists()
+    }
+
     /** Landscape's row, in a window [width] wide: a phone's height makes it compact (#484).
      *  ForcedSize shrinks the density so the row fits on the device whatever its orientation. */
     private fun showLandscapeToolbar(width: Dp) {
