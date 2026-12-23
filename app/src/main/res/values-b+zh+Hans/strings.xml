@@ -186,6 +186,10 @@
     <string name="audio_listen">收听本章</string>
     <string name="audio_offline">你已离线。请连接网络后再收听。</string>
     <string name="audio_error">无法播放音频。请检查网络连接后重试。</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">此版本没有%1$s的录音。</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">已在此停止：此版本没有%1$s的录音。</string>
     <string name="audio_play">播放</string>
     <string name="audio_pause">暂停</string>
     <string name="audio_back_15">后退 15 秒</string>

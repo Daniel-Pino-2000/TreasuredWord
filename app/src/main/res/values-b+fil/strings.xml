@@ -190,6 +190,10 @@
     <string name="audio_listen">Pakinggan ang kabanatang ito</string>
     <string name="audio_offline">Offline ka. Kumonekta sa internet para makapakinig.</string>
     <string name="audio_error">Hindi ma-play ang audio. Tingnan ang iyong koneksyon at subukang muli.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">Walang recording ang %1$s sa bersyong ito.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">Huminto rito: walang recording ang %1$s sa bersyong ito.</string>
     <string name="audio_play">I-play</string>
     <string name="audio_pause">I-pause</string>
     <string name="audio_back_15">Bumalik nang 15 segundo</string>

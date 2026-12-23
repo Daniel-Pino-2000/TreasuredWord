@@ -100,8 +100,12 @@ class ChapterAudioService : MediaSessionService() {
     private fun queueNextChapter(player: Player) {
         if (player.currentMediaItemIndex != player.mediaItemCount - 1) return
         val current = ChapterAudio.parseMediaId(player.currentMediaItem?.mediaId) ?: return
+        // A chapter the recording doesn't read as the app shows it (Luther 1912, #537) isn't
+        // queued, so the player stops before it instead of reading the wrong verses; the reader's
+        // player says why ([ChapterAudioState.unrecordedNext]).
+        val next = ChapterAudio.playableNext(current) ?: return
         // The current item came through onAddMediaItems, so its version's names are cached.
-        ChapterAudio.next(current)?.let { player.addMediaItem(chapterMediaItem(it, bookNames[it.versionId].orEmpty())) }
+        player.addMediaItem(chapterMediaItem(next, bookNames[next.versionId].orEmpty()))
     }
 
     private fun bookNamesFor(versionId: String): Map<Int, String> =

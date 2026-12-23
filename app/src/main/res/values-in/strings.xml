@@ -187,6 +187,10 @@
     <string name="audio_listen">Dengarkan pasal ini</string>
     <string name="audio_offline">Anda sedang offline. Sambungkan ke internet untuk mendengarkan.</string>
     <string name="audio_error">Audio tidak dapat diputar. Periksa koneksi Anda dan coba lagi.</string>
+    <!-- %1$s is a chapter, such as "Joel 3", that this version's recording splits differently from its text (#537) -->
+    <string name="audio_chapter_not_recorded">%1$s tidak memiliki rekaman dalam versi ini.</string>
+    <!-- Shown in the player when listening stopped before that chapter. %1$s is the chapter, such as "Joel 3" -->
+    <string name="audio_stopped_before_unrecorded">Berhenti di sini: %1$s tidak memiliki rekaman dalam versi ini.</string>
     <string name="audio_play">Putar</string>
     <string name="audio_pause">Jeda</string>
     <string name="audio_back_15">Mundur 15 detik</string>

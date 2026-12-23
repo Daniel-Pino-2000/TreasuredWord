@@ -37,7 +37,10 @@ data class ChapterAudioState(
     val isBuffering: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
-    val speed: Float = 1f
+    val speed: Float = 1f,
+    /** The chapter after [item] when it isn't recorded (#537) and [item] has finished: the player
+     *  stopped there on purpose instead of skipping it, and says so. */
+    val unrecordedNext: ChapterAudioItem? = null
 )
 
 sealed interface ChapterAudioEvent {
@@ -47,6 +50,10 @@ sealed interface ChapterAudioEvent {
     /** The player moved to another chapter on its own (one ended, or the notification's next),
      *  so the reader can follow. */
     data class Advanced(val from: ChapterAudioItem, val to: ChapterAudioItem) : ChapterAudioEvent
+
+    /** The reader moved to a chapter its version's recording doesn't read as shown (#537): the
+     *  player closed, and the reader says why. */
+    data class Unrecorded(val item: ChapterAudioItem) : ChapterAudioEvent
 
     /** The reader opened on another chapter than the one playing: it turns to [item] (#541). */
     data class ShowInReader(val item: ChapterAudioItem) : ChapterAudioEvent
@@ -115,6 +122,8 @@ class ChapterAudioViewModel(application: Application) : AndroidViewModel(applica
     fun listen(versionId: String, bookId: Int, chapter: Int) {
         val narrator = narratorFor(versionId) ?: return
         val item = ChapterAudioItem(versionId, bookId, chapter, narrator)
+        // The reader shows no Listen button there (#537); this is only a guard.
+        if (ChapterAudio.url(item) == null) return
         withController { player ->
             val loaded = ChapterAudio.parseMediaId(player.currentMediaItem?.mediaId)
             if (loaded?.copy(narrator = narrator) == item) {
@@ -142,6 +151,11 @@ class ChapterAudioViewModel(application: Application) : AndroidViewModel(applica
             ChapterAudioFollow.Action.Stop -> {
                 player.stop()
                 player.clearMediaItems()
+            }
+            is ChapterAudioFollow.Action.Unrecorded -> {
+                player.stop()
+                player.clearMediaItems()
+                _events.tryEmit(ChapterAudioEvent.Unrecorded(action.item))
             }
             is ChapterAudioFollow.Action.Load -> start(player, action.item, play = player.playWhenReady)
             is ChapterAudioFollow.Action.ShowInReader -> _events.tryEmit(ChapterAudioEvent.ShowInReader(action.item))
@@ -209,7 +223,9 @@ class ChapterAudioViewModel(application: Application) : AndroidViewModel(applica
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = player.duration.takeIf { it > 0 } ?: 0,
-            speed = player.playbackParameters.speed
+            speed = player.playbackParameters.speed,
+            unrecordedNext = item?.takeIf { player.playbackState == Player.STATE_ENDED }
+                ?.let(ChapterAudio::unrecordedNext)
         )
         // The position has no event of its own: read it twice a second while playing.
         if (player.isPlaying && positionJob?.isActive != true) {
