@@ -28,13 +28,26 @@ data class BibleTranslation(
     val license: TranslationLicense? = null,
     // The language's own name ("Deutsch"), for the language sheet (#485). Empty for the bundled
     // KJV and for catalogs cached before it was kept; the sheet then asks the system's names.
-    val languageNativeName: String = ""
+    val languageNativeName: String = "",
+    // The catalog's chapter count (#548). Defaults to the full canon for the bundled KJV, the
+    // licensed Bibles and catalogs cached before it was kept.
+    val totalNumberOfChapters: Int = FULL_CANON_CHAPTER_COUNT
 ) {
-    /** True for a standard 66-book (Protestant canon) Bible — the only kind this app supports reading. */
-    val isCompleteCanon: Boolean get() = numberOfBooks == FULL_CANON_BOOK_COUNT
+    /**
+     * True for a standard 66-book (Protestant canon) Bible — the only kind this app supports reading.
+     * A few HelloAO Bibles list all 66 books but hold one chapter per book or are missing hundreds
+     * of chapters (#548), so a near-full chapter count is required too. [MIN_OFFERED_CHAPTERS] still
+     * lets through small gaps such as `kor_old` (1,188) and `tha_bib` (1,187), which the reader's
+     * missing-verses note covers (#538).
+     */
+    val isCompleteCanon: Boolean
+        get() = numberOfBooks == FULL_CANON_BOOK_COUNT && totalNumberOfChapters >= MIN_OFFERED_CHAPTERS
 
     companion object {
         const val FULL_CANON_BOOK_COUNT = 66
+        const val FULL_CANON_CHAPTER_COUNT = 1189
+        /** The least a 66-book catalog entry may have and still be offered in the picker (#548). */
+        const val MIN_OFFERED_CHAPTERS = 1150
     }
 }
 

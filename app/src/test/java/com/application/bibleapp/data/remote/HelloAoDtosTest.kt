@@ -95,6 +95,35 @@ class HelloAoDtosTest {
         assertFalse(dto.toBibleTranslation().isCompleteCanon)
     }
 
+    // Made-up entries shaped like the ones found on 2026-12-23 (#548).
+    @Test
+    fun `66-book entries missing most chapters are not offered, small gaps are`() {
+        fun entry(id: String, chapters: Int?) = HelloAoTranslationDto(
+            id = id, name = id, englishName = id, language = "xx",
+            numberOfBooks = 66, totalNumberOfChapters = chapters
+        ).toBibleTranslation()
+
+        val offered = listOf(
+            entry("one_per_book", 66),
+            entry("most_missing", 954),
+            entry("just_under", 1149),
+            entry("threshold", 1150),
+            entry("one_short", 1188),
+            entry("full", 1189),
+            entry("no_count", null)
+        ).filter { it.isCompleteCanon }.map { it.id }
+
+        assertEquals(listOf("threshold", "one_short", "full", "no_count"), offered)
+    }
+
+    @Test
+    fun `the chapter count is read from the catalog JSON`() {
+        val dto = catalogEntry("czt_zb", """, "totalNumberOfChapters": 66""")
+
+        assertEquals(66, dto.toBibleTranslation().totalNumberOfChapters)
+        assertFalse(dto.toBibleTranslation().isCompleteCanon)
+    }
+
     // Shapes copied from the live available_translations.json on 2026-10-26 (#98).
     @Test
     fun `licenseUrl and the license terms are read from the catalog JSON`() {

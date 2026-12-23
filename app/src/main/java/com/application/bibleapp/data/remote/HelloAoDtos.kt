@@ -32,6 +32,9 @@ data class HelloAoTranslationDto(
     // Verified live: every catalog entry carries this, but default to 0 (never
     // mistaken for a complete 66-book canon) in case one ever doesn't.
     val numberOfBooks: Int = 0,
+    // Every entry carries this (checked 2026-12-23). Null, if one ever doesn't, trusts the book
+    // count rather than hiding the Bible (#548).
+    val totalNumberOfChapters: Int? = null,
     // Verified live 2026-10-26: all 207 complete Bibles have both (#98).
     val licenseUrl: String? = null,
     val license: HelloAoLicenseDto? = null,
@@ -68,7 +71,8 @@ fun HelloAoTranslationDto.toBibleTranslation(): BibleTranslation = BibleTranslat
     textDirection = if (textDirection == "rtl") TextDirection.RTL else TextDirection.LTR,
     numberOfBooks = numberOfBooks,
     license = toTranslationLicense(),
-    languageNativeName = languageName?.trim().orEmpty()
+    languageNativeName = languageName?.trim().orEmpty(),
+    totalNumberOfChapters = totalNumberOfChapters ?: BibleTranslation.FULL_CANON_CHAPTER_COUNT
 )
 
 /**
