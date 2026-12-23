@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.application.bibleapp.data.model.BUNDLED_TRANSLATION
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BibleTranslation
+import com.application.bibleapp.data.model.ChapterGap
+import com.application.bibleapp.data.model.ChapterGaps
 import com.application.bibleapp.data.model.ChapterStructure
 import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.AiVersePassage
@@ -830,9 +832,32 @@ class BibleViewModel(
             highlights = repository.getHighlightsForChapter(ref.bookId, ref.chapter),
             notes = repository.getNotesForChapter(ref.bookId, ref.chapter),
             // Only a YouVersion chapter not read yet can fail to load (#366); the reader says why.
-            problem = load.problem.takeIf { load.verses.isEmpty() }
+            problem = load.problem.takeIf { load.verses.isEmpty() },
+            gap = chapterGap(ref, versionId, load.verses)
         )
     }
+
+    /**
+     * What [versionId] lacks in [ref] next to the usual numbering (#538), for a downloaded
+     * bible.helloao.org version: the bundled KJV is the yardstick, and the licensed Bibles come
+     * with their publishers' own numbering. See [ChapterGaps].
+     */
+    private suspend fun chapterGap(ref: ChapterRef, versionId: String, verses: List<VerseUI>): ChapterGap? {
+        if (versionId == "kjv" || LicensedBibles.isLicensed(versionId) || verses.isEmpty()) return null
+        val structure = repository.getChapterStructure(versionId)[ref.bookId].orEmpty()
+        if (structure.isEmpty()) return null
+        val kjv = repository.getChapter(ref.bookId, ref.chapter, "kjv")
+        return ChapterGaps.find(
+            bookId = ref.bookId,
+            chapter = ref.chapter,
+            verseLengths = verses.lengthsByNumber(),
+            kjvLengths = kjv.lengthsByNumber(),
+            structure = structure
+        )
+    }
+
+    private fun List<VerseUI>.lengthsByNumber(): Map<Int, Int> =
+        mapNotNull { verse -> verse.verse?.let { it to verse.text.removePrefix("¶ ").length } }.toMap()
 
     /** Puts [content] on screen; the book and chapter everything else reads change with it. */
     private fun showChapter(content: ChapterContent) {

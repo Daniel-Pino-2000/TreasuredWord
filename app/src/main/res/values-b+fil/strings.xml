@@ -986,4 +986,9 @@
     <string name="about_book_themes">Mga tema</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">Ipakita lahat (%1$d)</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">May ilang talata ng kabanatang ito na wala sa bersyong ito.</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">Wala sa bersyong ito ang kabanata %1$d ng aklat na ito.</string>
 </resources>

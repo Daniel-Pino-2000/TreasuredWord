@@ -957,4 +957,9 @@
     <string name="about_book_themes">主题</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">显示全部（%1$d）</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">此译本缺少本章的部分经文。</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">此译本缺少本书第 %1$d 章。</string>
 </resources>

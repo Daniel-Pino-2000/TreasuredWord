@@ -985,4 +985,9 @@
     <string name="about_book_themes">Mada</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">Onyesha zote (%1$d)</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">Baadhi ya mistari ya sura hii haipo katika toleo hili.</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">Sura ya %1$d ya kitabu hiki haipo katika toleo hili.</string>
 </resources>

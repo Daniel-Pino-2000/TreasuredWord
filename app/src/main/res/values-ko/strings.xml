@@ -958,4 +958,9 @@
     <string name="about_book_themes">주제</string>
     <!-- %1$d is how many there are in all -->
     <string name="about_book_show_all">모두 보기(%1$d)</string>
+
+    <!-- Under a chapter whose text has fewer verses than the usual numbering (#538) -->
+    <string name="reader_missing_verses">이 역본에는 이 장의 일부 구절이 빠져 있어요.</string>
+    <!-- Under the last chapter before one the version doesn't have (#538). %1$d: the missing chapter's number -->
+    <string name="reader_missing_chapter">이 역본에는 이 책의 %1$d장이 없어요.</string>
 </resources>
