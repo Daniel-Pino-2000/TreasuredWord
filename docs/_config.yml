@@ -2,22 +2,23 @@
 # needed by Google sign-in's branding, #112) and the privacy policy,
 # at https://daniel-pino-2000.github.io/TreasuredWord/privacy/ — the URL given to Google Play.
 # Everything else in docs/ is for development and stays out of the site.
+#
+# This is an allow list (#542): "*" keeps every file and folder out, and `include` (which wins over
+# `exclude` in Jekyll) lets back in only the pages listed here. A new doc is therefore never
+# published by accident; to publish one on purpose, add it to `include`.
+#
+# Jekyll checks the theme's layouts against these lists too, by name, as if they sat in docs/, so
+# "*" would also drop them and the pages would lose the theme's page around them. The four layout
+# names of the default theme (jekyll-theme-primer) are listed for that reason; docs/ has no files
+# with those names. The theme's stylesheet needs no entry.
 title: TreasuredWord
 description: A free Bible reading app
 exclude:
-  - "*.pdf"
-  - ai_helper_eval.md
-  - ai_helper_eval_heldout.md
-  - ai_helper_eval_positions.md
-  - ai_helper_plan.md
-  - ai_quality_audit.md
-  - api_contract.md
-  - bibleproject-videos-reviewed.txt
-  - release.md
-  - semantic_search_eval.md
-  - semantic_search_eval_heldout.md
-  - study-notes.md
-  - UI_Integration_Roadmap.md
-  - icon-source
-  - play-store
-  - screenshots
+  - "*"
+include:
+  - index.md
+  - privacy-policy.md
+  - default.html
+  - home.html
+  - page.html
+  - post.html
