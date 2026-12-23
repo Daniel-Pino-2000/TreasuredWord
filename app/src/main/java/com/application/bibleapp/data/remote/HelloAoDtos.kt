@@ -67,7 +67,8 @@ fun HelloAoTranslationDto.toBibleTranslation(): BibleTranslation = BibleTranslat
     languageCode = language,
     textDirection = if (textDirection == "rtl") TextDirection.RTL else TextDirection.LTR,
     numberOfBooks = numberOfBooks,
-    license = toTranslationLicense()
+    license = toTranslationLicense(),
+    languageNativeName = languageName?.trim().orEmpty()
 )
 
 /**

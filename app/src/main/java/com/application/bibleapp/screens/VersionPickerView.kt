@@ -33,8 +33,6 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -62,6 +60,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Resources
+import com.application.bibleapp.components.LanguagePickerSheet
+import com.application.bibleapp.data.remote.catalogLanguageCode
+import com.application.bibleapp.data.remote.groupVersionsByLanguage
+import com.application.bibleapp.data.remote.languageOptions
+import com.application.bibleapp.data.remote.suggestedLanguages
+import com.application.bibleapp.data.remote.withBundledTranslation
 import com.application.bibleapp.R
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.data.model.BUNDLED_TRANSLATION
@@ -105,7 +110,8 @@ import com.application.bibleapp.viewmodel.BibleViewModel
  * so browsing a language never looks like one is missing.
  *
  * The language chip opens on the app's own language when the catalog has it, and only narrows
- * browsing: a search looks through every language.
+ * browsing: a search looks through every language. Tapping it opens a searchable language sheet
+ * ([LanguagePickerSheet], #485) instead of a menu hundreds of languages long.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -163,12 +169,40 @@ fun VersionPickerView(
     var audioOnly by rememberSaveable { mutableStateOf(false) }
     var offlineOnly by rememberSaveable { mutableStateOf(false) }
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
+    // The whole catalog's languages, not only those the version search leaves (groupedVersions).
+    val allGroups = remember(versions) { groupVersionsByLanguage(withBundledTranslation(versions)) }
+    val appLanguage = locale?.let { defaultVersionLanguage(allGroups, it) }
     val languageCode = when (chosenLanguage) {
-        null -> locale?.let { defaultVersionLanguage(groupedVersions, it) }
+        null -> appLanguage
         NO_LANGUAGE -> null
         else -> chosenLanguage
     }
     val filters = VersionFilters(languageCode, audioOnly, offlineOnly)
+    val languages = remember(versions, locale) {
+        languageOptions(withBundledTranslation(versions), locale ?: java.util.Locale.ENGLISH)
+    }
+    // Suggested (#485): the app's language, the phone's languages (the system's list,
+    // not the app's own language setting), then those of "My versions".
+    val suggested = remember(languages, appLanguage, downloadedVersions, selectedVersion.id) {
+        val codes = languages.mapTo(HashSet()) { it.code }
+        val phone = ConfigurationCompat.getLocales(Resources.getSystem().configuration)
+        val phoneCodes = (0 until phone.size()).map { phone[it]?.let { l -> catalogLanguageCode(codes, l) } }
+        val mineCodes = downloadedSection(allGroups, downloadedVersions).map { it.languageCode } +
+            versions.filter { it.id == selectedVersion.id }.map { it.languageCode }
+        suggestedLanguages(languages, listOf(appLanguage) + phoneCodes + mineCodes)
+    }
+    // Kept out here, not in the chip row: that row steps aside while typing in landscape, which
+    // would close the sheet as soon as its own search field brought the keyboard up.
+    var languageSheetOpen by rememberSaveable { mutableStateOf(false) }
+    if (languageSheetOpen) {
+        LanguagePickerSheet(
+            options = languages,
+            suggested = suggested,
+            chosenCode = languageCode,
+            onChoose = { chosenLanguage = it ?: NO_LANGUAGE },
+            onDismiss = { languageSheetOpen = false }
+        )
+    }
     val isOnlineOnly: (String) -> Boolean = { LicensedBibles.isLicensed(it) }
 
     // The window resizes for the keyboard (manifest): only the list gets shorter (#228).
@@ -216,9 +250,8 @@ fun VersionPickerView(
             // typing (#225).
             if (!(isCompactHeight() && WindowInsets.isImeVisible)) {
                 FilterChips(
-                    languages = groupedVersions.map { it.languageCode to it.languageName }.distinctBy { it.first },
-                    languageCode = languageCode,
-                    onLanguageChange = { chosenLanguage = it ?: NO_LANGUAGE },
+                    languageName = languages.firstOrNull { it.code == languageCode }?.ownName,
+                    onLanguageClick = { languageSheetOpen = true },
                     audioOnly = audioOnly,
                     onAudioChange = { audioOnly = it },
                     offlineOnly = offlineOnly,
@@ -318,16 +351,13 @@ private const val NO_LANGUAGE = ""
 
 @Composable
 private fun FilterChips(
-    languages: List<Pair<String, String>>,
-    languageCode: String?,
-    onLanguageChange: (String?) -> Unit,
+    languageName: String?,
+    onLanguageClick: () -> Unit,
     audioOnly: Boolean,
     onAudioChange: (Boolean) -> Unit,
     offlineOnly: Boolean,
     onOfflineChange: (Boolean) -> Unit
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val languageName = languages.firstOrNull { it.first == languageCode }?.second
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         modifier = Modifier
@@ -335,33 +365,13 @@ private fun FilterChips(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.lg)
     ) {
-        Box {
-            FilterChip(
-                selected = languageName != null,
-                onClick = { menuOpen = true },
-                label = { Text(languageName ?: stringResource(R.string.version_filter_all_languages)) },
-                leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-                trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
-            )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.version_filter_all_languages)) },
-                    onClick = {
-                        menuOpen = false
-                        onLanguageChange(null)
-                    }
-                )
-                languages.forEach { (code, name) ->
-                    DropdownMenuItem(
-                        text = { Text(name) },
-                        onClick = {
-                            menuOpen = false
-                            onLanguageChange(code)
-                        }
-                    )
-                }
-            }
-        }
+        FilterChip(
+            selected = languageName != null,
+            onClick = onLanguageClick,
+            label = { Text(languageName ?: stringResource(R.string.version_filter_all_languages)) },
+            leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
+        )
         FilterChip(
             selected = audioOnly,
             onClick = { onAudioChange(!audioOnly) },

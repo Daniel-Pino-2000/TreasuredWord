@@ -25,7 +25,10 @@ data class BibleTranslation(
     val textDirection: TextDirection,
     val numberOfBooks: Int = FULL_CANON_BOOK_COUNT,
     // Null for the bundled KJV and for entries cached before licenses were kept (#98).
-    val license: TranslationLicense? = null
+    val license: TranslationLicense? = null,
+    // The language's own name ("Deutsch"), for the language sheet (#485). Empty for the bundled
+    // KJV and for catalogs cached before it was kept; the sheet then asks the system's names.
+    val languageNativeName: String = ""
 ) {
     /** True for a standard 66-book (Protestant canon) Bible — the only kind this app supports reading. */
     val isCompleteCanon: Boolean get() = numberOfBooks == FULL_CANON_BOOK_COUNT

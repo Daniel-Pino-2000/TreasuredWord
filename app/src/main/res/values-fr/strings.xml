@@ -332,6 +332,17 @@
     <!-- Version picker (#440): the section of versions on this device, and the filter chips. -->
     <string name="version_section_mine">Mes versions</string>
     <string name="version_filter_all_languages">Toutes les langues</string>
+    <!-- Version picker's language sheet (#485): its title, search field, section headers ("Suggested" holds the app's, the phone's and My versions' languages), and what it says when nothing matches. %1$s is what was typed. -->
+    <string name="language_sheet_title">Langue</string>
+    <string name="language_search_placeholder">Rechercher une langue</string>
+    <string name="language_section_suggested">Suggestions</string>
+    <string name="language_section_all">Toutes les langues de A à Z</string>
+    <string name="language_no_match">Aucune langue ne correspond à « %1$s »</string>
+    <!-- How many versions a language has, read by TalkBack beside the number on its row. %d is the number. -->
+    <plurals name="language_version_count">
+        <item quantity="one">%d version</item>
+        <item quantity="other">%d versions</item>
+    </plurals>
     <string name="version_filter_audio">Audio</string>
     <string name="version_filter_offline">Hors ligne</string>
     <!-- Read by TalkBack for the small headphones icon on a version with recorded audio. -->
