@@ -16,6 +16,7 @@ exclude:
   - release.md
   - semantic_search_eval.md
   - semantic_search_eval_heldout.md
+  - study-notes.md
   - UI_Integration_Roadmap.md
   - icon-source
   - play-store

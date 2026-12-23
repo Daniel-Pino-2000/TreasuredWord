@@ -82,6 +82,22 @@ object ReadingStyle {
         fontSize = 15.sp,
         lineHeight = 23.sp
     )
+
+    /** Study notes, introductions and articles (#487): long reading in the reading serif, a
+     *  step smaller than the verses so a sheet of notes doesn't feel like more Bible text. */
+    val StudyBody = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontSize = 16.sp,
+        lineHeight = 26.sp
+    )
+
+    /** A subhead inside an introduction or article ("Purpose", "Setting"). */
+    val StudyHeading = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 24.sp
+    )
 }
 
 /** Adjustable verse text size, persisted via [com.application.bibleapp.data.repository.BibleRepository].

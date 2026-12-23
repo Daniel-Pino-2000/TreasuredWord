@@ -1122,6 +1122,19 @@ class BibleViewModel(
         launchCompare { showCompareVersions(request, compareVersionIdsNow()) }
     }
 
+    /**
+     * The selected verses as the study notes sheet's passage (#487), ending selection mode like
+     * Compare; null with nothing selected in the chapter on screen.
+     */
+    fun takeSelectionStudyPassage(): StudyPage.Passage? {
+        val bookId = _currentBook.value
+        val chapter = _currentChapter.value
+        val verses = _selectedVerses.value.filter { it.bookId == bookId && it.chapter == chapter }.map { it.verse }.distinct().sorted()
+        if (verses.isEmpty()) return null
+        clearSelection()
+        return StudyPage.Passage(bookId, chapter, verses)
+    }
+
     private fun launchCompare(block: suspend CoroutineScope.() -> Unit) {
         val parent = compareJobs ?: SupervisorJob(viewModelScope.coroutineContext[Job]).also { compareJobs = it }
         viewModelScope.launch(parent, block = block)

@@ -130,6 +130,9 @@ import com.application.bibleapp.viewmodel.AskViewModelFactory
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.viewmodel.MessageAction
 import com.application.bibleapp.viewmodel.BibleViewModelFactory
+import com.application.bibleapp.viewmodel.StudyNotesViewModel
+import com.application.bibleapp.viewmodel.StudyNotesViewModelFactory
+import com.application.bibleapp.components.StudyNotesSheet
 import com.application.bibleapp.viewmodel.ChapterAudioEvent
 import com.application.bibleapp.viewmodel.ChapterAudioViewModel
 import com.application.bibleapp.utils.NetworkUtils
@@ -242,6 +245,10 @@ class MainActivity : AppCompatActivity() {
             )
             // Listening to a chapter (#367): the mini player and the top bar's Listen button.
             val audioViewModel: ChapterAudioViewModel = viewModel()
+            // Tyndale's study notes (#487): activity-scoped, so a download carries on when its sheet closes.
+            val studyViewModel: StudyNotesViewModel = viewModel(
+                factory = StudyNotesViewModelFactory(context = this)
+            )
 
             val navController = rememberNavController()
             val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -758,6 +765,7 @@ class MainActivity : AppCompatActivity() {
                                 onAddNote = { bibleViewModel.openNoteEditorForSelection() },
                                 onMemorize = { bibleViewModel.memorizeSelection() },
                                 onCompare = { bibleViewModel.compareSelection() },
+                                onStudy = { bibleViewModel.takeSelectionStudyPassage()?.let(studyViewModel::open) },
                                 onCancel = { bibleViewModel.clearSelection() },
                                 // "Ask about this verse" (#132): a new Bible Helper conversation with
                                 // the verses attached and a question ready to edit.
@@ -820,6 +828,23 @@ class MainActivity : AppCompatActivity() {
                             )
                         }
 
+                        // Study notes (#487), from the selection toolbar. A Bible reference in a note
+                        // opens the reader there and closes the sheet.
+                        val studyPassage by studyViewModel.sheet.collectAsState()
+                        studyPassage?.let { passage ->
+                            val bookNames by bibleViewModel.bookNames.collectAsState()
+                            StudyNotesSheet(
+                                passage = passage,
+                                viewModel = studyViewModel,
+                                bookName = { id -> bookNames[id] ?: BibleBooks.getBookById(id)?.name.orEmpty() },
+                                onOpenVerse = { bookId, chapter, verse ->
+                                    studyViewModel.close()
+                                    bibleViewModel.loadChapter(bookId, chapter, verse ?: 1)
+                                },
+                                onDismiss = studyViewModel::close
+                            )
+                        }
+
                         if (readingSettingsOpen && currentRoute == Screen.Bible.route) {
                             val readingSettings by bibleViewModel.readingSettings.collectAsState()
                             ReadingSettingsSheet(
@@ -838,6 +863,11 @@ class MainActivity : AppCompatActivity() {
                                 chapter = currentChapter,
                                 bookName = { id -> bookNames[id] ?: BibleBooks.getBookById(id)?.name.orEmpty() },
                                 spanish = isSpanishUi(),
+                                study = studyViewModel,
+                                onOpenVerse = { bookId, chapter, verse ->
+                                    aboutBookOpen = false
+                                    bibleViewModel.loadChapter(bookId, chapter, verse ?: 1)
+                                },
                                 onDismiss = { aboutBookOpen = false }
                             )
                         }

@@ -959,4 +959,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Eine Benachrichtigung um %1$s, nur an Tagen, an denen ein Vers fällig ist und du noch nicht geübt hast. Die Uhrzeit kannst du in den Einstellungen ändern.</string>
     <string name="memorize_reminder_not_now">Nicht jetzt</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Studienanmerkungen</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Studienanmerkungen · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Einführung in %1$s</string>
+    <string name="study_notes_download_body">Kostenlose Anmerkungen von Tyndale House Publishers: was jeder Vers bedeutet, sein Hintergrund und die Personen und Themen darum herum. Lade sie einmal herunter und lies sie überall, auch offline.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Herunterladen (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Wird heruntergeladen … %1$d %%</string>
+    <string name="study_notes_damaged">Die Studienanmerkungen waren beschädigt und wurden entfernt. Lade sie erneut herunter.</string>
+    <string name="study_notes_missing">Diese Anmerkung ist nicht verfügbar.</string>
+    <string name="study_notes_none_nearest">Zu diesen Versen gibt es keine Anmerkung. Hier ist die nächste in diesem Kapitel.</string>
+    <string name="study_notes_none_in_chapter">Zu diesem Kapitel gibt es keine Studienanmerkungen.</string>
+    <string name="study_notes_people_and_themes">Personen und Themen</string>
+    <string name="study_notes_english_only">Die Studienanmerkungen gibt es nur auf Englisch.</string>
+    <string name="about_book_study">Studium</string>
+    <string name="about_book_study_download">Lies Tyndales Einführung in dieses Buch, mit seinen Personen und Themen. Sie gehören zu den kostenlosen Studienanmerkungen.</string>
+    <string name="about_book_intro_read_more">Ganze Einführung lesen</string>
+    <string name="about_book_people">Personen in diesem Buch</string>
+    <string name="about_book_themes">Themen</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Alle anzeigen (%1$d)</string>
 </resources>

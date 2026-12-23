@@ -932,4 +932,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">只在有经文该复习而你当天还没练习时，于 %1$s 发送一条通知。可以在设置中更改时间。</string>
     <string name="memorize_reminder_not_now">暂不</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">研读注释</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">研读注释 · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">%1$s简介</string>
+    <string name="study_notes_download_body">Tyndale House Publishers 提供的免费注释：每节经文的含义、背景，以及相关的人物和主题。下载一次，随时随地都能阅读，离线也可以。</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">下载（%1$s）</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">正在下载… %1$d%%</string>
+    <string name="study_notes_damaged">研读注释已损坏并已删除。请重新下载。</string>
+    <string name="study_notes_missing">此条研读注释不可用。</string>
+    <string name="study_notes_none_nearest">这些经文没有研读注释。以下是本章中最接近的一条。</string>
+    <string name="study_notes_none_in_chapter">本章没有研读注释。</string>
+    <string name="study_notes_people_and_themes">人物和主题</string>
+    <string name="study_notes_english_only">研读注释仅提供英文版。</string>
+    <string name="about_book_study">研读</string>
+    <string name="about_book_study_download">阅读 Tyndale 对本书的简介，以及书中的人物和主题。它们包含在免费的研读注释中。</string>
+    <string name="about_book_intro_read_more">阅读完整简介</string>
+    <string name="about_book_people">本书人物</string>
+    <string name="about_book_themes">主题</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">显示全部（%1$d）</string>
 </resources>

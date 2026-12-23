@@ -1,0 +1,140 @@
+package com.application.bibleapp.viewmodel
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.application.bibleapp.R
+import com.application.bibleapp.data.local.StudyNotesSource
+import com.application.bibleapp.data.local.StudyNotesStore
+import com.application.bibleapp.data.local.StudyNotesUnreadableException
+import com.application.bibleapp.data.model.PassageNotes
+import com.application.bibleapp.data.model.StudyArticle
+import com.application.bibleapp.data.model.StudyArticleSummary
+import com.application.bibleapp.data.model.StudyBookIntro
+import com.application.bibleapp.data.model.StudyNote
+import com.application.bibleapp.data.model.StudyNoteMatching
+import com.application.bibleapp.utils.UiText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** One page of the study notes sheet (#487); links inside a page push another on top. */
+sealed interface StudyPage {
+    /** The selected [verses] of [bookId] [chapter], from the selection bar. */
+    data class Passage(val bookId: Int, val chapter: Int, val verses: List<Int>) : StudyPage
+    data class Note(val id: Long) : StudyPage
+    data class Article(val id: Long) : StudyPage
+    /** A book's full introduction ("Read more" in About this book, or a link in a note). */
+    data class Intro(val bookId: Int) : StudyPage
+}
+
+sealed interface StudyPageContent {
+    data object Loading : StudyPageContent
+    data class Passage(val notes: PassageNotes, val articles: List<StudyArticle>) : StudyPageContent
+    data class Note(val note: StudyNote) : StudyPageContent
+    data class Article(val article: StudyArticle) : StudyPageContent
+    data class Intro(val intro: StudyBookIntro) : StudyPageContent
+    /** A link to something the file doesn't hold. */
+    data object Missing : StudyPageContent
+    /** The notes aren't on the phone (any more): the sheet offers the download. */
+    data object NotDownloaded : StudyPageContent
+}
+
+sealed interface StudyDownloadState {
+    /** [error] says why the last try didn't work, or that the file was damaged and removed. */
+    data class NotDownloaded(val error: UiText? = null) : StudyDownloadState
+    data class Downloading(val progress: Float) : StudyDownloadState
+    data object Ready : StudyDownloadState
+}
+
+/** About this book's study hub: the introduction's summary, and the book's people and themes. */
+data class BookStudy(val intro: StudyBookIntro?, val articles: List<StudyArticleSummary>)
+
+/**
+ * The Tyndale study notes (#487): the one-time download and what the study sheet and About this
+ * book read. Pages are loaded on request ([content]) rather than held here, so a sheet's back
+ * stack is just a list of [StudyPage]s in the composable.
+ */
+class StudyNotesViewModel(private val source: StudyNotesSource) : ViewModel() {
+
+    private val _download = MutableStateFlow<StudyDownloadState>(
+        if (source.isDownloaded()) StudyDownloadState.Ready else StudyDownloadState.NotDownloaded()
+    )
+    val download: StateFlow<StudyDownloadState> = _download.asStateFlow()
+
+    private val _sheet = MutableStateFlow<StudyPage.Passage?>(null)
+    /** The selection's study sheet, or null while it's closed. */
+    val sheet: StateFlow<StudyPage.Passage?> = _sheet.asStateFlow()
+
+    fun open(passage: StudyPage.Passage) {
+        if (passage.verses.isEmpty()) return
+        _sheet.value = passage
+    }
+
+    fun close() {
+        _sheet.value = null
+    }
+
+    /** Starts the download, unless it's running or done; it carries on if the sheet is closed. */
+    fun startDownload() {
+        if (_download.value !is StudyDownloadState.NotDownloaded) return
+        _download.value = StudyDownloadState.Downloading(0f)
+        viewModelScope.launch {
+            _download.value = try {
+                source.download { progress -> _download.value = StudyDownloadState.Downloading(progress) }
+                StudyDownloadState.Ready
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                StudyDownloadState.NotDownloaded(downloadErrorText(e))
+            }
+        }
+    }
+
+    suspend fun content(page: StudyPage): StudyPageContent = guarded(StudyPageContent.NotDownloaded) {
+        when (page) {
+            is StudyPage.Passage -> {
+                val notes = source.notesTouching(page.bookId, page.chapter)
+                val articles = source.articlesTouching(page.bookId, page.chapter)
+                StudyPageContent.Passage(
+                    StudyNoteMatching.passage(notes, page.chapter, page.verses),
+                    StudyNoteMatching.articlesOn(articles, page.chapter, page.verses)
+                )
+            }
+            is StudyPage.Note -> source.note(page.id)?.let { StudyPageContent.Note(it) } ?: StudyPageContent.Missing
+            is StudyPage.Article -> source.article(page.id)?.let { StudyPageContent.Article(it) } ?: StudyPageContent.Missing
+            is StudyPage.Intro -> source.intro(page.bookId)?.let { StudyPageContent.Intro(it) } ?: StudyPageContent.Missing
+        }
+    }
+
+    /** Null until the notes are downloaded. */
+    suspend fun bookStudy(bookId: Int): BookStudy? = guarded(null) {
+        BookStudy(source.intro(bookId), source.articlesForBook(bookId))
+    }
+
+    /** Runs [block] once the notes are on the phone; a damaged file is removed and offered again. */
+    private suspend fun <T> guarded(notDownloaded: T, block: suspend () -> T): T {
+        if (_download.value != StudyDownloadState.Ready) return notDownloaded
+        return try {
+            block()
+        } catch (e: StudyNotesUnreadableException) {
+            _download.value = StudyDownloadState.NotDownloaded(UiText.Res(R.string.study_notes_damaged))
+            notDownloaded
+        }
+    }
+
+    override fun onCleared() {
+        source.close()
+    }
+}
+
+class StudyNotesViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        require(modelClass.isAssignableFrom(StudyNotesViewModel::class.java)) { "Unknown ViewModel class" }
+        @Suppress("UNCHECKED_CAST")
+        return StudyNotesViewModel(StudyNotesStore(context)) as T
+    }
+}

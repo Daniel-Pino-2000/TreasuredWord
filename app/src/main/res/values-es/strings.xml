@@ -1000,4 +1000,29 @@
     <!-- %1$s is the reminder time, e.g. 7:00 PM -->
     <string name="memorize_reminder_offer_text">Una notificación a las %1$s, solo los días en que toca un versículo y aún no has practicado. Puedes cambiar la hora en Ajustes.</string>
     <string name="memorize_reminder_not_now">Ahora no</string>
+
+    <!-- Study notes: Tyndale Open Study Notes (#487) -->
+    <string name="study_notes_menu">Notas de estudio</string>
+    <!-- %1$s is the verse reference, e.g. John 3:16 -->
+    <string name="study_notes_title">Notas de estudio · %1$s</string>
+    <!-- %1$s is the book's name -->
+    <string name="study_notes_intro_title">Introducción a %1$s</string>
+    <string name="study_notes_download_body">Notas gratuitas de Tyndale House Publishers sobre lo que significa cada versículo, su contexto y las personas y temas que lo rodean. Descárgalas una vez y léelas donde quieras, incluso sin conexión.</string>
+    <!-- %1$s is the download's size, e.g. 3.1 MB -->
+    <string name="study_notes_download_size">Descargar (%1$s)</string>
+    <!-- %1$d is the percent downloaded so far -->
+    <string name="study_notes_downloading">Descargando… %1$d %%</string>
+    <string name="study_notes_damaged">Las notas de estudio estaban dañadas y se eliminaron. Vuelve a descargarlas.</string>
+    <string name="study_notes_missing">Esta nota de estudio no está disponible.</string>
+    <string name="study_notes_none_nearest">No hay ninguna nota de estudio sobre estos versículos. Esta es la más cercana en el capítulo.</string>
+    <string name="study_notes_none_in_chapter">No hay notas de estudio para este capítulo.</string>
+    <string name="study_notes_people_and_themes">Personas y temas</string>
+    <string name="study_notes_english_only">Las notas de estudio solo están disponibles en inglés.</string>
+    <string name="about_book_study">Estudio</string>
+    <string name="about_book_study_download">Lee la introducción de Tyndale a este libro, con sus personas y temas. Vienen con las notas de estudio gratuitas.</string>
+    <string name="about_book_intro_read_more">Leer la introducción completa</string>
+    <string name="about_book_people">Personas de este libro</string>
+    <string name="about_book_themes">Temas</string>
+    <!-- %1$d is how many there are in all -->
+    <string name="about_book_show_all">Ver todo (%1$d)</string>
 </resources>
