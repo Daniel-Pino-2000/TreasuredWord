@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.application.bibleapp.utils.NetworkWatch
 import java.io.IOException
 
 /** Every server answer and network failure maps to one [AiAskResult] (#127), on Ktor's MockEngine. */
@@ -40,8 +41,18 @@ class AiHelperApiTest {
         return AiHelperApi(
             client = { client }, baseUrl = "https://backend.test/api/v1", now = { NOW }, log = {},
             phoneIsOnline = online?.let { value -> { value } },
-            dropConnections = { dropped++ }
+            dropConnections = { dropped++ },
+            network = watch
         )
+    }
+
+    /** The phone's network as the retry waits on it (#558); null: not watched. */
+    private var watch: FakeNetworkWatch? = null
+
+    private class FakeNetworkWatch(private val comesBack: Boolean) : NetworkWatch {
+        val waitedAfter = mutableListOf<Any?>()
+        override fun current(): Any = "wifi"
+        override suspend fun awaitUsable(previous: Any?): Boolean { waitedAfter += previous; return comesBack }
     }
 
     /** How often the pooled connections were dropped before a stream was asked again (#495). */
@@ -343,6 +354,42 @@ class AiHelperApiTest {
     fun `a stream that breaks while the phone is offline isn't asked again`() = runTest {
         phoneOnline = false
         assertEquals(AiAskResult.Unavailable, askStreaming { events("text" to """{"text":"Grace is "}""") })
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun `a stream that breaks waits for a network, then is asked again on it (#558)`() = runTest {
+        // Wi-Fi off mid-answer: at that instant the phone has no network, but mobile data comes.
+        phoneOnline = false
+        watch = FakeNetworkWatch(comesBack = true)
+        var tries = 0
+        val result = askStreaming {
+            if (tries++ == 0) events("text" to """{"text":"Grace is "}""") // breaks before its end
+            else events("done" to """{"answer":"Yes.","crisis":false,"remainingToday":3,"promptVersion":"5"}""")
+        }
+
+        assertEquals(AiAskResult.Answer("Yes.", false, 3, "5"), result)
+        assertEquals(listOf<Any?>("wifi"), watch?.waitedAfter)
+        assertEquals(2, sent.size)
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun `a stream that breaks with no network coming back is offline, not asked again (#558)`() = runTest {
+        phoneOnline = true // it still looked online when the stream broke
+        watch = FakeNetworkWatch(comesBack = false)
+
+        assertEquals(AiAskResult.Offline, askStreaming { events("text" to """{"text":"Grace is "}""") })
+        assertEquals(1, sent.size)
+        assertEquals(0, dropped)
+    }
+
+    @Test
+    fun `a request that never got through doesn't wait for a network (#558)`() = runTest {
+        watch = FakeNetworkWatch(comesBack = true)
+
+        assertEquals(AiAskResult.Offline, askStreaming { throw IOException("Unable to resolve host") })
+        assertEquals(emptyList<Any?>(), watch?.waitedAfter)
         assertEquals(1, sent.size)
     }
 

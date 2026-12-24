@@ -26,6 +26,7 @@ import com.application.bibleapp.data.repository.failureFromStored
 import com.application.bibleapp.data.repository.resetsAtMillis
 import com.application.bibleapp.data.repository.storedKind
 import com.application.bibleapp.data.remote.nextUtcMidnight
+import com.application.bibleapp.utils.AndroidNetworkWatch
 import com.application.bibleapp.utils.NetworkUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -542,7 +543,7 @@ class AskViewModelFactory(private val context: Context) : ViewModelProvider.Fact
         return AskViewModel(
             AiHelperRepository(
                 SqliteAiConversationStore(appContext),
-                AiHelperApi(phoneIsOnline = { NetworkUtils.isOnline(appContext) })
+                AiHelperApi(phoneIsOnline = { NetworkUtils.isOnline(appContext) }, network = AndroidNetworkWatch(appContext))
             ),
             SharedPreferencesAskSettings(appContext),
             serverWake = RenderServerWake

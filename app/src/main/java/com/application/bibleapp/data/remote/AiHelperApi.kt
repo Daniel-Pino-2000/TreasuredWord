@@ -1,6 +1,7 @@
 package com.application.bibleapp.data.remote
 
 import android.util.Log
+import com.application.bibleapp.utils.NetworkWatch
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
@@ -77,6 +78,7 @@ sealed interface AiReportResult {
  * swappable for tests (MockEngine, a fixed clock). [phoneIsOnline], when given, tells a phone
  * that's really offline from a connection that dropped while the server was slow (#280).
  * [dropConnections] closes the pooled connections before a stream is asked again (#495).
+ * [network], when given, is waited on before a broken stream is asked again (#558).
  */
 class AiHelperApi(
     private val client: () -> HttpClient = { HttpClientProvider.client },
@@ -84,7 +86,8 @@ class AiHelperApi(
     private val now: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = { Log.w(TAG, it) },
     private val phoneIsOnline: (() -> Boolean)? = null,
-    private val dropConnections: () -> Unit = HttpClientProvider::dropPooledConnections
+    private val dropConnections: () -> Unit = HttpClientProvider::dropPooledConnections,
+    private val network: NetworkWatch? = null
 ) {
 
     suspend fun ask(request: AiAskRequestDto): AiAskResult = try {
@@ -113,11 +116,24 @@ class AiHelperApi(
      * data means the connection died, as mobile networks do silently with quiet ones. Such a
      * stream, or one that broke after it started, is asked once more on a fresh connection, with
      * the usual long timeout, before the failure is shown. [onPartial] then starts over.
+     *
+     * With a [network] to watch, that second try waits until a network is ready (#558): turning
+     * Wi-Fi off leaves the phone with no network for a moment before mobile data takes over, and
+     * a try right away fails too. Only a phone still without one after the wait is offline.
      */
     suspend fun askStreaming(request: AiAskRequestDto, onPartial: (AiPartialAnswer) -> Unit): AiAskResult {
         var shown = false
+        val startedOn = network?.current()
         val first = streamOnce(request, silenceMillis = STREAM_SILENCE_MILLIS) { shown = true; onPartial(it) }
-        if (first !is StreamAttempt.Broke || phoneIsOnline?.invoke() == false) return first.result
+        if (first !is StreamAttempt.Broke) return first.result
+        if (network != null) {
+            val brokeAt = now()
+            val ready = network.awaitUsable(startedOn)
+            log("AI stream broke; network ${if (ready) "ready" else "still gone (offline)"} after ${now() - brokeAt} ms")
+            if (!ready) return AiAskResult.Offline
+        } else if (phoneIsOnline?.invoke() == false) {
+            return first.result
+        }
         log("AI stream went quiet or broke; asking again on a fresh connection")
         dropConnections()
         if (shown) onPartial(AiPartialAnswer("", false))
