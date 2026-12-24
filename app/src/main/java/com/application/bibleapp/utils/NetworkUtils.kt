@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 object NetworkUtils {
 
@@ -41,6 +44,43 @@ object NetworkUtils {
         return connectivityManager.isActiveNetworkMetered &&
             connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
+}
+
+/**
+ * The phone's default network through [ConnectivityManager]'s callback (#558): a
+ * [DefaultNetwork] each time it or its validation changes, null when it's lost. Nothing comes
+ * while there's no network at all, which [awaitUsableNetwork] then reads as offline.
+ */
+fun defaultNetworkStates(context: Context): Flow<DefaultNetwork?> = callbackFlow {
+    val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    // Like rememberIsOnline: trust each callback, not a re-read of the system (#208).
+    val callback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) { trySend(null) }
+        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            trySend(
+                DefaultNetwork(
+                    network,
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                )
+            )
+        }
+    }
+    // Some phones limit how many callbacks an app may register: then only "online now" is known.
+    val registered = runCatching { connectivityManager?.registerDefaultNetworkCallback(callback) }.isSuccess
+    if (!registered && NetworkUtils.isOnline(context)) trySend(DefaultNetwork(Unit, validated = true))
+    awaitClose { if (registered) runCatching { connectivityManager?.unregisterNetworkCallback(callback) } }
+}
+
+/** [NetworkWatch] on the phone's [ConnectivityManager] (#558). */
+class AndroidNetworkWatch(context: Context) : NetworkWatch {
+    private val appContext = context.applicationContext
+
+    override fun current(): Any? =
+        (appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)?.activeNetwork
+
+    override suspend fun awaitUsable(previous: Any?): Boolean =
+        awaitUsableNetwork(defaultNetworkStates(appContext), previous)
 }
 
 /**
