@@ -70,8 +70,9 @@ android {
         // 1.7: color themes, daily verse widget, verse images, Android 7–11 crash fix (#264).
         // 1.8: daily verse never repeats, Library undo, Bible Helper fixes; first production release.
         // 1.9: Memorize, chapter audio, licensed versions, search by meaning, new icon (#390).
-        versionCode = 10
-        versionName = "1.9"
+        // 1.10: Study notes and commentaries, the ESV, more audio, Memorize daily verse (#441).
+        versionCode = 11
+        versionName = "1.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
