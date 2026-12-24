@@ -54,6 +54,18 @@ fun pickDailyMemoryVerse(
     return DailyMemoryPick(today, picked.localId, previous)
 }
 
+/**
+ * [this] pick, marked done when today already counts for the streak on another of the account's
+ * devices (#559). The pick and its [DailyMemoryPick.done] flag are kept per device, but a day
+ * only reaches [PracticeDays] when today's verse passes a game (#502), and those days sync
+ * (#462), so [practiceToday] in them means the day's verse was done somewhere. Two devices can
+ * pick different passages (ties are broken by local ids); the daily goal is one verse a day for
+ * the account, as the shared streak counts it, so either pass marks both done. [today] is a
+ * dailyVerseDateKey and [practiceToday] a [practiceDayKey] for the same local day.
+ */
+fun DailyMemoryPick.doneOnAnyDevice(today: String, practiceDays: PracticeDays, practiceToday: String): DailyMemoryPick =
+    if (!done && day == today && practiceToday in practiceDays.all) copy(done = true) else this
+
 /** A passage's level for ordering: Memorized counts as above the top level. */
 private fun levelForOrder(verse: MemoryVerse): Int =
     if (verse.status == MemoryStatus.MEMORIZED) MAX_MEMORY_LEVEL + 1 else verse.level

@@ -40,6 +40,7 @@ import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.DailyVerseStatus
 import com.application.bibleapp.data.model.dailyVerseStatus
+import com.application.bibleapp.data.model.doneOnAnyDevice
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.practiceDayKey
 import com.application.bibleapp.utils.shortReviewDate
@@ -280,7 +281,9 @@ class MemorizeWidget : GlanceAppWidget() {
             // app marks done meanwhile isn't written over.
             val stored = repository.loadDailyMemoryPick()
             val today = dailyVerseDateKey()
+            // Done here, or passed on another device and synced in (#559).
             val pick = pickDailyMemoryVerse(verses, today, stored, loadedAt)
+                ?.doneOnAnyDevice(today, repository.loadPracticeDays(), practiceDayKey())
                 ?: return message(localized.getString(R.string.widget_memorize_empty))
             if (pick != stored) repository.saveDailyMemoryPick(pick)
             val verse = verses.first { it.localId == pick.localId }
