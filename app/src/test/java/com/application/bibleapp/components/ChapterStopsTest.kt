@@ -2,6 +2,7 @@ package com.application.bibleapp.components
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Where the chapter row's arrows go and what their pills say (#440). */
@@ -32,9 +33,22 @@ class ChapterStopsTest {
     }
 
     @Test
-    fun `pills show the chapter number in the same book and the book name across books`() {
-        assertEquals("2", stopLabel(43, ChapterStop(43, 2), bookName))
-        assertEquals("Luke", stopLabel(43, ChapterStop(42, 24), bookName))
-        assertEquals("Acts", stopLabel(43, ChapterStop(44, 1), bookName))
+    fun `pills show the chapter number in the same book and the short book name over the chapter across books`() {
+        assertEquals(StopLabel(null, "2"), stopLabel(43, ChapterStop(43, 2), bookName))
+        assertEquals(StopLabel("Luke", "24"), stopLabel(43, ChapterStop(42, 24), bookName))
+        assertEquals(StopLabel("Acts", "1"), stopLabel(43, ChapterStop(44, 1), bookName))
+        assertEquals(StopLabel("Gen", "50"), stopLabel(2, ChapterStop(1, 50), bookName))
+    }
+
+    @Test
+    fun `the two-line label stops growing where it would spill out of the pill`() {
+        assertNull(twoLineStopFontScale(1f, 48f))
+        assertNull(twoLineStopFontScale(1.3f, 40f))
+        // 200%: capped so both lines fit 48 dp (portrait) and 40 dp (the landscape top bar).
+        val portrait = twoLineStopFontScale(2f, 48f)!!
+        val compact = twoLineStopFontScale(2f, 40f)!!
+        assertTrue(STOP_LABEL_LINES_SP * portrait <= 46f)
+        assertTrue(STOP_LABEL_LINES_SP * compact <= 38f)
+        assertTrue(compact < portrait)
     }
 }
