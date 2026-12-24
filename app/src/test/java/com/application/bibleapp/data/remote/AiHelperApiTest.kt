@@ -41,7 +41,7 @@ class AiHelperApiTest {
         return AiHelperApi(
             client = { client }, baseUrl = "https://backend.test/api/v1", now = { NOW }, log = {},
             phoneIsOnline = online?.let { value -> { value } },
-            dropConnections = { dropped++ },
+            dropConnections = { dropOnThread?.let { check(Thread.currentThread() != it) { "NetworkOnMainThreadException" } }; dropped++ },
             network = watch
         )
     }
@@ -57,6 +57,9 @@ class AiHelperApiTest {
 
     /** How often the pooled connections were dropped before a stream was asked again (#495). */
     private var dropped = 0
+
+    /** A thread dropping them fails on, as Android's main thread does: closing a TLS socket writes (#576). */
+    private var dropOnThread: Thread? = null
 
     private fun MockRequestHandleScope.json(status: HttpStatusCode, body: String) =
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -304,6 +307,21 @@ class AiHelperApiTest {
         var tries = 0
         val result = askStreaming {
             if (tries++ == 0) throw java.net.SocketTimeoutException("Read timed out")
+            events("done" to """{"answer":"Yes.","crisis":false,"remainingToday":3,"promptVersion":"5"}""")
+        }
+
+        assertEquals(AiAskResult.Answer("Yes.", false, 3, "5"), result)
+        assertEquals(2, sent.size)
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun `a silent stream's dead connection is closed off the screen's thread, and the answer comes (#576)`() = runTest {
+        // The screen asks on the main thread, where closing the connection crashed the app.
+        dropOnThread = Thread.currentThread()
+        var tries = 0
+        val result = askStreaming {
+            if (tries++ == 0) throw java.net.SocketTimeoutException("Socket timeout has expired")
             events("done" to """{"answer":"Yes.","crisis":false,"remainingToday":3,"promptVersion":"5"}""")
         }
 

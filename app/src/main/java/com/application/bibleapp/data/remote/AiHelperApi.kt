@@ -21,6 +21,9 @@ import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readUTF8Line
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Every way a Bible Helper request can end (#127), so the chat screen (#128) has one `when` with
@@ -77,7 +80,8 @@ sealed interface AiReportResult {
  * by itself — so a 401 that still reaches us means the session is gone. [client] and [now] are
  * swappable for tests (MockEngine, a fixed clock). [phoneIsOnline], when given, tells a phone
  * that's really offline from a connection that dropped while the server was slow (#280).
- * [dropConnections] closes the pooled connections before a stream is asked again (#495).
+ * [dropConnections] closes the pooled connections before a stream is asked again (#495), on [io]:
+ * closing a TLS socket writes to the network, which Android forbids on the main thread (#576).
  * [network], when given, is waited on before a broken stream is asked again (#558).
  */
 class AiHelperApi(
@@ -87,7 +91,8 @@ class AiHelperApi(
     private val log: (String) -> Unit = { Log.w(TAG, it) },
     private val phoneIsOnline: (() -> Boolean)? = null,
     private val dropConnections: () -> Unit = HttpClientProvider::dropPooledConnections,
-    private val network: NetworkWatch? = null
+    private val network: NetworkWatch? = null,
+    private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
 
     suspend fun ask(request: AiAskRequestDto): AiAskResult = try {
@@ -135,7 +140,9 @@ class AiHelperApi(
             return first.result
         }
         log("AI stream went quiet or broke; asking again on a fresh connection")
-        dropConnections()
+        // Off the main thread, where the screen calls this: closing the dead connection there
+        // crashed the app, so the answer never came and only a restart's Retry worked (#576).
+        withContext(io) { dropConnections() }
         if (shown) onPartial(AiPartialAnswer("", false))
         return streamOnce(request, silenceMillis = null, onPartial).result
     }
