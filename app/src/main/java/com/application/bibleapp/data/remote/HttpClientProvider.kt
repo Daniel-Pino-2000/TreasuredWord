@@ -30,6 +30,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.util.AttributeKey
 import kotlinx.serialization.json.Json
 import okhttp3.ConnectionPool
+import java.util.concurrent.TimeUnit
 
 /**
  * Provides a single shared HttpClient instance for the whole app.
@@ -70,6 +71,10 @@ object HttpClientProvider {
      * sync used to time out (#80).
      */
     private const val BACKEND_TIMEOUT_MILLIS = 90_000L
+
+    /** How long an unused connection is kept for the next request (#576): long enough for a
+     *  screen's requests to share one, short enough that mobile data hasn't dropped it yet. */
+    private const val IDLE_CONNECTION_SECONDS = 60L
 
     /** Applies [BACKEND_TIMEOUT_MILLIS] to every request to [BASE_URL]'s host — sign-in, token
      *  refresh and sync alike — leaving the third-party Bible APIs on the shorter default. */
@@ -112,10 +117,16 @@ object HttpClientProvider {
     /**
      * The client's OkHttp connections, kept to drop them: a connection opened on Wi-Fi can be
      * reused after the phone moved to mobile data, and then hangs until its timeout (#495).
+     * An unused one is closed after [IDLE_CONNECTION_SECONDS], not OkHttp's 5 minutes: mobile
+     * networks forget quiet connections without telling the phone, and a question sent on one
+     * waited 30 s for nothing before it was asked again (#576).
      */
-    private val connectionPool = ConnectionPool()
+    private val connectionPool = ConnectionPool(5, IDLE_CONNECTION_SECONDS, TimeUnit.SECONDS)
 
-    /** Closes every pooled connection, so the next request opens a fresh one (#495). */
+    /**
+     * Closes every pooled connection, so the next request opens a fresh one (#495). Closing a TLS
+     * socket writes to the network: never call this on the main thread (#576).
+     */
     fun dropPooledConnections() {
         connectionPool.evictAll()
     }
