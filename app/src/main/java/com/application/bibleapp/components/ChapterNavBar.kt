@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.application.bibleapp.R
 import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.utils.BookAbbreviations
 
 /** A place the reader can go: a book and one of its chapters. */
 data class ChapterStop(val book: Int, val chapter: Int)
@@ -69,10 +72,18 @@ fun nextStop(book: Int, chapter: Int, chapterCount: (Int) -> Int, bookCount: Int
     else -> null
 }
 
-/** What an arrow's pill says (#440): just the chapter number inside the same book ("2"), the
- *  other book's name at a book's edge ("Luke"), so the arrows say where they go. */
-fun stopLabel(currentBook: Int, stop: ChapterStop, bookName: (Int) -> String): String =
-    if (stop.book == currentBook) stop.chapter.toString() else bookName(stop.book)
+/** What an arrow's pill says: [book] over [chapter] at a book's edge, else just [chapter]. */
+data class StopLabel(val book: String?, val chapter: String)
+
+/** What an arrow's pill says (#440, #581): just the chapter number inside the same book ("2"),
+ *  and at a book's edge the other book's short name over the chapter it goes to ("Rom" / "16"),
+ *  so the arrows say where they go and both pills stay the same width. */
+fun stopLabel(currentBook: Int, stop: ChapterStop, bookName: (Int) -> String): StopLabel =
+    if (stop.book == currentBook) {
+        StopLabel(book = null, chapter = stop.chapter.toString())
+    } else {
+        StopLabel(book = BookAbbreviations.abbreviate(stop.book, bookName(stop.book)), chapter = stop.chapter.toString())
+    }
 
 /**
  * The reader's chapter row (#440, "Bar 2"): a pill on each side that says where it goes
@@ -142,16 +153,18 @@ fun ChapterNavBar(
 }
 
 /** An arrow with where it goes beside it. [label] null means there's nowhere to go: the pill
- *  stays (so the row doesn't shift on Genesis 1 or Revelation 22) but is dimmed and inert. */
+ *  stays (so the row doesn't shift on Genesis 1 or Revelation 22) but is dimmed and inert.
+ *  Both pills have one fixed width whatever they say, so the middle stays centered (#581). */
 @Composable
 private fun DestinationPill(
     forward: Boolean,
-    label: String?,
+    label: StopLabel?,
     description: String,
     onClick: () -> Unit,
     compact: Boolean
 ) {
     val enabled = label != null
+    val height = if (compact) COMPACT_PILL_HEIGHT else PILL_HEIGHT
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -161,35 +174,86 @@ private fun DestinationPill(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .height(if (compact) 40.dp else 48.dp)
-            .widthIn(min = if (compact) 48.dp else 76.dp)
+            .size(width = if (compact) COMPACT_PILL_WIDTH else PILL_WIDTH, height = height)
             .alpha(if (enabled) 1f else 0.38f)
             .semantics { contentDescription = description }
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
             modifier = Modifier.padding(
-                start = if (forward) Spacing.lg else Spacing.sm,
-                end = if (forward) Spacing.sm else Spacing.lg
+                start = if (forward) Spacing.md else Spacing.xs,
+                end = if (forward) Spacing.xs else Spacing.md
             )
         ) {
             if (!forward) ArrowIcon(forward = false)
-            if (label != null) {
-                // Shrinks rather than cuts at the largest font ("Roma…", #569); the pill's
-                // description still says where it goes.
-                FitOnOneLineText(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    // A neighbouring book's name ("1 Thessalonians") shouldn't squeeze the middle.
-                    modifier = Modifier
-                        .widthIn(max = if (compact) 72.dp else 96.dp)
-                        .clearAndSetSemantics { }
-                )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .clearAndSetSemantics { }
+            ) {
+                when {
+                    label == null -> Unit
+                    label.book == null -> FitOnOneLineText(
+                        text = label.chapter,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    // Shrinks rather than cuts at the largest font; the description says it whole.
+                    else -> TwoLineStop(label.book, label.chapter, height)
+                }
             }
             if (forward) ArrowIcon(forward = true)
         }
     }
+}
+
+/** "Rom" over "16" (#581). The two lines stop growing with the system font at a scale that still
+ *  fits the pill's height (as the compact middle label does, #569), so at 200% they don't spill
+ *  out of it; below that scale the density is left as it is. */
+@Composable
+private fun TwoLineStop(book: String, chapter: String, pillHeight: Dp) {
+    val density = LocalDensity.current
+    val cappedScale = twoLineStopFontScale(density.fontScale, pillHeight.value)
+    CompositionLocalProvider(
+        LocalDensity provides if (cappedScale != null) Density(density.density, cappedScale) else density
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FitOnOneLineText(
+                text = book,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = STOP_BOOK_SIZE.sp,
+                    lineHeight = STOP_BOOK_LINE.sp
+                )
+            )
+            FitOnOneLineText(
+                text = chapter,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = STOP_CHAPTER_SIZE.sp,
+                    lineHeight = STOP_CHAPTER_LINE.sp
+                )
+            )
+        }
+    }
+}
+
+private val PILL_HEIGHT = 48.dp
+private val COMPACT_PILL_HEIGHT = 40.dp
+private val PILL_WIDTH = 92.dp
+private val COMPACT_PILL_WIDTH = 84.dp
+
+private const val STOP_BOOK_SIZE = 12
+private const val STOP_BOOK_LINE = 14
+private const val STOP_CHAPTER_SIZE = 13
+private const val STOP_CHAPTER_LINE = 15
+
+/** The two-line label's line heights together, in sp. */
+internal const val STOP_LABEL_LINES_SP = STOP_BOOK_LINE + STOP_CHAPTER_LINE
+
+/** The font scale the two-line pill label is drawn at in a pill [pillHeightDp] tall, or null to
+ *  leave the system's as it is: its lines may fill the pill but for 2 dp (#581). */
+internal fun twoLineStopFontScale(fontScale: Float, pillHeightDp: Float): Float? {
+    val max = (pillHeightDp - 2f) / STOP_LABEL_LINES_SP
+    return if (fontScale > max) max else null
 }
 
 @Composable
