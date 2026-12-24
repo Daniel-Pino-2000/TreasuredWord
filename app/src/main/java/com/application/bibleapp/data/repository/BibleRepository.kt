@@ -66,6 +66,7 @@ import com.application.bibleapp.worker.LocalReadingProgress
 import com.application.bibleapp.worker.SyncLocalStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -644,6 +645,14 @@ class BibleRepository(
      * YouVersion's (#366), only when the build has its key. Asks the server again now and then,
      * in the background, so the ESV appears without an app update once its key is set there.
      */
+    /** Whether the ESV is offered, as it changes (#561): a status check that answers after the
+     *  version list was built adds the ESV to it, or takes it away ([withCurrentEsv]). */
+    val esvAvailable: StateFlow<Boolean> get() = esv.availableFlow
+
+    /** [versions] with the ESV as [esvAvailable] says now, for a list built before it changed (#561). */
+    fun withCurrentEsv(versions: List<BibleTranslation>): List<BibleTranslation> =
+        withEsv(versions, esv.isAvailable)
+
     private fun licensedTranslations(): List<BibleTranslation> {
         esv.refreshAvailabilityIfStale()
         return (if (esv.isAvailable) listOf(EsvBible.toTranslation()) else emptyList()) +
@@ -1182,6 +1191,12 @@ class BibleRepository(
         private const val KEY_RECENT_SEARCHES = "recent_searches"
         /** How many too-big-to-save ESV chapters stay in memory (#377): the few just read. */
         private const val UNSAVED_ESV_CHAPTERS = 3
+
+        /** [versions] with the ESV in it when [available], and out of it when not (#561); the rest untouched. */
+        fun withEsv(versions: List<BibleTranslation>, available: Boolean): List<BibleTranslation> {
+            val others = versions.filterNot { EsvBible.isEsv(it.id) }
+            return if (available) others + EsvBible.toTranslation() else others
+        }
 
         /** Guards the reading position's compare-then-write steps (#82): the reader saves it on
          *  the main thread while a sync pass reads and writes it in the background. */

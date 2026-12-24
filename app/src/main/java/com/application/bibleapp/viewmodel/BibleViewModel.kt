@@ -749,8 +749,26 @@ class BibleViewModel(
             loadVerseOfTheDay()
         }
         loadAvailableVersions()
+        observeEsvAvailability()
         refreshDownloadedVersions()
         observeSync()
+    }
+
+    /**
+     * The ESV's status check answers in the background, often after the version list was built
+     * (#561): when it changes, the ESV joins the list or leaves it, without restarting the app. An
+     * empty list is left alone: it's still loading (and reads the answer when it's done) or failed.
+     * A reader already on the ESV when it leaves keeps it: saved chapters still open, and others
+     * say the version isn't available ([BibleRepository.loadChapter]).
+     */
+    private fun observeEsvAvailability() {
+        viewModelScope.launch {
+            repository.esvAvailable.collect { available ->
+                _availableVersions.update { versions ->
+                    if (versions.isEmpty()) versions else BibleRepository.withEsv(versions, available)
+                }
+            }
+        }
     }
 
     /** The sync worker writes straight to the database; these keep the open screens in step
@@ -1990,7 +2008,8 @@ class BibleViewModel(
             _isLoadingVersions.value = true
             _versionsError.value = null
             try {
-                _availableVersions.value = repository.getAllVersions()
+                // Re-read the ESV's answer here: a status check may have answered while the list loaded (#561).
+                _availableVersions.value = repository.withCurrentEsv(repository.getAllVersions())
             } catch (e: Exception) {
                 android.util.Log.e("BibleViewModel", "Failed to load available Bible versions", e)
                 _versionsError.value = e.message

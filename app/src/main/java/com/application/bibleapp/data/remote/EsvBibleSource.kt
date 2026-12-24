@@ -17,6 +17,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.IOException
@@ -37,7 +40,13 @@ data class EsvSearchPage(val results: List<EsvSearchResult>, val hasMore: Boolea
  * Crossway approves the key and it's set there, and until then nothing changes for anyone.
  */
 class EsvAvailability(private val prefs: SharedPreferences, private val now: () -> Long = System::currentTimeMillis) {
-    val isAvailable: Boolean get() = prefs.getBoolean(KEY_AVAILABLE, false)
+    private val _available = MutableStateFlow(prefs.getBoolean(KEY_AVAILABLE, false))
+
+    /** The answer as it changes, so the version picker can follow a check that finishes after it
+     *  was built (#561): the ESV appears, or leaves, without restarting the app. */
+    val available: StateFlow<Boolean> = _available.asStateFlow()
+
+    val isAvailable: Boolean get() = _available.value
 
     /** Whether it's time to ask the server again: never asked, or not for [CHECK_EVERY_MS]. */
     val isStale: Boolean get() {
@@ -47,6 +56,7 @@ class EsvAvailability(private val prefs: SharedPreferences, private val now: () 
 
     fun record(available: Boolean) {
         prefs.edit().putBoolean(KEY_AVAILABLE, available).putLong(KEY_CHECKED_AT, now()).apply()
+        _available.value = available
     }
 
     companion object {
@@ -80,13 +90,16 @@ class EsvBibleSource(
     /** Whether the ESV is offered: only once our server has said it can serve it. */
     val isAvailable: Boolean get() = availability?.isAvailable == true
 
+    /** [isAvailable] as it changes (#561); always false without [availability]. */
+    val availableFlow: StateFlow<Boolean> = availability?.available ?: MutableStateFlow(false).asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val checking = AtomicBoolean(false)
 
     /**
      * Asks the server in the background whether the ESV is available, when the last answer is
      * old ([EsvAvailability.isStale]). Never waits: the version list shows what was known, and
-     * the ESV appears the next time it's built. A failed check (offline, a sleeping server that
+     * follows [availableFlow] once the server answers (#561). A failed check (offline, a sleeping server that
      * took too long) changes nothing and is tried again next time.
      */
     fun refreshAvailabilityIfStale() {
