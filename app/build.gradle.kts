@@ -249,6 +249,11 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    // Compose foundation 1.9.0 in every build type (#579). The BOM above says 1.7.2, but debug
+    // builds get 1.9.0 through ui-tooling, so the app was written and tested on 1.9.0 while
+    // release builds shipped 1.7.2 (and stopped compiling once code used a 1.8+ parameter).
+    // Animation follows foundation to 1.9.0; Compose UI is already 1.9.0 in both.
+    implementation("androidx.compose.foundation:foundation:1.9.0")
     testImplementation(libs.junit)
     // runTest/virtual time for VerseSearchTest - matches the kotlinx-coroutines version the app already resolves
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
