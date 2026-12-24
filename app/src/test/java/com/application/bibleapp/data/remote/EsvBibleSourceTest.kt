@@ -16,6 +16,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,6 +97,40 @@ class EsvBibleSourceTest {
         esv.checkAvailability()
         assertTrue(esv.isAvailable)
         assertEquals("/api/v1/esv/status", sent.last().url.encodedPath)
+    }
+
+    @Test
+    fun `a check that changes the answer is emitted, both ways`() = runTest {
+        val esv = source { json(HttpStatusCode.OK, """{"available":true}""") }
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { esv.availableFlow.toList(seen) }
+        assertEquals("what was known before the check", listOf(false), seen)
+
+        esv.checkAvailability()
+        assertEquals("the picker hears the ESV arrive (#561)", listOf(false, true), seen)
+
+        now += EsvAvailability.CHECK_EVERY_MS + 1
+        source { json(HttpStatusCode.OK, """{"available":false}""") }.checkAvailability()
+        assertEquals("and hears it leave", listOf(false, true, false), seen)
+    }
+
+    @Test
+    fun `an ESV_UNAVAILABLE answer is emitted too`() = runTest {
+        availability.record(true)
+        val esv = source { json(HttpStatusCode.ServiceUnavailable, """{"code":"ESV_UNAVAILABLE","message":""}""") }
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { esv.availableFlow.toList(seen) }
+        runCatching { esv.fetchChapter(1, 1) }
+        assertEquals(listOf(true, false), seen)
+    }
+
+    @Test
+    fun `a failed check emits nothing`() = runTest {
+        val esv = source { throw IOException("offline") }
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { esv.availableFlow.toList(seen) }
+        esv.checkAvailability()
+        assertEquals(listOf(false), seen)
     }
 
     @Test
