@@ -81,6 +81,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -89,6 +90,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -247,33 +249,75 @@ fun HomeView(
     }
     val tiles: @Composable () -> Unit = {
         val verse = memoryVerse?.verse
-        // Side by side, the same height; Continue Reading alone fills the row with an empty list.
-        Row(
-            modifier = Modifier.height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-        ) {
+        val readingReference = "$currentBookName $currentChapter"
+        val continueReading: @Composable (wide: Boolean, Modifier) -> Unit = { wide, modifier ->
             ContinueReadingTile(
-                reference = "$currentBookName $currentChapter",
+                reference = readingReference,
                 chapter = currentChapter,
                 chapterCount = chapterStructure.chapterCount(currentBook),
-                wide = verse == null,
+                wide = wide,
                 onClick = onContinueReadingClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = modifier
             )
-            if (verse != null) {
-                MemorizeTile(
-                    verse = verse,
-                    done = memoryVerse?.done == true,
-                    reference = verseRefsText(verse.verses) { bookName(verse.versionId, it) },
-                    text = resolveVerseText(verse.versionId, verse.verses, verseTextByKey),
-                    // Today's practice, today's verse first, as the Memorize tab's Play opens it (#525).
-                    onClick = { bibleViewModel.dailyPracticeIds()?.let(onMemorizePracticeClick) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
+        }
+        if (verse == null) {
+            // Continue Reading alone fills the row with an empty list.
+            continueReading(true, Modifier.fillMaxWidth())
+        } else {
+            BoxWithConstraints {
+                // Side by side, the same height, when both references fit half the row on one
+                // line and the memorize status in two; otherwise one per row, measured rather than
+                // guessed from the font scale, so a long book name or translation isn't cut (#573).
+                val textMeasurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val memorizeReference = verseRefsText(verse.verses) { bookName(verse.versionId, it) }
+                val memorizeDone = memoryVerse?.done == true
+                val memorize: @Composable (Modifier) -> Unit = { modifier ->
+                    MemorizeTile(
+                        verse = verse,
+                        done = memorizeDone,
+                        reference = memorizeReference,
+                        text = resolveVerseText(verse.versionId, verse.verses, verseTextByKey),
+                        // Today's practice, today's verse first, as the Memorize tab's Play opens it (#525).
+                        onClick = { bibleViewModel.dailyPracticeIds()?.let(onMemorizePracticeClick) },
+                        modifier = modifier
+                    )
+                }
+                val status = memorizeDailyLabel(verse, memorizeDone)
+                val titleStyle = MaterialTheme.typography.titleMedium
+                val statusStyle = MaterialTheme.typography.labelMedium
+                val sideBySide = with(density) {
+                    val textWidth = homeTileTextWidth(maxWidth, Spacing.sm, Spacing.md).roundToPx()
+                    homeTilesFitSideBySide(
+                        textWidth = textWidth,
+                        referenceWidths = listOf(readingReference, memorizeReference).map {
+                            textMeasurer.measure(it, titleStyle, maxLines = 1, softWrap = false).size.width
+                        },
+                        statusLines = status?.let { (label, done) ->
+                            val iconSpace = if (done) (MemorizeStatusIconSize + Spacing.xs).roundToPx() else 0
+                            textMeasurer.measure(
+                                label,
+                                statusStyle,
+                                constraints = Constraints(maxWidth = (textWidth - iconSpace).coerceAtLeast(0))
+                            ).lineCount
+                        } ?: 0
+                    )
+                }
+                if (sideBySide) {
+                    Row(
+                        modifier = Modifier.height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        continueReading(false, Modifier.weight(1f).fillMaxHeight())
+                        memorize(Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        continueReading(true, Modifier.fillMaxWidth())
+                        // Its own intrinsic height, so the spacer that pushes the dots down has a bound.
+                        memorize(Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+                    }
+                }
             }
         }
         bookmarkLabel?.let { label ->
@@ -603,10 +647,11 @@ private fun ContinueReadingTile(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // Side by side it always fits one line (#573); stacked, a long name wraps rather than cut.
         Text(
             text = reference,
             style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -704,14 +749,7 @@ private fun MemorizeTile(
         MemoryStatus.LEARNING -> stringResource(R.string.memorize_status_learning, verse.level, MAX_MEMORY_LEVEL)
         MemoryStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
     }
-    val locale = LocalConfiguration.current.locales[0]
-    val dailyLabel = when (daily) {
-        DailyVerseStatus.DONE -> stringResource(R.string.memorize_daily_done)
-        DailyVerseStatus.DUE -> stringResource(R.string.memorize_daily_due)
-        DailyVerseStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
-        DailyVerseStatus.NEXT_REVIEW -> stringResource(R.string.widget_memorize_next_review, shortReviewDate(verse.nextReviewAt!!, locale))
-        DailyVerseStatus.NONE -> null
-    }
+    val dailyLabel = dailyStatusLabel(daily, verse)
     val title = stringResource(R.string.widget_memorize_title)
     val dueLabel = stringResource(R.string.home_memorize_due)
     // The first-letter hint means nothing read aloud, so TalkBack hears the passage's name and progress.
@@ -739,7 +777,7 @@ private fun MemorizeTile(
             Text(
                 text = reference,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -791,13 +829,15 @@ private fun MemorizeTile(
                             Icons.Filled.CheckCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(MemorizeStatusIconSize)
                         )
                     }
+                    // Two lines rather than "…" for a long translation (#573); the tiles stack
+                    // when even two aren't enough.
                     Text(
                         text = dailyLabel,
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -805,6 +845,43 @@ private fun MemorizeTile(
         }
     }
 }
+
+private val MemorizeStatusIconSize = 14.dp
+
+/** What the memorize tile's status line says for [daily], or null when it says nothing. */
+@Composable
+private fun dailyStatusLabel(daily: DailyVerseStatus, verse: MemoryVerse): String? {
+    val locale = LocalConfiguration.current.locales[0]
+    return when (daily) {
+        DailyVerseStatus.DONE -> stringResource(R.string.memorize_daily_done)
+        DailyVerseStatus.DUE -> stringResource(R.string.memorize_daily_due)
+        DailyVerseStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
+        DailyVerseStatus.NEXT_REVIEW -> stringResource(R.string.widget_memorize_next_review, shortReviewDate(verse.nextReviewAt!!, locale))
+        DailyVerseStatus.NONE -> null
+    }
+}
+
+/**
+ * The memorize tile's own status line, as [MemorizeTile] shows it, with whether it has the check
+ * icon before it; null when there's no line (nothing to say, or Due, which is a badge).
+ */
+@Composable
+private fun memorizeDailyLabel(verse: MemoryVerse, done: Boolean): Pair<String, Boolean>? {
+    val daily = dailyVerseStatus(verse, done, System.currentTimeMillis())
+    if (daily == DailyVerseStatus.DUE) return null
+    return dailyStatusLabel(daily, verse)?.let { it to (daily == DailyVerseStatus.DONE) }
+}
+
+/** The width each of two tiles side by side leaves for its text: half the row, less padding. */
+internal fun homeTileTextWidth(rowWidth: Dp, gap: Dp, padding: Dp): Dp =
+    ((rowWidth - gap) / 2 - padding * 2).coerceAtLeast(0.dp)
+
+/**
+ * Whether the Continue reading and memorize tiles share a row (#573): every reference fits
+ * [textWidth] on one line, and the memorize status takes at most two lines. Otherwise they stack.
+ */
+internal fun homeTilesFitSideBySide(textWidth: Int, referenceWidths: List<Int>, statusLines: Int): Boolean =
+    referenceWidths.all { it <= textWidth } && statusLines <= 2
 
 /** The source logos at the top of the "Go deeper" cards (#405). */
 private val HomeLogoHeight = 22.dp
