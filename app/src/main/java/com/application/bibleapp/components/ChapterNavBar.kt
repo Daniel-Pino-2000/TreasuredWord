@@ -29,10 +29,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,7 +44,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,7 +123,11 @@ fun ChapterNavBar(
             position = ChapterStop(currentBook, currentChapter),
             bookName = bookName,
             onClick = onSelectBook,
-            compact = compact
+            compact = compact,
+            // Measured after both pills, so when the row runs out of room (the largest font, or
+            // two book names) the middle shrinks its book name instead of squeezing the next
+            // pill off the screen (#569). Not filled: it keeps its own width when there's room.
+            modifier = Modifier.weight(1f, fill = false)
         )
         DestinationPill(
             forward = true,
@@ -170,11 +176,11 @@ private fun DestinationPill(
         ) {
             if (!forward) ArrowIcon(forward = false)
             if (label != null) {
-                Text(
+                // Shrinks rather than cuts at the largest font ("Roma…", #569); the pill's
+                // description still says where it goes.
+                FitOnOneLineText(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     // A neighbouring book's name ("1 Thessalonians") shouldn't squeeze the middle.
                     modifier = Modifier
                         .widthIn(max = if (compact) 72.dp else 96.dp)
@@ -203,72 +209,96 @@ private fun ChapterLabel(
     position: ChapterStop,
     bookName: (Int) -> String,
     onClick: () -> Unit,
-    compact: Boolean
+    compact: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val current = "${bookName(position.book)} ${position.chapter}"
     val description = stringResource(R.string.chapter_choose, current)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Button
-                onClick { onClick(); true }
-            }
-            .padding(horizontal = Spacing.lg, vertical = if (compact) 0.dp else Spacing.xs)
+    // In the landscape top bar the two lines grow with the system font and at 200% hung below
+    // the bar over the chapter's first heading (#569): there they stop growing at a scale that
+    // still fits the bar. Below that scale the density is left as it is, nonlinear scaling and all.
+    val density = LocalDensity.current
+    val cappedScale = if (compact) compactLabelFontScale(density.fontScale) else null
+    CompositionLocalProvider(
+        LocalDensity provides if (cappedScale != null) Density(density.density, cappedScale) else density
     ) {
-        AnimatedContent(
-            targetState = position.book,
-            transitionSpec = { fadeIn(tween(LABEL_FADE_MS)) togetherWith fadeOut(tween(LABEL_FADE_MS)) },
-            label = "chapterBook"
-        ) { book ->
-            Text(
-                text = bookName(book).uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 1.5.sp,
-                    fontSize = if (compact) 10.sp else 11.sp,
-                    lineHeight = if (compact) 12.sp else 16.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = if (compact) 120.dp else 160.dp)
-            )
-        }
-        AnimatedContent(
-            targetState = position,
-            transitionSpec = {
-                val forward = ordinal(targetState) >= ordinal(initialState)
-                val roll = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = Spring.StiffnessMediumLow,
-                    visibilityThreshold = IntOffset.VisibilityThreshold
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = modifier
+                .clip(MaterialTheme.shapes.large)
+                .clickable(onClick = onClick)
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Button
+                    onClick { onClick(); true }
+                }
+                .padding(horizontal = Spacing.lg, vertical = if (compact) 0.dp else Spacing.xs)
+        ) {
+            AnimatedContent(
+                targetState = position.book,
+                transitionSpec = { fadeIn(tween(LABEL_FADE_MS)) togetherWith fadeOut(tween(LABEL_FADE_MS)) },
+                label = "chapterBook"
+            ) { book ->
+                // Shrinks rather than cuts ("1 CORINT…", #569).
+                FitOnOneLineText(
+                    text = bookName(book).uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.5.sp,
+                        fontSize = if (compact) COMPACT_BOOK_SIZE.sp else 11.sp,
+                        lineHeight = if (compact) COMPACT_BOOK_LINE.sp else 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.widthIn(max = if (compact) 120.dp else 160.dp)
                 )
-                (slideInVertically(roll) { height -> if (forward) height else -height } +
-                    fadeIn(tween(ROLL_FADE_MS))) togetherWith
-                    (slideOutVertically(roll) { height -> if (forward) -height else height } +
-                        fadeOut(tween(ROLL_FADE_MS))) using
-                    // Clipped to the number's own box, so the digits roll through a window
-                    // instead of sliding over the book name.
-                    SizeTransform(clip = true)
-            },
-            contentAlignment = Alignment.Center,
-            label = "chapterNumber"
-        ) { stop ->
-            Text(
-                text = stop.chapter.toString(),
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontSize = if (compact) 22.sp else 30.sp,
-                    lineHeight = if (compact) 26.sp else 36.sp
-                ),
-                color = MaterialTheme.colorScheme.primary
-            )
+            }
+            AnimatedContent(
+                targetState = position,
+                transitionSpec = {
+                    val forward = ordinal(targetState) >= ordinal(initialState)
+                    val roll = spring(
+                        dampingRatio = 0.72f,
+                        stiffness = Spring.StiffnessMediumLow,
+                        visibilityThreshold = IntOffset.VisibilityThreshold
+                    )
+                    (slideInVertically(roll) { height -> if (forward) height else -height } +
+                        fadeIn(tween(ROLL_FADE_MS))) togetherWith
+                        (slideOutVertically(roll) { height -> if (forward) -height else height } +
+                            fadeOut(tween(ROLL_FADE_MS))) using
+                        // Clipped to the number's own box, so the digits roll through a window
+                        // instead of sliding over the book name.
+                        SizeTransform(clip = true)
+                },
+                contentAlignment = Alignment.Center,
+                label = "chapterNumber"
+            ) { stop ->
+                Text(
+                    text = stop.chapter.toString(),
+                    style = TextStyle(
+                        fontFamily = FontFamily.Serif,
+                        fontSize = if (compact) 22.sp else 30.sp,
+                        lineHeight = if (compact) COMPACT_NUMBER_LINE.sp else 36.sp
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }
+
+private const val COMPACT_BOOK_SIZE = 10
+private const val COMPACT_BOOK_LINE = 12
+private const val COMPACT_NUMBER_LINE = 26
+
+/** The compact label's two line heights together, in sp. */
+internal const val COMPACT_LABEL_LINES_SP = COMPACT_BOOK_LINE + COMPACT_NUMBER_LINE
+
+/** The largest font scale at which the compact label still fits the landscape top bar (56 dp,
+ *  `COMPACT_TOP_BAR_HEIGHT` in TopBar.kt): 38 sp × 1.4 = 53 dp (#569). */
+internal const val COMPACT_LABEL_MAX_FONT_SCALE = 1.4f
+
+/** The font scale the compact label is drawn at, or null to leave the system's as it is. */
+internal fun compactLabelFontScale(fontScale: Float): Float? =
+    if (fontScale > COMPACT_LABEL_MAX_FONT_SCALE) COMPACT_LABEL_MAX_FONT_SCALE else null
 
 private const val LABEL_FADE_MS = 180
 private const val ROLL_FADE_MS = 160

@@ -27,7 +27,7 @@ import com.application.bibleapp.ui.theme.rememberKeyboardOpenFraction
 import com.application.bibleapp.R
 import androidx.compose.ui.res.stringResource
 
-private val COMPACT_TOP_BAR_HEIGHT = 56.dp
+internal val COMPACT_TOP_BAR_HEIGHT = 56.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
