@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -37,7 +39,6 @@ import com.application.bibleapp.navigation.bottomNavigationItems
 import com.application.bibleapp.viewmodel.BibleViewModel
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * The whole bottom-of-screen chrome — the chapter nav row and the tab navigation row —
@@ -116,8 +117,9 @@ fun MainBottomBar(
                                 )
                             },
                             label = {
-                                // One line: a longer translation ellipsizes instead of pushing the bar taller.
-                                Text(stringResource(item.titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                // One line, shrunk rather than ellipsized ("Su…") at the largest
+                                // font, as Library's tabs do (#362, #564).
+                                FitOnOneLineText(stringResource(item.titleRes), LocalTextStyle.current)
                             },
 
                             )
@@ -195,12 +197,24 @@ fun MainNavigationRail(
                             contentDescription = stringResource(item.titleRes)
                         )
                     },
-                    label = { Text(stringResource(item.titleRes), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    // Capped at the rail's own item width: the rail gives labels all the width they
+                    // ask for, so at the largest font each item grew to its label's width and the
+                    // icons no longer lined up (#564). Shrunk to fit it instead.
+                    label = {
+                        FitOnOneLineText(
+                            stringResource(item.titleRes),
+                            LocalTextStyle.current,
+                            modifier = Modifier.widthIn(max = RAIL_LABEL_MAX_WIDTH)
+                        )
+                    }
                 )
             }
         }
     }
 }
+
+/** Material's navigation rail item width; labels wider than it shrink to fit (#564). */
+private val RAIL_LABEL_MAX_WIDTH = 80.dp
 
 /**
  * Shrinks its content's reported height to `0` at [collapsedFraction] `1f` (not just a

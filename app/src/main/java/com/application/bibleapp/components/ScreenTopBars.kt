@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -28,6 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.R
 import androidx.compose.ui.res.stringResource
@@ -55,7 +58,16 @@ fun BibleTopBar(
     onListenClick: (() -> Unit)? = null
 ) {
     TopBar(
-        title = chapterNav ?: { Text(stringResource(R.string.title_bible)) },
+        // One line (#564): at the largest font the icons and the version pill left "Bibel" so
+        // little room it broke as "Bi/bel". It shrinks a little, then hides; the icons stay.
+        title = chapterNav ?: {
+            FitOnOneLineText(
+                text = stringResource(R.string.title_bible),
+                style = LocalTextStyle.current,
+                textAlign = TextAlign.Start,
+                minSize = BIBLE_TITLE_MIN_SIZE
+            )
+        },
         actions = {
             // Only for a version with recorded audio (#367); in landscape it sits beside the
             // chapter controls, which move up into this bar there.
@@ -88,6 +100,10 @@ fun BibleTopBar(
         scrollBehavior = scrollBehavior
     )
 }
+
+/** Smallest the reader's "Bible" title shrinks to before it hides (#564): a title much smaller
+ *  than the icons beside it reads as a mistake. */
+private val BIBLE_TITLE_MIN_SIZE = 16.dp
 
 /** What the reader's bookmark button shows and does. [label] ("John 3:16") is null when there's
  *  no bookmark; [isInThisChapter] fills the icon when the bookmark is in the chapter on screen. */
