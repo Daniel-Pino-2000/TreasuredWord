@@ -184,4 +184,38 @@ class DailyMemoryVerseTest {
         val later = verse(4, nextReviewAt = "2026-12-24T00:00:00Z")
         assertEquals(DailyVerseStatus.NEXT_REVIEW, dailyVerseStatus(later, false, now, utc))
     }
+
+    // #559: the pick and its done flag are per device; synced practice days say the day's verse passed somewhere.
+    private val practiceToday = "2026-12-22"
+
+    @Test
+    fun `today's verse passed on another device is done here once the day syncs in`() {
+        val here = DailyMemoryPick(today, 1L, null)
+        val synced = PracticeDays(synced = setOf("2026-12-21", practiceToday))
+        val done = here.doneOnAnyDevice(today, synced, practiceToday)
+        assertEquals(here.copy(done = true), done)
+        assertEquals(true, todaysMemoryVerse(listOf(verse(1)), done, today)?.done)
+        assertEquals(2, synced.streak(practiceToday))
+    }
+
+    @Test
+    fun `not passed on any device stays to play`() {
+        val here = DailyMemoryPick(today, 1L, null)
+        assertEquals(here, here.doneOnAnyDevice(today, PracticeDays(synced = setOf("2026-12-21")), practiceToday))
+        assertEquals(here, here.doneOnAnyDevice(today, PracticeDays(), practiceToday))
+    }
+
+    @Test
+    fun `passed here stays done`() {
+        val here = DailyMemoryPick(today, 1L, null, done = true)
+        val days = PracticeDays(pending = setOf(practiceToday))
+        assertEquals(here, here.doneOnAnyDevice(today, days, practiceToday))
+        assertEquals(here, here.doneOnAnyDevice(today, PracticeDays(), practiceToday))
+    }
+
+    @Test
+    fun `a pick from yesterday isn't marked done by today's day`() {
+        val yesterday = DailyMemoryPick("2026-355", 1L, null)
+        assertEquals(yesterday, yesterday.doneOnAnyDevice(today, PracticeDays(synced = setOf(practiceToday)), practiceToday))
+    }
 }

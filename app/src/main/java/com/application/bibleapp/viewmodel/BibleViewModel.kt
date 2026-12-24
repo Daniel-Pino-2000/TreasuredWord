@@ -26,6 +26,7 @@ import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MAX_MEMORY_PASSAGE_VERSES
 import com.application.bibleapp.data.model.MemorySelection
 import com.application.bibleapp.data.model.DailyMemoryPick
+import com.application.bibleapp.data.model.doneOnAnyDevice
 import com.application.bibleapp.data.model.TodaysMemoryVerse
 import com.application.bibleapp.data.model.todaysMemoryVerse
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
@@ -1595,9 +1596,13 @@ class BibleViewModel(
         }
     }
 
-    /** Picks today's verse, or keeps the one picked earlier today ([pickDailyMemoryVerse]). */
+    /** Picks today's verse, or keeps the one picked earlier today ([pickDailyMemoryVerse]); done
+     *  when another device passed today's verse and the day synced in (#559). Runs again after
+     *  every sync, from [refreshUserContent]'s [loadLibrary]. */
     private fun refreshDailyMemoryPick(verses: List<MemoryVerse>) {
-        val pick = pickDailyMemoryVerse(verses, dailyVerseDateKey(), repository.loadDailyMemoryPick(), System.currentTimeMillis())
+        val today = dailyVerseDateKey()
+        val pick = pickDailyMemoryVerse(verses, today, repository.loadDailyMemoryPick(), System.currentTimeMillis())
+            ?.doneOnAnyDevice(today, repository.loadPracticeDays(), practiceDayKey())
         if (pick != null) repository.saveDailyMemoryPick(pick)
         _dailyMemoryPick.value = pick
     }
