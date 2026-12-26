@@ -1004,6 +1004,12 @@
     <string name="about_book_study">Studium</string>
     <string name="about_book_study_download">Lies Tyndales Einführung in dieses Buch, mit seinen Personen und Themen. Sie gehören zu den kostenlosen Studienanmerkungen.</string>
     <string name="about_book_intro_read_more">Ganze Einführung lesen</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Weniger anzeigen</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Ausgeklappt</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Eingeklappt</string>
     <string name="about_book_people">Personen in diesem Buch</string>
     <string name="about_book_themes">Themen</string>
     <!-- %1$d is how many there are in all -->

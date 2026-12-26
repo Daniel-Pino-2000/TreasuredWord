@@ -1005,6 +1005,12 @@
     <string name="about_book_study">Jifunze</string>
     <string name="about_book_study_download">Soma utangulizi wa Tyndale wa kitabu hiki, pamoja na watu na mada zake. Vinakuja na maelezo ya kujifunza ya bure.</string>
     <string name="about_book_intro_read_more">Soma utangulizi wote</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Onyesha kidogo</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Imefunguliwa</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Imefungwa</string>
     <string name="about_book_people">Watu katika kitabu hiki</string>
     <string name="about_book_themes">Mada</string>
     <!-- %1$d is how many there are in all -->

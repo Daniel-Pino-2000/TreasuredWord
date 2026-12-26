@@ -1045,6 +1045,12 @@
     <string name="about_book_study">Estudio</string>
     <string name="about_book_study_download">Lee la introducción de Tyndale a este libro, con sus personas y temas. Vienen con las notas de estudio gratuitas.</string>
     <string name="about_book_intro_read_more">Leer la introducción completa</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Mostrar menos</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Expandida</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Contraída</string>
     <string name="about_book_people">Personas de este libro</string>
     <string name="about_book_themes">Temas</string>
     <!-- %1$d is how many there are in all -->

@@ -978,6 +978,12 @@
     <string name="about_book_study">Pelajari</string>
     <string name="about_book_study_download">Baca pengantar Tyndale untuk kitab ini, beserta tokoh dan temanya. Semua itu ada dalam catatan studi gratis.</string>
     <string name="about_book_intro_read_more">Baca pengantar lengkap</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Tampilkan lebih sedikit</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Diperluas</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Diciutkan</string>
     <string name="about_book_people">Tokoh dalam kitab ini</string>
     <string name="about_book_themes">Tema</string>
     <!-- %1$d is how many there are in all -->
