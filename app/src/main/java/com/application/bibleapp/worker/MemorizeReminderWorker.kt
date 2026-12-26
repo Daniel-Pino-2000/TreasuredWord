@@ -16,7 +16,6 @@ import com.application.bibleapp.R
 import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.MemorizeReminder
 import com.application.bibleapp.data.model.memorizeReminderFor
-import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.practiceDayKey
 import com.application.bibleapp.data.remote.HelloAoBibleDataSource
 import com.application.bibleapp.data.remote.OurMannaBibleDataSource
@@ -64,14 +63,10 @@ class MemorizeReminderWorker(
             return
         }
         val now = System.currentTimeMillis()
-        val verses = repository.getAllActiveMemoryVerses()
         // Today's verse to memorize, picked here first if the app and widget haven't yet today,
         // and saved, so the practice the tap opens starts on the passage the notification named.
-        val stored = repository.loadDailyMemoryPick()
-        val today = dailyVerseDateKey()
-        val pick = pickDailyMemoryVerse(verses, today, stored, now)
-        if (pick != null && pick != stored) repository.saveDailyMemoryPick(pick)
-        val reminder = memorizeReminderFor(verses, pick, today, repository.loadPracticeDays(), practiceDayKey(), now)
+        val (pick, verses) = repository.refreshDailyMemoryPick(repository.getAllActiveMemoryVerses(), now)
+        val reminder = memorizeReminderFor(verses, pick, dailyVerseDateKey(), repository.loadPracticeDays(), practiceDayKey())
             ?: return
         post(reminder, referenceOf(reminder, repository))
     }

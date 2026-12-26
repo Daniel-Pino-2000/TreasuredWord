@@ -608,8 +608,6 @@
     <string name="widget_memorize_show_words">Mostrar palavras</string>
     <!-- The memorize widget's button that opens the daily practice, today's verse first (#463). -->
     <string name="widget_memorize_practice">Praticar</string>
-    <!-- The memorize widget's status chip when today's verse isn't due (#463), kept short to fit beside the streak. %1$s is the review date without the year, e.g. "Dec 24". -->
-    <string name="widget_memorize_next_review">Revisão: %1$s</string>
 
     <!-- Translation credit at the end of every chapter (#98) -->
     <!-- Link to the Bible translation's license page -->
@@ -762,8 +760,6 @@
     <string name="practice_none_due">Nada para hoje</string>
     <string name="memorize_daily_title">Versículo de hoje para memorizar</string>
     <string name="memorize_daily_due">Para hoje</string>
-    <!-- %1$s is the date of the verse's next review -->
-    <string name="memorize_daily_next_review">Próxima revisão: %1$s</string>
     <string name="memorize_daily_play">Jogar</string>
     <string name="memorize_daily_play_again">Jogar de novo</string>
     <string name="memorize_daily_done">Feito por hoje</string>
@@ -926,6 +922,8 @@
     <string name="practice_result_first_day_top">Muito bem! O nível %1$d é o máximo que um versículo sobe no primeiro dia. Próxima prática amanhã.</string>
     <string name="practice_summary_verse_memorized">%1$s: memorizado</string>
     <string name="practice_summary_verse_today">%1$s: nível %2$d, ainda para praticar hoje</string>
+    <!-- (#583) A verse whose review date has come but isn't today's verse: it waits to be picked. %1$s is the verse's reference, %2$d its level -->
+    <string name="practice_summary_verse_waiting">%1$s: nível %2$d, aguarda sua vez como versículo de hoje</string>
     <string name="practice_summary_verse_tomorrow">%1$s: nível %2$d, próxima prática amanhã</string>
     <plurals name="practice_summary_verse_days">
         <item quantity="one">%1$s: nível %2$d, próxima prática em %3$d dia</item>

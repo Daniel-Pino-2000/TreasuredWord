@@ -2,6 +2,7 @@ package com.application.bibleapp.server.db.tables
 
 import org.jetbrains.exposed.sql.ReferenceOption
 import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.sql.javatime.date
 import org.jetbrains.exposed.sql.javatime.timestamp
 import java.util.UUID
 
@@ -10,8 +11,9 @@ import java.util.UUID
  * [verseEnd], in the version it was read in, plus its practice progress. Unlike a highlight or
  * note it's always one run of consecutive verses, so it's stored as columns rather than
  * Highlights' JSON verse list. [progressAt] is when the progress last changed on a device, so an
- * older device can't move it backwards (docs/api_contract.md decision 21). `deletedAt` is a
- * tombstone, as for Highlights.
+ * older device can't move it backwards (docs/api_contract.md decision 21). [dailyDay] is the last
+ * day it was picked as today's verse and [dailyPassed] whether it passed a game since (#583).
+ * `deletedAt` is a tombstone, as for Highlights.
  */
 object MemoryVerses : Table("memory_verses") {
     val id = uuid("id").clientDefault { UUID.randomUUID() }
@@ -28,6 +30,8 @@ object MemoryVerses : Table("memory_verses") {
     val correctStreak = integer("correct_streak")
     val memorizedAt = timestamp("memorized_at").nullable()
     val progressAt = timestamp("progress_at").nullable()
+    val dailyDay = date("daily_day").nullable()
+    val dailyPassed = bool("daily_passed").default(false)
     val createdAt = timestamp("created_at")
     val updatedAt = timestamp("updated_at")
     val deletedAt = timestamp("deleted_at").nullable()

@@ -184,6 +184,7 @@ import com.application.bibleapp.data.model.buildPracticePages
 import com.application.bibleapp.data.model.localEpochDay
 import com.application.bibleapp.data.repository.dailyVerseDateKey
 import com.application.bibleapp.data.model.daysUntilReview
+import com.application.bibleapp.data.model.isDue
 import com.application.bibleapp.data.model.startsFirstDay
 import com.application.bibleapp.data.model.movesOnAfterPass
 import com.application.bibleapp.data.model.nextGameAfterPass
@@ -2509,12 +2510,17 @@ private fun PracticeSummary(
     }
 }
 
-/** "Psalm 23:1: level 3, next practice tomorrow", on the summary (#442). */
+/**
+ * "Psalm 23:1: level 3, next practice tomorrow", on the summary (#442). A passage still due
+ * (#583) is still to practice today; one whose review date has come but isn't today's verse
+ * waits for its turn to be.
+ */
 @Composable
 internal fun summaryLine(reference: String, verse: MemoryVerse, nowMillis: Long): String {
     if (verse.status == MemoryStatus.MEMORIZED) return stringResource(R.string.practice_summary_verse_memorized, reference)
+    if (verse.isDue()) return stringResource(R.string.practice_summary_verse_today, reference, verse.level)
     return when (val days = daysUntilReview(verse, nowMillis) ?: 0) {
-        0 -> stringResource(R.string.practice_summary_verse_today, reference, verse.level)
+        0 -> stringResource(R.string.practice_summary_verse_waiting, reference, verse.level)
         1 -> stringResource(R.string.practice_summary_verse_tomorrow, reference, verse.level)
         else -> pluralStringResource(R.plurals.practice_summary_verse_days, days, reference, verse.level, days)
     }

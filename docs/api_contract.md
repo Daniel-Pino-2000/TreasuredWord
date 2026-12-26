@@ -157,6 +157,14 @@ before code.
     say 3 and 1; the streak is 4). A set of days merges by union, so there are no conflicts and
     no rule to pick a winner; each device works out the streak from the merged days. Days are
     the phone's local calendar dates, so the streak follows the person's own day.
+23. **One verse is due a day, and a missed one stays due** (#583). Each passage's progress
+    carries `dailyDay`, the last day (the phone's local date) it was picked as today's verse to
+    memorize, and `dailyPassed`, whether it passed a game since. A passage is due only while it
+    has a `dailyDay` and hasn't passed, so two devices agree on what's due and on today's pick.
+    The pair travels with the progress but merges on its own, not by decision 21's newest-wins,
+    so a phone that picks today's verse before it has pulled can't undo a pass made elsewhere:
+    the later `dailyDay` wins, and on the same day a pass wins. A write with no `dailyDay` (an
+    app from before #583) leaves the stored pair alone.
 
 ---
 
@@ -545,7 +553,9 @@ data class MemoryProgress(
     val lastPracticedAt: String? = null,
     val correctStreak: Int = 0,        // 0 or more
     val memorizedAt: String? = null,
-    val progressAt: String? = null     // when this progress was reached on the device (decision 21)
+    val progressAt: String? = null,    // when this progress was reached on the device (decision 21)
+    val dailyDay: String? = null,      // ISO date it was last today's verse to memorize (decision 23)
+    val dailyPassed: Boolean = false   // passed a game since dailyDay; merged by decision 23
 )
 
 @Serializable
@@ -594,7 +604,7 @@ Request: `CreateMemoryVerseRequest`
 Success: `201 Created` → `MemoryVerseResponse`. If the account already has the same passage (same
 book, chapter and verses, in any version), `200 OK` with that one instead, its progress replaced
 only if the request's is newer: two phones that added it offline end up with one entry.
-Errors: `400 VALIDATION_ERROR` (more than 6 verses, a bad book, status, level or timestamp), `401 UNAUTHORIZED`
+Errors: `400 VALIDATION_ERROR` (more than 6 verses, a bad book, status, level, timestamp or `dailyDay`), `401 UNAUTHORIZED`
 
 ### `PATCH /api/v1/memory-verses/{id}`
 Auth: required

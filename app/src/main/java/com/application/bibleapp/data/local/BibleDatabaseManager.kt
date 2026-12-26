@@ -391,6 +391,10 @@ object BibleDatabaseManager {
             )
             """.trimIndent()
         )
+        // One verse due a day (#583): the last day a passage was today's verse (an ISO date) and
+        // whether it passed a game since. Synced with its progress.
+        addColumnIfMissing(db, "memory_verses", "daily_day", "TEXT")
+        addColumnIfMissing(db, "memory_verses", "daily_passed", "INTEGER NOT NULL DEFAULT 0")
         Log.d("BibleDB", "Highlight/note/memorize tables ready")
     }
 
@@ -1582,7 +1586,8 @@ object BibleDatabaseManager {
 
     private const val MEMORY_VERSE_COLUMNS =
         "local_id, remote_id, version_id, book_id, chapter, verse_start, verse_end, status, level, next_review_at, " +
-            "last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, deleted_at, sync_status"
+            "last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, deleted_at, sync_status, " +
+            "daily_day, daily_passed"
 
     private fun Cursor.stringOrNull(index: Int): String? = if (isNull(index)) null else getString(index)
 
@@ -1604,7 +1609,9 @@ object BibleDatabaseManager {
         createdAt = cursor.getString(14),
         updatedAt = cursor.getString(15),
         deletedAt = cursor.stringOrNull(16),
-        syncStatus = SyncStatus.fromStored(cursor.getString(17))
+        syncStatus = SyncStatus.fromStored(cursor.getString(17)),
+        dailyDay = cursor.stringOrNull(18),
+        dailyPassed = cursor.getInt(19) != 0
     )
 
     private fun SQLiteDatabase.queryMemoryVerses(where: String, vararg args: String): List<MemoryVerse> =
@@ -1657,6 +1664,23 @@ object BibleDatabaseManager {
         )
     }
 
+    /**
+     * Records that a passage is today's verse ([dailyDay], an ISO date) or has passed since
+     * ([dailyPassed]) (#583), for the next push. Not stamped as new progress: the server merges
+     * this pair on its own (api_contract.md decision 23), so a pick made before a pull can't
+     * replace newer progress from another device.
+     */
+    fun updateMemoryDaily(context: Context, localId: Long, dailyDay: String, dailyPassed: Boolean) {
+        val now = isoTimestampNow()
+        getDatabase(context).executeCounting(
+            """
+            UPDATE memory_verses SET daily_day = ?, daily_passed = ?, updated_at = ?, sync_status = 'PENDING'
+            WHERE local_id = ?
+            """.trimIndent(),
+            dailyDay, if (dailyPassed) 1 else 0, now, localId
+        )
+    }
+
     /** Soft delete, like [softDeleteHighlight]. */
     fun softDeleteMemoryVerse(context: Context, localId: Long) {
         val now = isoTimestampNow()
@@ -1680,12 +1704,13 @@ object BibleDatabaseManager {
         db.executeCounting(
             """
             INSERT INTO memory_verses (version_id, book_id, chapter, verse_start, verse_end, status, level, next_review_at,
-                last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, sync_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+                last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, sync_status,
+                daily_day, daily_passed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?)
             """.trimIndent(),
             verse.versionId, verse.bookId, verse.chapter, verse.verseStart, verse.verseEnd, progress.status, progress.level,
             progress.nextReviewAt, progress.lastPracticedAt, progress.correctStreak, progress.memorizedAt, progress.progressAt,
-            verse.createdAt, now
+            verse.createdAt, now, progress.dailyDay, if (progress.dailyPassed) 1 else 0
         )
     }
 
@@ -1706,11 +1731,11 @@ object BibleDatabaseManager {
             """
             UPDATE memory_verses SET remote_id = ?, version_id = ?, status = ?, level = ?, next_review_at = ?,
                 last_practiced_at = ?, correct_streak = ?, memorized_at = ?, progress_at = ?, created_at = ?,
-                updated_at = ?, sync_status = 'SYNCED'
+                updated_at = ?, daily_day = ?, daily_passed = ?, sync_status = 'SYNCED'
             WHERE local_id = ? AND updated_at = ?
             """.trimIndent(),
             dto.id, dto.versionId, p.status, p.level, p.nextReviewAt, p.lastPracticedAt, p.correctStreak, p.memorizedAt,
-            p.progressAt, dto.createdAt, dto.updatedAt, localId, pushedUpdatedAt
+            p.progressAt, dto.createdAt, dto.updatedAt, p.dailyDay, if (p.dailyPassed) 1 else 0, localId, pushedUpdatedAt
         ) > 0
         if (!marked) db.executeCounting("UPDATE memory_verses SET remote_id = ? WHERE local_id = ?", dto.id, localId)
         return marked
@@ -1746,21 +1771,24 @@ object BibleDatabaseManager {
                 """
                 UPDATE memory_verses SET version_id = ?, book_id = ?, chapter = ?, verse_start = ?, verse_end = ?, status = ?,
                     level = ?, next_review_at = ?, last_practiced_at = ?, correct_streak = ?, memorized_at = ?, progress_at = ?,
-                    created_at = ?, updated_at = ?, deleted_at = NULL, sync_status = 'SYNCED'
+                    created_at = ?, updated_at = ?, daily_day = ?, daily_passed = ?, deleted_at = NULL, sync_status = 'SYNCED'
                 WHERE local_id = ? AND sync_status = 'SYNCED'
                 """.trimIndent(),
                 dto.versionId, dto.bookId, dto.chapter, dto.verseStart, dto.verseEnd, p.status, p.level, p.nextReviewAt,
-                p.lastPracticedAt, p.correctStreak, p.memorizedAt, p.progressAt, dto.createdAt, dto.updatedAt, existing.localId
+                p.lastPracticedAt, p.correctStreak, p.memorizedAt, p.progressAt, dto.createdAt, dto.updatedAt,
+                p.dailyDay, if (p.dailyPassed) 1 else 0, existing.localId
             ) > 0
         }
         db.executeCounting(
             """
             INSERT INTO memory_verses (remote_id, version_id, book_id, chapter, verse_start, verse_end, status, level,
-                next_review_at, last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, sync_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SYNCED')
+                next_review_at, last_practiced_at, correct_streak, memorized_at, progress_at, created_at, updated_at, sync_status,
+                daily_day, daily_passed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SYNCED', ?, ?)
             """.trimIndent(),
             dto.id, dto.versionId, dto.bookId, dto.chapter, dto.verseStart, dto.verseEnd, p.status, p.level, p.nextReviewAt,
-            p.lastPracticedAt, p.correctStreak, p.memorizedAt, p.progressAt, dto.createdAt, dto.updatedAt
+            p.lastPracticedAt, p.correctStreak, p.memorizedAt, p.progressAt, dto.createdAt, dto.updatedAt,
+            p.dailyDay, if (p.dailyPassed) 1 else 0
         )
         return true
     }

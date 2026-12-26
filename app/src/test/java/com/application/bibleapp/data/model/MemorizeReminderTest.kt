@@ -1,16 +1,12 @@
 package com.application.bibleapp.data.model
 
-import com.application.bibleapp.utils.parseIsoTimestamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.util.TimeZone
 
-/** The Memorize reminder's decision (#464): only when today's passage is due and not practiced. */
+/** The Memorize reminder's decision (#464): only when today's passage isn't done yet. */
 class MemorizeReminderTest {
 
-    private val utc = TimeZone.getTimeZone("UTC")
-    private val now = parseIsoTimestamp("2026-12-22T19:00:00Z")!!
     private val today = "2026-356"
     private val practiceToday = "2026-12-22"
 
@@ -25,7 +21,7 @@ class MemorizeReminderTest {
         verses: List<MemoryVerse>,
         pick: DailyMemoryPick? = DailyMemoryPick(today, 1, null),
         days: PracticeDays = PracticeDays()
-    ) = memorizeReminderFor(verses, pick, today, days, practiceToday, now, utc)
+    ) = memorizeReminderFor(verses, pick, today, days, practiceToday)
 
     @Test
     fun `a due passage not practiced today gets a reminder naming it`() {
@@ -56,9 +52,11 @@ class MemorizeReminderTest {
     }
 
     @Test
-    fun `nothing when today's passage isn't due`() {
-        assertNull(decide(listOf(verse(1, nextReviewAt = "2026-12-28T08:00:00Z"))))
-        assertNull(decide(listOf(verse(1, status = MemoryStatus.MEMORIZED, nextReviewAt = "2027-02-01T00:00:00Z"))))
+    fun `today's passage is due before its review date too`() {
+        // One verse a day (#583): today's is due until it passes, whatever the schedule says.
+        assertEquals(1L, decide(listOf(verse(1, nextReviewAt = "2026-12-28T08:00:00Z")))?.verse?.localId)
+        val memorized = verse(1, status = MemoryStatus.MEMORIZED, nextReviewAt = "2027-02-01T00:00:00Z")
+        assertEquals(1L, decide(listOf(memorized))?.verse?.localId)
     }
 
     @Test

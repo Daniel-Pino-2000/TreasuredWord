@@ -597,8 +597,6 @@
     <string name="widget_memorize_show_words">Onyesha maneno</string>
     <!-- The memorize widget's button that opens the daily practice, today's verse first (#463). -->
     <string name="widget_memorize_practice">Fanya mazoezi</string>
-    <!-- The memorize widget's status chip when today's verse isn't due (#463), kept short to fit beside the streak. %1$s is the review date without the year, e.g. "Dec 24". -->
-    <string name="widget_memorize_next_review">Rudia: %1$s</string>
 
     <!-- Translation credit at the end of every chapter (#98) -->
     <!-- Link to the Bible translation's license page -->
@@ -746,8 +744,6 @@
     <string name="practice_none_due">Hakuna cha leo</string>
     <string name="memorize_daily_title">Mstari wa leo wa kukariri</string>
     <string name="memorize_daily_due">Unahitajika leo</string>
-    <!-- %1$s is the date of the verse's next review -->
-    <string name="memorize_daily_next_review">Marudio yajayo: %1$s</string>
     <string name="memorize_daily_play">Cheza</string>
     <string name="memorize_daily_play_again">Cheza tena</string>
     <string name="memorize_daily_done">Imekamilika kwa leo</string>
@@ -908,6 +904,8 @@
     <string name="practice_result_first_day_top">Vizuri sana! Kiwango %1$d ndicho cha juu kabisa kwa mstari katika siku yake ya kwanza. Mazoezi yajayo kesho.</string>
     <string name="practice_summary_verse_memorized">%1$s: umeukariri</string>
     <string name="practice_summary_verse_today">%1$s: kiwango %2$d, bado wa kufanyia mazoezi leo</string>
+    <!-- (#583) A verse whose review date has come but isn't today's verse: it waits to be picked. %1$s is the verse's reference, %2$d its level -->
+    <string name="practice_summary_verse_waiting">%1$s: kiwango %2$d, unasubiri zamu yake kuwa mstari wa leo</string>
     <string name="practice_summary_verse_tomorrow">%1$s: kiwango %2$d, mazoezi yajayo kesho</string>
     <plurals name="practice_summary_verse_days">
         <item quantity="one">%1$s: kiwango %2$d, mazoezi yajayo baada ya siku %3$d</item>

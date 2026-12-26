@@ -129,7 +129,6 @@ import com.application.bibleapp.utils.bookNameInVersion
 import com.application.bibleapp.utils.isSpanishUi
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberIsOnline
-import com.application.bibleapp.utils.shortReviewDate
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.verseimage.VerseImageContent
 import com.application.bibleapp.verseimage.VerseImageOptions
@@ -283,7 +282,7 @@ fun HomeView(
                         modifier = modifier
                     )
                 }
-                val status = memorizeDailyLabel(verse, memorizeDone)
+                val status = memorizeDailyLabel(memorizeDone)
                 val titleStyle = MaterialTheme.typography.titleMedium
                 val statusStyle = MaterialTheme.typography.labelMedium
                 val sideBySide = with(density) {
@@ -728,9 +727,9 @@ private fun ContinueReadingTile(
 
 /**
  * Today's verse to memorize (#502), the same one the Memorize tab's card and the widget show
- * (#525): its reference, the first-letter hint, five dots for its level, a Due badge, and below
- * them where it stands as the widget says it (done for today, Memorized, or the next review).
- * In the theme's second accent (#365).
+ * (#525): its reference, the first-letter hint, five dots for its level, and a Due badge until it
+ * passes (today's verse is always due until then, #583), then "Done for today" below them, as the
+ * widget says it. In the theme's second accent (#365).
  */
 @Composable
 private fun MemorizeTile(
@@ -742,14 +741,14 @@ private fun MemorizeTile(
     modifier: Modifier = Modifier
 ) {
     val filled = if (verse.status == MemoryStatus.MEMORIZED) MAX_MEMORY_LEVEL else verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
-    val daily = dailyVerseStatus(verse, done, System.currentTimeMillis())
+    val daily = dailyVerseStatus(done)
     val due = daily == DailyVerseStatus.DUE
     val status = when (verse.status) {
         MemoryStatus.NEW -> stringResource(R.string.memorize_status_new)
         MemoryStatus.LEARNING -> stringResource(R.string.memorize_status_learning, verse.level, MAX_MEMORY_LEVEL)
         MemoryStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
     }
-    val dailyLabel = dailyStatusLabel(daily, verse)
+    val dailyLabel = dailyStatusLabel(daily)
     val title = stringResource(R.string.widget_memorize_title)
     val dueLabel = stringResource(R.string.home_memorize_due)
     // The first-letter hint means nothing read aloud, so TalkBack hears the passage's name and progress.
@@ -819,7 +818,7 @@ private fun MemorizeTile(
             }
             // Not due: where it stands, on its own line so a long translation isn't squeezed
             // beside the dots. Due says so in the badge.
-            if (dailyLabel != null && !due) {
+            if (!due) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
@@ -848,28 +847,22 @@ private fun MemorizeTile(
 
 private val MemorizeStatusIconSize = 14.dp
 
-/** What the memorize tile's status line says for [daily], or null when it says nothing. */
+/** What the memorize tile says for [daily]: on its status line, or in the Due badge. */
 @Composable
-private fun dailyStatusLabel(daily: DailyVerseStatus, verse: MemoryVerse): String? {
-    val locale = LocalConfiguration.current.locales[0]
-    return when (daily) {
-        DailyVerseStatus.DONE -> stringResource(R.string.memorize_daily_done)
-        DailyVerseStatus.DUE -> stringResource(R.string.memorize_daily_due)
-        DailyVerseStatus.MEMORIZED -> stringResource(R.string.memorize_status_memorized)
-        DailyVerseStatus.NEXT_REVIEW -> stringResource(R.string.widget_memorize_next_review, shortReviewDate(verse.nextReviewAt!!, locale))
-        DailyVerseStatus.NONE -> null
-    }
+private fun dailyStatusLabel(daily: DailyVerseStatus): String = when (daily) {
+    DailyVerseStatus.DONE -> stringResource(R.string.memorize_daily_done)
+    DailyVerseStatus.DUE -> stringResource(R.string.memorize_daily_due)
 }
 
 /**
  * The memorize tile's own status line, as [MemorizeTile] shows it, with whether it has the check
- * icon before it; null when there's no line (nothing to say, or Due, which is a badge).
+ * icon before it; null when there's no line (Due, which is a badge).
  */
 @Composable
-private fun memorizeDailyLabel(verse: MemoryVerse, done: Boolean): Pair<String, Boolean>? {
-    val daily = dailyVerseStatus(verse, done, System.currentTimeMillis())
+private fun memorizeDailyLabel(done: Boolean): Pair<String, Boolean>? {
+    val daily = dailyVerseStatus(done)
     if (daily == DailyVerseStatus.DUE) return null
-    return dailyStatusLabel(daily, verse)?.let { it to (daily == DailyVerseStatus.DONE) }
+    return dailyStatusLabel(daily) to true
 }
 
 /** The width each of two tiles side by side leaves for its text: half the row, less padding. */

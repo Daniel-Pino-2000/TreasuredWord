@@ -26,10 +26,9 @@ import com.application.bibleapp.data.model.Highlight
 import com.application.bibleapp.data.model.MAX_MEMORY_PASSAGE_VERSES
 import com.application.bibleapp.data.model.MemorySelection
 import com.application.bibleapp.data.model.DailyMemoryPick
-import com.application.bibleapp.data.model.doneOnAnyDevice
+import com.application.bibleapp.data.model.isDue
 import com.application.bibleapp.data.model.TodaysMemoryVerse
 import com.application.bibleapp.data.model.todaysMemoryVerse
-import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.dailyFeedOrder
 import com.application.bibleapp.data.model.MemoryPassage
 import com.application.bibleapp.data.model.MemoryVerse
@@ -1583,8 +1582,8 @@ class BibleViewModel(
             _libraryMissingVersions.value = missingVersions
             _libraryHighlights.value = highlights
             _libraryNotes.value = notes
-            _libraryMemoryVerses.value = memoryVerses
-            refreshDailyMemoryPick(memoryVerses)
+            // Today's verse is recorded on its passage (#583) before the list is shown, so it's due at once.
+            _libraryMemoryVerses.value = refreshDailyMemoryPick(memoryVerses)
             _startupLibraryLoaded.value = true
         }
     }
@@ -1614,15 +1613,14 @@ class BibleViewModel(
         }
     }
 
-    /** Picks today's verse, or keeps the one picked earlier today ([pickDailyMemoryVerse]); done
-     *  when another device passed today's verse and the day synced in (#559). Runs again after
-     *  every sync, from [refreshUserContent]'s [loadLibrary]. */
-    private fun refreshDailyMemoryPick(verses: List<MemoryVerse>) {
-        val today = dailyVerseDateKey()
-        val pick = pickDailyMemoryVerse(verses, today, repository.loadDailyMemoryPick(), System.currentTimeMillis())
-            ?.doneOnAnyDevice(today, repository.loadPracticeDays(), practiceDayKey())
-        if (pick != null) repository.saveDailyMemoryPick(pick)
+    /** Picks today's verse, or keeps the one picked earlier today, and records it on its passage
+     *  ([BibleRepository.refreshDailyMemoryPick], #583). Runs again after every sync, from
+     *  [refreshUserContent]'s [loadLibrary], so a pick or pass from another device comes in.
+     *  Returns [verses] with today's recorded. */
+    private suspend fun refreshDailyMemoryPick(verses: List<MemoryVerse>): List<MemoryVerse> {
+        val (pick, updated) = repository.refreshDailyMemoryPick(verses, System.currentTimeMillis())
         _dailyMemoryPick.value = pick
+        return updated
     }
 
     /**
@@ -1650,10 +1648,15 @@ class BibleViewModel(
     /** Swipe-to-remove on Library's Memorize tab (#362), with Undo. */
     fun deleteLibraryMemoryVerse(verse: MemoryVerse) {
         _libraryMemoryVerses.update { it.filterNot { v -> v.localId == verse.localId } }
-        // Today's verse removed: another is picked (not yesterday's), as it would be after a restart.
-        if (_dailyMemoryPick.value?.localId == verse.localId) refreshDailyMemoryPick(_libraryMemoryVerses.value)
         _userMessages.tryEmit(UserMessage(UiText.Res(R.string.message_memorize_removed), UndoableDeletion.OfMemoryVerse(verse)))
-        viewModelScope.launch { repository.deleteMemoryVerse(verse.localId) }
+        viewModelScope.launch {
+            repository.deleteMemoryVerse(verse.localId)
+            // Today's verse removed: another is picked (not yesterday's), as it would be after a restart.
+            if (_dailyMemoryPick.value?.localId == verse.localId) {
+                val updated = refreshDailyMemoryPick(_libraryMemoryVerses.value)
+                _libraryMemoryVerses.update { list -> list.map { v -> updated.firstOrNull { it.localId == v.localId } ?: v } }
+            }
+        }
     }
 
     /** Opens the reader at a Memorize passage with it selected, as Home's verse card does: from
@@ -1686,8 +1689,10 @@ class BibleViewModel(
 
     /**
      * A practice game finished (#363): moves the passage along the schedule
-     * ([applyPracticeResult]) and saves the change for sync. A pass on today's verse (#502) marks
-     * it done and counts today for the streak, whether or not it was due. The
+     * ([applyPracticeResult]) and saves the change for sync. Only a due passage (#583) can move:
+     * the rest is extra practice. A pass on a due passage means it's no longer due; a pass on
+     * today's verse (#502) also marks it done and counts today for the streak, whatever its
+     * review date. A missed day's verse passed later doesn't count for today's streak. The
      * Library list is updated in place, so the next game and the cards see it at once. Null if the
      * passage was removed meanwhile. [firstDay]: the practice began on the passage's first day (#442).
      * [lampPlayable]: false when the passage plays Unscramble in place of Lamp (#478).
@@ -1700,7 +1705,9 @@ class BibleViewModel(
         lampPlayable: Boolean = true
     ): PracticeOutcome? {
         val verse = _libraryMemoryVerses.value.firstOrNull { it.localId == localId } ?: return null
-        val outcome = applyPracticeResult(verse, game, passed, System.currentTimeMillis(), firstDay = firstDay, lampPlayable = lampPlayable)
+        val outcome = applyPracticeResult(
+            verse, game, passed, System.currentTimeMillis(), firstDay = firstDay, lampPlayable = lampPlayable, dailyDue = verse.isDue()
+        )
         val today = dailyVerseDateKey()
         val daily = _dailyMemoryPick.value
         if (passed && game != PracticeGame.WHICH_REFERENCE && daily != null && daily.day == today && daily.localId == localId && !daily.done) {
@@ -1712,9 +1719,20 @@ class BibleViewModel(
         val plays = (_gamePlays.value[game] ?: 0) + 1
         _gamePlays.update { it + (game to plays) }
         repository.saveGamePlays(game, plays)
-        val progress = outcome.progress ?: return outcome
-        _libraryMemoryVerses.update { list -> list.map { if (it.localId == localId) it.withProgress(progress) else it } }
-        viewModelScope.launch { repository.updateMemoryProgress(localId, progress) }
+        val passedDue = passed && game != PracticeGame.WHICH_REFERENCE && verse.isDue()
+        val progress = outcome.progress
+        if (progress == null && !passedDue) return outcome
+        _libraryMemoryVerses.update { list ->
+            list.map {
+                if (it.localId != localId) return@map it
+                val moved = progress?.let(it::withProgress) ?: it
+                if (passedDue) moved.copy(dailyPassed = true) else moved
+            }
+        }
+        viewModelScope.launch {
+            if (progress != null) repository.updateMemoryProgress(localId, progress)
+            if (passedDue) repository.markMemoryDailyPassed(verse)
+        }
         return outcome
     }
 

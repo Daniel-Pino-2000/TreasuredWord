@@ -37,13 +37,10 @@ import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.DailyVerseLine
 import com.application.bibleapp.data.model.DailyVerseUI
 import com.application.bibleapp.data.model.MemoryPassage
-import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.DailyVerseStatus
 import com.application.bibleapp.data.model.dailyVerseStatus
-import com.application.bibleapp.data.model.doneOnAnyDevice
 import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.practiceDayKey
-import com.application.bibleapp.utils.shortReviewDate
 import com.application.bibleapp.data.remote.HelloAoBibleDataSource
 import com.application.bibleapp.data.remote.OurMannaBibleDataSource
 import com.application.bibleapp.data.repository.BibleRepository
@@ -277,17 +274,13 @@ class MemorizeWidget : GlanceAppWidget() {
 
             val verses = runCatching { repository.getAllActiveMemoryVerses() }.getOrDefault(emptyList())
             // Today's verse to memorize (#502): the one the app picked today, or picked here
-            // first and saved for the app, the same way. Saved only when it's new, so a pass the
-            // app marks done meanwhile isn't written over.
-            val stored = repository.loadDailyMemoryPick()
+            // first and saved for the app, the same way; done here, or passed on another device
+            // and synced in (#559, #583).
             val today = dailyVerseDateKey()
-            // Done here, or passed on another device and synced in (#559).
-            val pick = pickDailyMemoryVerse(verses, today, stored, loadedAt)
-                ?.doneOnAnyDevice(today, repository.loadPracticeDays(), practiceDayKey())
+            val pick = repository.refreshDailyMemoryPick(verses, loadedAt).first
                 ?: return message(localized.getString(R.string.widget_memorize_empty))
-            if (pick != stored) repository.saveDailyMemoryPick(pick)
             val verse = verses.first { it.localId == pick.localId }
-            val status = memorizeStatus(verse, done = pick.day == today && pick.done, loadedAt, localized)
+            val status = memorizeStatus(done = pick.day == today && pick.done, localized)
 
             // In the translation it was added in; bundled KJV if that one isn't on this device
             // (removed, or a reinstall restored the list), as the Library does (#78).
@@ -314,27 +307,13 @@ class MemorizeWidget : GlanceAppWidget() {
         }
 
         /** The status chip (#463), as the Memorize tab's card says it (#502): done for today once
-         *  it has passed, else due today, Memorized, or when its next review is. */
-        private fun memorizeStatus(verse: MemoryVerse, done: Boolean, nowMillis: Long, localized: Context): WidgetStatusChip? {
+         *  it has passed, else due today, as today's verse always is until then (#583). */
+        private fun memorizeStatus(done: Boolean, localized: Context): WidgetStatusChip =
             // The same status as Home's tile (#525).
-            val status = dailyVerseStatus(verse, done, nowMillis)
-            val kind = when (status) {
-                DailyVerseStatus.DONE -> StatusKind.DONE
-                DailyVerseStatus.DUE -> StatusKind.DUE
-                else -> StatusKind.QUIET
+            when (dailyVerseStatus(done)) {
+                DailyVerseStatus.DONE -> StatusKind.DONE.chip(localized.getString(R.string.memorize_daily_done))
+                DailyVerseStatus.DUE -> StatusKind.DUE.chip(localized.getString(R.string.memorize_daily_due))
             }
-            val label = when (status) {
-                DailyVerseStatus.DONE -> localized.getString(R.string.memorize_daily_done)
-                DailyVerseStatus.DUE -> localized.getString(R.string.memorize_daily_due)
-                DailyVerseStatus.MEMORIZED -> localized.getString(R.string.memorize_status_memorized)
-                DailyVerseStatus.NEXT_REVIEW -> localized.getString(
-                    R.string.widget_memorize_next_review,
-                    shortReviewDate(verse.nextReviewAt!!, localized.resources.configuration.locales[0])
-                )
-                DailyVerseStatus.NONE -> return null
-            }
-            return kind.chip(label)
-        }
 
         // Older downloads start a paragraph's first verse with this; the reader turns it into a break.
         private const val LEGACY_PARAGRAPH_MARKER = "¶ "
