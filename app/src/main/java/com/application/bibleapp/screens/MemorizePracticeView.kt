@@ -138,11 +138,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -150,12 +152,21 @@ import androidx.compose.ui.semantics.role
 import com.application.bibleapp.ui.theme.LocalThemePalette
 import com.application.bibleapp.ui.theme.lampBody
 import com.application.bibleapp.ui.theme.LAMP_GLOW_ALPHA
-import com.application.bibleapp.ui.theme.lampFlame
-import com.application.bibleapp.ui.theme.lampFlameCore
-import com.application.bibleapp.ui.theme.lampGlow
+import com.application.bibleapp.ui.theme.LampFlameCore
+import com.application.bibleapp.ui.theme.LampFlameEdge
+import com.application.bibleapp.ui.theme.LampFlameOuter
+import com.application.bibleapp.ui.theme.LampGlow
+import com.application.bibleapp.ui.theme.lampHighlight
+import com.application.bibleapp.ui.theme.lampHole
+import com.application.bibleapp.ui.theme.lampShade
 import com.application.bibleapp.ui.theme.lampRightKey
 import com.application.bibleapp.ui.theme.lampRoom
 import com.application.bibleapp.ui.theme.night
+import com.application.bibleapp.ui.theme.BibleAppTheme
+import com.application.bibleapp.ui.theme.ThemePalette
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.application.bibleapp.ui.theme.ThemePalettePreviewProvider
 import com.application.bibleapp.utils.LAMP_DROPS
 import com.application.bibleapp.utils.LampGuess
 import com.application.bibleapp.utils.LampState
@@ -1930,10 +1941,11 @@ private fun LampCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * The lamp, drawn in color roles: body in secondary (a lighter role once the room is too dark for
- * it, see [lampBody]), flame in tertiary, its glow a soft light halo ([lampGlow]). The flame and the
- * glow shrink with the oil left, dip at each drop lost, flicker low at the last drop, flare on a
- * win, and go out with a wisp of smoke on a loss. With "Remove animations" on it just changes size.
+ * The lamp, a clay oil lamp (#582): body in secondary (a lighter role once the room is too dark for
+ * it, see [lampBody]), shaded from it; the flame in a fire's own colors with a warm halo. The
+ * flame and the glow shrink with the oil left, dip at each drop lost, flicker low at the last drop,
+ * flare on a win, and go out with a wisp of smoke on a loss. With "Remove animations" on it just
+ * changes size.
  */
 @Composable
 private fun LampScene(drops: Int, lost: Boolean, won: Boolean, burnedTick: Int, animate: Boolean, room: Color) {
@@ -1969,71 +1981,143 @@ private fun LampScene(drops: Int, lost: Boolean, won: Boolean, burnedTick: Int, 
         smoke.animateTo(1f, tween(1400, easing = LinearEasing))
     }
     val body = lampBody(colors, room)
-    val flameColor = lampFlame(colors, room)
-    val flameCore = lampFlameCore(colors, flameColor)
-    val glowColor = lampGlow(colors)
+    val shade = lampShade(body, room)
+    val hole = lampHole(body)
+    val highlight = lampHighlight(body)
     val smokeColor = colors.outline
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(56.dp)
             .clearAndSetSemantics {}
     ) {
-        val unit = size.height / 112f
-        val cx = size.width / 2f
-        val bowlTop = size.height - 44f * unit
-        // The spout's tip, where the wick and the flame are.
-        val wick = Offset(cx + 44f * unit, bowlTop + 4f * unit)
+        // Drawn on a 64-unit-high grid: the lamp's foot at 95, its spout's tip at 123, so the flame
+        // (up to 37 units on a win) fits above it.
+        val unit = size.height / 64f
+        val ox = size.width / 2f - 80f * unit
+        val oy = size.height - 96f * unit
+        fun p(x: Float, y: Float) = Offset(ox + x * unit, oy + y * unit)
+        fun Path.move(x: Float, y: Float) = moveTo(ox + x * unit, oy + y * unit)
+        fun Path.line(x: Float, y: Float) = lineTo(ox + x * unit, oy + y * unit)
+        fun Path.curve(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) =
+            cubicTo(ox + x1 * unit, oy + y1 * unit, ox + x2 * unit, oy + y2 * unit, ox + x * unit, oy + y * unit)
+        val wick = p(121f, 71f)
+        val height = 30f * unit * flame * dip.value * flicker
         if (glow > 0f) {
-            val radius = 70f * unit * glow
+            val center = Offset(wick.x, wick.y - height * 0.4f)
+            val radius = 44f * unit * glow
             drawCircle(
-                Brush.radialGradient(listOf(glowColor.copy(alpha = LAMP_GLOW_ALPHA), glowColor.copy(alpha = 0f)), center = wick, radius = radius),
+                Brush.radialGradient(listOf(LampGlow.copy(alpha = LAMP_GLOW_ALPHA), LampGlow.copy(alpha = 0f)), center = center, radius = radius),
                 radius = radius,
-                center = wick
+                center = center
             )
         }
-        // The bowl, its foot, the spout and the handle.
-        drawOval(body, topLeft = Offset(cx - 40f * unit, bowlTop), size = Size(80f * unit, 30f * unit))
-        drawRect(body, topLeft = Offset(cx - 16f * unit, bowlTop + 26f * unit), size = Size(32f * unit, 10f * unit))
+        // A classic clay oil lamp (#582): ring handle, round body with a filling hole, the spout
+        // the wick burns at, and a foot. Shaded underneath, lit along the shoulder.
+        drawPath(
+            Path().apply { move(47f, 75f); curve(35f, 74f, 33f, 62f, 42f, 61f) },
+            body, style = Stroke(width = 4f * unit, cap = StrokeCap.Round)
+        )
+        drawRoundRect(body, topLeft = p(63f, 89f), size = Size(24f * unit, 6f * unit), cornerRadius = CornerRadius(2f * unit))
         drawPath(
             Path().apply {
-                moveTo(cx + 20f * unit, bowlTop + 4f * unit)
-                lineTo(wick.x + 4f * unit, wick.y - 3f * unit)
-                lineTo(wick.x + 4f * unit, wick.y + 5f * unit)
-                lineTo(cx + 24f * unit, bowlTop + 20f * unit)
+                move(44f, 80f)
+                curve(44f, 66f, 60f, 61f, 75f, 61f)
+                curve(88f, 61f, 98f, 64f, 105f, 70f)
+                line(119f, 70f)
+                curve(124f, 70f, 126f, 74f, 123f, 77f)
+                curve(120f, 80f, 111f, 81f, 104f, 83f)
+                curve(97f, 89f, 88f, 91f, 75f, 91f)
+                curve(57f, 91f, 44f, 87f, 44f, 80f)
                 close()
             },
             body
         )
-        drawArc(
-            body, startAngle = 90f, sweepAngle = 180f, useCenter = false,
-            topLeft = Offset(cx - 56f * unit, bowlTop + 2f * unit), size = Size(24f * unit, 22f * unit),
-            style = Stroke(width = 5f * unit)
+        drawPath(
+            Path().apply {
+                move(45f, 82f)
+                curve(50f, 88f, 62f, 91f, 75f, 91f)
+                curve(88f, 91f, 97f, 89f, 104f, 83f)
+                curve(92f, 87f, 60f, 88f, 45f, 82f)
+                close()
+            },
+            shade
         )
-        // The flame: a teardrop over the wick.
-        val height = 34f * unit * flame * dip.value * flicker
+        drawPath(
+            Path().apply { move(55f, 66f); curve(63f, 62f, 85f, 62f, 95f, 65f) },
+            highlight.copy(alpha = 0.7f), style = Stroke(width = 1.5f * unit, cap = StrokeCap.Round)
+        )
+        drawOval(hole, topLeft = p(66f, 61.5f), size = Size(14f * unit, 4f * unit))
+        // The flame: an amber teardrop with a deep orange edge and a pale core.
         if (height > 0.5f) {
-            val half = height * 0.32f
-            fun drop(h: Float, w: Float) = Path().apply {
-                moveTo(wick.x, wick.y - h)
-                cubicTo(wick.x + w * 0.6f, wick.y - h * 0.55f, wick.x + w, wick.y - h * 0.1f, wick.x, wick.y)
-                cubicTo(wick.x - w, wick.y - h * 0.1f, wick.x - w * 0.6f, wick.y - h * 0.55f, wick.x, wick.y - h)
+            val half = height * 0.34f
+            fun drop(base: Offset, h: Float, w: Float) = Path().apply {
+                moveTo(base.x, base.y - h)
+                cubicTo(base.x + w * 0.6f, base.y - h * 0.55f, base.x + w, base.y - h * 0.1f, base.x, base.y)
+                cubicTo(base.x - w, base.y - h * 0.1f, base.x - w * 0.6f, base.y - h * 0.55f, base.x, base.y - h)
                 close()
             }
-            drawPath(drop(height, half), flameColor)
-            drawPath(drop(height * 0.5f, half * 0.5f), flameCore)
+            val outer = drop(wick, height, half)
+            drawPath(outer, LampFlameOuter)
+            drawPath(outer, LampFlameEdge, style = Stroke(width = 1f * unit))
+            drawPath(drop(Offset(wick.x, wick.y - unit), height * 0.55f, half * 0.5f), LampFlameCore)
         }
         // Smoke: three puffs rising and fading.
         if (lost && smoke.value in 0.01f..0.99f) {
             for (k in 0 until 3) {
-                val p = (smoke.value * 1.4f - k * 0.2f).coerceIn(0f, 1f)
-                if (p <= 0f) continue
+                val pr = (smoke.value * 1.4f - k * 0.2f).coerceIn(0f, 1f)
+                if (pr <= 0f) continue
                 drawCircle(
-                    smokeColor.copy(alpha = 0.5f * (1f - p)),
-                    radius = (3f + 6f * p) * unit,
-                    center = Offset(wick.x + (if (k % 2 == 0) 4f else -4f) * unit * p, wick.y - 40f * unit * p)
+                    smokeColor.copy(alpha = 0.5f * (1f - pr)),
+                    radius = (2f + 4f * pr) * unit,
+                    center = Offset(wick.x + (if (k % 2 == 0) 3f else -3f) * unit * pr, wick.y - 26f * unit * pr)
                 )
             }
+        }
+    }
+}
+
+/**
+ * The lamp in every color theme, light and dark, at 6, 3 and 1 drops and on a win (#582), still
+ * (no animation), for a quick look in Android Studio or on a device through PreviewActivity.
+ */
+@Preview(widthDp = 420, heightDp = 860)
+@Composable
+private fun LampScenePreview() {
+    Column {
+        ThemePalette.entries.forEach { palette ->
+            listOf(false, true).forEach { dark ->
+                BibleAppTheme(darkTheme = dark, palette = palette) {
+                    Row {
+                        listOf(6, 3, 1, -1).forEach { drops ->
+                            val won = drops < 0
+                            val left = if (won) LAMP_DROPS else drops
+                            val room = lampRoom(MaterialTheme.colorScheme, palette.night(dark), left, LAMP_DROPS)
+                            Box(Modifier.weight(1f).background(room).padding(vertical = 6.dp)) {
+                                LampScene(drops = left, lost = false, won = won, burnedTick = 0, animate = false, room = room)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The whole Lamp game in one color theme (#582), playable, to check the lamp in its screen on a
+ * device through PreviewActivity (light/dark and the turn of the phone follow the device).
+ */
+@Preview
+@Composable
+private fun LampGamePreview(@PreviewParameter(ThemePalettePreviewProvider::class) palette: ThemePalette) {
+    BibleAppTheme(palette = palette) {
+        Surface(Modifier.fillMaxSize()) {
+            Lamp(
+                words = practiceWords("Thy word is a lamp unto my feet, and a light unto my path."),
+                languageCode = "en", hideAll = false, seed = 1, finished = false,
+                header = {}, result = {}, onFinished = {}
+            )
         }
     }
 }

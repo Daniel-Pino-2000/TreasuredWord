@@ -240,8 +240,14 @@ class ThemePaletteContrastTest {
                     steps.forEachIndexed { lost, room ->
                         val ratio = contrast(lampBody(c, room), room)
                         if (ratio < NON_TEXT) add("$name: lamp body at ${6 - lost} drops is %.2f:1".format(ratio))
-                        // The flame burns in the middle of its halo, and only while there's oil.
-                        val flame = contrast(lampFlame(c, room), lampFlameGround(c, room))
+                        // Its shaded underside is part of its outline too (#582).
+                        val shade = contrast(lampShade(lampBody(c, room), room), room)
+                        if (shade < NON_TEXT) add("$name: lamp's shaded underside at ${6 - lost} drops is %.2f:1".format(shade))
+                        // The flame burns in the middle of its halo, and only while there's oil. Its
+                        // colors are a fire's (#582): its deep orange edge shows in a light room, its
+                        // pale core in a dark one, so one of its parts must stand out.
+                        val ground = lampFlameGround(room)
+                        val flame = listOf(LampFlameOuter, LampFlameEdge, LampFlameCore).maxOf { contrast(it, ground) }
                         if (lost < 6 && flame < NON_TEXT) add("$name: flame at ${6 - lost} drops is %.2f:1".format(flame))
                     }
                     if (!isDark) {
