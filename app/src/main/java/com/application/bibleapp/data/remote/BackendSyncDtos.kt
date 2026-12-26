@@ -105,7 +105,8 @@ data class UpdateReadingProgressRequestDto(
 )
 
 /** A Memorize passage's practice progress (#362) — see server/docs/api_contract.md, "Memorize".
- *  [status] is a [com.application.bibleapp.data.model.MemoryStatus] name. */
+ *  [status] is a [com.application.bibleapp.data.model.MemoryStatus] name. [dailyDay] (an ISO
+ *  date) is the last day it was today's verse and [dailyPassed] whether it passed since (#583). */
 @Serializable
 data class MemoryProgressDto(
     val status: String = "NEW",
@@ -114,7 +115,9 @@ data class MemoryProgressDto(
     val lastPracticedAt: String? = null,
     val correctStreak: Int = 0,
     val memorizedAt: String? = null,
-    val progressAt: String? = null
+    val progressAt: String? = null,
+    val dailyDay: String? = null,
+    val dailyPassed: Boolean = false
 )
 
 @Serializable

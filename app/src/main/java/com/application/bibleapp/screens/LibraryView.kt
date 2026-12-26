@@ -110,7 +110,7 @@ import com.application.bibleapp.data.model.MemorySort
 import com.application.bibleapp.data.model.MemoryStatus
 import com.application.bibleapp.data.model.MemoryVerse
 import com.application.bibleapp.data.model.sortedFor
-import com.application.bibleapp.data.model.isDueToday
+import com.application.bibleapp.data.model.isDue
 import com.application.bibleapp.components.PracticeSetupSheet
 import androidx.compose.material3.Button
 import androidx.compose.ui.res.pluralStringResource
@@ -416,7 +416,6 @@ fun LibraryView(
                                     reference = verseRefsText(daily.verses) { bookId -> bookName(daily.versionId, bookId) },
                                     versionLabel = bibleViewModel.versionLabel(daily.versionId),
                                     game = gameForProgress(daily, lampOk, localEpochDay(now)),
-                                    due = isDueToday(daily, now),
                                     done = dailyPick?.let { it.day == today && it.done } == true,
                                     streakDays = streakDays,
                                     onPlay = {
@@ -431,10 +430,8 @@ fun LibraryView(
                         // In the list rather than above it, so it scrolls away: a landscape phone
                         // had room for barely one card under the tabs, search and sort.
                         item(key = PRACTICE_KEY) {
-                            val dueCount = remember(memoryVerses) {
-                                val now = System.currentTimeMillis()
-                                memoryVerses.count { isDueToday(it, now) }
-                            }
+                            // Today's verse and missed ones (#583): one a day, not every review date reached.
+                            val dueCount = remember(memoryVerses) { memoryVerses.count { it.isDue() } }
                             PracticeRow(dueCount = dueCount, onPractice = { practiceSetupOpen = true })
                         }
                         item(key = MEMORY_SORT_KEY) {
@@ -467,10 +464,7 @@ fun LibraryView(
 
     if (practiceSetupOpen) {
         val ordered = remember(memoryVerses) { practiceOrder(memoryVerses) }
-        val dueIds = remember(memoryVerses) {
-            val now = System.currentTimeMillis()
-            memoryVerses.filter { isDueToday(it, now) }.mapTo(HashSet()) { it.localId }
-        }
+        val dueIds = remember(memoryVerses) { memoryVerses.filter { it.isDue() }.mapTo(HashSet()) { it.localId } }
         PracticeSetupSheet(
             verses = ordered,
             dueIds = dueIds,

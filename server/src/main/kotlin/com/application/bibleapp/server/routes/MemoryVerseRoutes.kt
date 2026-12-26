@@ -27,6 +27,7 @@ import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import org.jetbrains.exposed.sql.update
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 /** The longest passage the Memorize list takes (#362), so the practice games stay playable. */
@@ -53,6 +54,7 @@ internal fun validateMemoryProgress(progress: MemoryProgress): String? {
         progress.level !in 0..MAX_MEMORY_LEVEL -> "level must be between 0 and $MAX_MEMORY_LEVEL"
         progress.correctStreak < 0 -> "correctStreak must be 0 or greater"
         timestamps.any { it != null && parseInstantOrNull(it) == null } -> "timestamps must be ISO-8601"
+        progress.dailyDay != null && runCatching { LocalDate.parse(progress.dailyDay) }.isFailure -> "dailyDay must be an ISO date"
         else -> null
     }
 }
@@ -83,7 +85,9 @@ private fun ResultRow.toMemoryVerseResponse() = MemoryVerseResponse(
         lastPracticedAt = this[MemoryVerses.lastPracticedAt]?.toString(),
         correctStreak = this[MemoryVerses.correctStreak],
         memorizedAt = this[MemoryVerses.memorizedAt]?.toString(),
-        progressAt = this[MemoryVerses.progressAt]?.toString()
+        progressAt = this[MemoryVerses.progressAt]?.toString(),
+        dailyDay = this[MemoryVerses.dailyDay]?.toString(),
+        dailyPassed = this[MemoryVerses.dailyPassed]
     ),
     createdAt = this[MemoryVerses.createdAt].toString(),
     updatedAt = this[MemoryVerses.updatedAt].toString(),
@@ -98,6 +102,32 @@ private fun UpdateBuilder<*>.setProgress(progress: MemoryProgress) {
     this[MemoryVerses.correctStreak] = progress.correctStreak
     this[MemoryVerses.memorizedAt] = parseInstantOrNull(progress.memorizedAt)
     this[MemoryVerses.progressAt] = parseInstantOrNull(progress.progressAt)
+}
+
+/** A passage's daily verse record (#583): the last day it was today's verse, and whether it passed since. */
+internal data class DailyVerseRecord(val day: LocalDate?, val passed: Boolean)
+
+/**
+ * The daily verse record kept when a device sends [incoming] and the server has [stored]
+ * (decision 23). Merged on its own, not by the progress's newest-wins: a phone that picks
+ * today's verse before it has pulled can't undo a pass made on another device, and no write
+ * moves it backwards. The later day wins; on the same day, a pass wins. No day (an app from
+ * before #583) keeps what's stored.
+ */
+internal fun mergeDailyVerse(stored: DailyVerseRecord, incoming: DailyVerseRecord): DailyVerseRecord = when {
+    incoming.day == null -> stored
+    stored.day == null || incoming.day.isAfter(stored.day) -> incoming
+    incoming.day == stored.day -> DailyVerseRecord(stored.day, stored.passed || incoming.passed)
+    else -> stored
+}
+
+private fun MemoryProgress.dailyRecord() = DailyVerseRecord(dailyDay?.let(LocalDate::parse), dailyPassed)
+
+private fun ResultRow.dailyRecord() = DailyVerseRecord(this[MemoryVerses.dailyDay], this[MemoryVerses.dailyPassed])
+
+private fun UpdateBuilder<*>.setDaily(record: DailyVerseRecord) {
+    this[MemoryVerses.dailyDay] = record.day
+    this[MemoryVerses.dailyPassed] = record.passed
 }
 
 private suspend fun ApplicationCall.respondValidationError(message: String) =
@@ -154,9 +184,12 @@ fun Route.memoryVerseRoutes() {
                 }.firstOrNull()
                 if (existing != null) {
                     val id = existing[MemoryVerses.id]
-                    if (memoryProgressReplaces(parseInstantOrNull(request.progress.progressAt), existing[MemoryVerses.progressAt])) {
+                    val replaces = memoryProgressReplaces(parseInstantOrNull(request.progress.progressAt), existing[MemoryVerses.progressAt])
+                    val daily = mergeDailyVerse(existing.dailyRecord(), request.progress.dailyRecord())
+                    if (replaces || daily != existing.dailyRecord()) {
                         MemoryVerses.update({ MemoryVerses.id eq id }) {
-                            it.setProgress(request.progress)
+                            if (replaces) it.setProgress(request.progress)
+                            it.setDaily(daily)
                             it[updatedAt] = now
                         }
                     }
@@ -170,6 +203,7 @@ fun Route.memoryVerseRoutes() {
                         it[verseStart] = request.verseStart
                         it[verseEnd] = request.verseEnd
                         it.setProgress(request.progress)
+                        it.setDaily(request.progress.dailyRecord())
                         it[createdAt] = now
                         it[updatedAt] = now
                     } get MemoryVerses.id
@@ -196,9 +230,13 @@ fun Route.memoryVerseRoutes() {
                     .where { (MemoryVerses.id eq id) and (MemoryVerses.userId eq userId) }
                     .singleOrNull() ?: return@dbQuery null
                 // An older device's progress is ignored, not an error: the reply is what's kept.
-                if (memoryProgressReplaces(parseInstantOrNull(request.progress.progressAt), existing[MemoryVerses.progressAt])) {
+                // The daily verse record merges on its own (decision 23).
+                val replaces = memoryProgressReplaces(parseInstantOrNull(request.progress.progressAt), existing[MemoryVerses.progressAt])
+                val daily = mergeDailyVerse(existing.dailyRecord(), request.progress.dailyRecord())
+                if (replaces || daily != existing.dailyRecord()) {
                     MemoryVerses.update({ MemoryVerses.id eq id }) {
-                        it.setProgress(request.progress)
+                        if (replaces) it.setProgress(request.progress)
+                        it.setDaily(daily)
                         it[updatedAt] = Instant.now()
                     }
                     MemoryVerses.selectAll().where { MemoryVerses.id eq id }.single()

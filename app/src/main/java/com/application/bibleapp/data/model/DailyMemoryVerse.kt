@@ -1,6 +1,7 @@
 package com.application.bibleapp.data.model
 
 import com.application.bibleapp.utils.parseIsoTimestamp
+import java.util.Calendar
 import java.util.TimeZone
 import kotlin.random.Random
 
@@ -8,7 +9,29 @@ import kotlin.random.Random
  * Today's verse to memorize (#502): one passage a day from the person's own Memorize list, with
  * one game for it, and the rest of the list below it in the practice feed. Kept free of Android
  * so the rules are unit-tested (DailyMemoryVerseTest).
+ *
+ * One verse is due a day (#583): today's, until it passes a game, and an earlier day's that
+ * never did. The rest of the list waits for its turn to be today's verse, in the schedule's
+ * order (#363); playing it is extra practice. Each passage keeps the last day it was today's
+ * verse and whether it passed since ([MemoryVerse.dailyDay], [MemoryVerse.dailyPassed]), synced
+ * with its progress, so the account's devices agree on what's due. The server merges the pair
+ * on its own: the later day wins, and on the same day a pass (api_contract.md decision 23).
  */
+
+/**
+ * Whether [this] passage is due (#583): it was today's verse on some day ([MemoryVerse.dailyDay])
+ * and hasn't passed a game since. Today's verse is due until it passes; one missed on its day
+ * stays due until it does. Everywhere that says "due" goes by this: the practice feed, the
+ * counts, Home's badge, Library's sort, the widget and the reminder.
+ */
+fun MemoryVerse.isDue(): Boolean = dailyDay != null && !dailyPassed
+
+/** [nowMillis]'s local day as [MemoryVerse.dailyDay] keeps it: an ISO [practiceDayKey]. */
+fun dailyDayOf(nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): String =
+    practiceDayKey(Calendar.getInstance(timeZone).apply { timeInMillis = nowMillis })
+
+/** The order two devices agree on for the same passages: by book, chapter and verses. */
+private val passageOrder = compareBy<MemoryVerse>({ it.bookId }, { it.chapter }, { it.verseStart }, { it.verseEnd })
 
 /**
  * Today's pick, saved so it's the same all day, also after a restart. [day] is a
@@ -20,13 +43,18 @@ data class DailyMemoryPick(val day: String, val localId: Long, val previousLocal
 
 /**
  * Today's passage. [stored] is kept while it's from [today] and still on the list, whatever
- * practice has done to the schedule since. Otherwise a new pick, by the review schedule (#363),
- * since it's what makes verses stick:
- * 1. a passage due today or overdue: the oldest review day first, then the lowest level;
- * 2. if none is due, the nearest review day, then the lowest level, so there's always one;
- * 3. never the day before's when the list has another;
- * 4. a random pick, seeded by the day, only breaks ties.
- * Null for an empty list.
+ * practice has done to the schedule since; it's done once its passage has passed today on any
+ * device ([MemoryVerse.dailyPassed], #583). Next, a passage another of the account's devices
+ * already made today's verse, synced in (#583), so both show the same one. Otherwise a new pick,
+ * by the review schedule (#363), since it's what makes verses stick:
+ * 1. a passage whose review date has come: the oldest review day first, then the lowest level;
+ * 2. if none has, the nearest review day, then the lowest level, so there's always one;
+ * 3. never one still due from an earlier day ([isDue]): it's due anyway, so today's is another
+ *    when the list has one;
+ * 4. never the day before's when the list has another;
+ * 5. a random pick, seeded by the day, only breaks ties, among the passages in [passageOrder],
+ *    so two devices with the same list pick the same one.
+ * Null for an empty list. The caller records the pick on its passage ([dailyMarkFor]).
  */
 fun pickDailyMemoryVerse(
     verses: List<MemoryVerse>,
@@ -36,12 +64,21 @@ fun pickDailyMemoryVerse(
     timeZone: TimeZone = TimeZone.getDefault()
 ): DailyMemoryPick? {
     if (verses.isEmpty()) return null
-    if (stored != null && stored.day == today && verses.any { it.localId == stored.localId }) return stored
+    val day = dailyDayOf(nowMillis, timeZone)
+    if (stored != null && stored.day == today) {
+        val kept = verses.firstOrNull { it.localId == stored.localId }
+        if (kept != null) return if (!stored.done && kept.dailyDay == day && kept.dailyPassed) stored.copy(done = true) else stored
+    }
     // A new day: avoid the last one. The same day (its passage was removed): still avoid the one
     // before it, as the first pick today did.
     val previous = if (stored?.day == today) stored.previousLocalId else stored?.localId
-    val candidates = verses.filter { it.localId != previous }.ifEmpty { verses }
-    val due = candidates.filter { isDueToday(it, nowMillis, timeZone) }
+    verses.filter { it.dailyDay == day }.minWithOrNull(passageOrder)?.let { pickedElsewhere ->
+        return DailyMemoryPick(today, pickedElsewhere.localId, previous, done = pickedElsewhere.dailyPassed)
+    }
+    val yesterday = practiceDayMinus(day, 1)
+    val notOwed = verses.filterNot { it.isDue() }.ifEmpty { verses }
+    val candidates = notOwed.filter { it.localId != previous && it.dailyDay != yesterday }.ifEmpty { notOwed }
+    val due = candidates.filter { isReviewDue(it, nowMillis, timeZone) }
     val pool = due.ifEmpty { candidates }
     // By day, not by the hour a review was set: two passages due the same day are a tie.
     val reviewDay = { v: MemoryVerse ->
@@ -49,9 +86,19 @@ fun pickDailyMemoryVerse(
     }
     val first = pool.minWith(compareBy<MemoryVerse>(reviewDay).thenBy(::levelForOrder))
     val tied = pool.filter { reviewDay(it) == reviewDay(first) && levelForOrder(it) == levelForOrder(first) }
-        .sortedBy { it.localId }
+        .sortedWith(passageOrder)
     val picked = tied[Random(today.hashCode()).nextInt(tied.size)]
     return DailyMemoryPick(today, picked.localId, previous)
+}
+
+/**
+ * What [verse], today's passage by [pick], should record (#583): today as its [MemoryVerse.dailyDay],
+ * and passed once the pick is done (passed here, or on another device, [doneOnAnyDevice]).
+ * Null when it already says so. [day] is today's [dailyDayOf].
+ */
+fun dailyMarkFor(verse: MemoryVerse, pick: DailyMemoryPick, day: String): Pair<String, Boolean>? {
+    val passed = (verse.dailyDay == day && verse.dailyPassed) || pick.done
+    return if (verse.dailyDay == day && verse.dailyPassed == passed) null else day to passed
 }
 
 /**
@@ -71,9 +118,9 @@ private fun levelForOrder(verse: MemoryVerse): Int =
     if (verse.status == MemoryStatus.MEMORIZED) MAX_MEMORY_LEVEL + 1 else verse.level
 
 /**
- * The daily feed (#502): today's passage first, then the other passages that are due (the one
- * that most needs it first, as Practice does), then the rest of the list, lowest level first.
- * The rest isn't due, so playing it is extra practice and leaves its level alone.
+ * The daily feed (#502): today's passage first, then the earlier days' that are still due
+ * ([isDue], #583), the oldest first, then the rest of the list, lowest level first. The rest
+ * isn't due, so playing it is extra practice and leaves its level alone.
  */
 fun dailyFeedOrder(
     verses: List<MemoryVerse>,
@@ -83,7 +130,7 @@ fun dailyFeedOrder(
 ): List<MemoryVerse> {
     val today = verses.firstOrNull { it.localId == todayLocalId } ?: return emptyList()
     val others = verses.filter { it.localId != todayLocalId }
-    val (due, rest) = others.partition { isDueToday(it, nowMillis, timeZone) }
+    val (due, rest) = others.partition { it.isDue() }
     return listOf(today) + due.sortedFor(MemorySort.DUE) +
         rest.sortedWith(compareBy(::levelForOrder).thenBy { parseIsoTimestamp(it.nextReviewAt ?: it.createdAt) ?: 0L })
 }
@@ -113,21 +160,10 @@ fun todaysMemoryVerse(verses: List<MemoryVerse>, pick: DailyMemoryPick?, today: 
 }
 
 /** Where today's passage stands, as the widget's chip (#463) and Home's tile (#525) say it. */
-enum class DailyVerseStatus { DONE, DUE, MEMORIZED, NEXT_REVIEW, NONE }
+enum class DailyVerseStatus { DONE, DUE }
 
 /**
- * Done for today once it has passed, else due today, Memorized, or the day of its next review;
- * [DailyVerseStatus.NONE] for a passage with no review set that isn't due.
+ * Done for today once it has passed, else due: today's verse is always due until then (#583),
+ * whatever its review date, since it's the one verse a day.
  */
-fun dailyVerseStatus(
-    verse: MemoryVerse,
-    done: Boolean,
-    nowMillis: Long,
-    timeZone: TimeZone = TimeZone.getDefault()
-): DailyVerseStatus = when {
-    done -> DailyVerseStatus.DONE
-    isDueToday(verse, nowMillis, timeZone) -> DailyVerseStatus.DUE
-    verse.status == MemoryStatus.MEMORIZED -> DailyVerseStatus.MEMORIZED
-    verse.nextReviewAt != null -> DailyVerseStatus.NEXT_REVIEW
-    else -> DailyVerseStatus.NONE
-}
+fun dailyVerseStatus(done: Boolean): DailyVerseStatus = if (done) DailyVerseStatus.DONE else DailyVerseStatus.DUE

@@ -43,7 +43,6 @@ import com.application.bibleapp.data.model.PracticeGame
 import com.application.bibleapp.data.model.showsIntroduction
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
-import com.application.bibleapp.utils.displayDate
 
 /*
  * Today's verse to memorize (#502): its card on the Memorize tab, the card for an empty list, and
@@ -51,8 +50,8 @@ import com.application.bibleapp.utils.displayDate
  */
 
 /**
- * "Today's verse to memorize" on the Memorize tab (#502): the verse, its level and game, whether
- * it's due, the streak, and Play. On primaryContainer, like the banners; its pairs are in
+ * "Today's verse to memorize" on the Memorize tab (#502): the verse, its level and game, due or
+ * done for today (it's due until it passes, #583), the streak, and Play. On primaryContainer, like the banners; its pairs are in
  * ThemePaletteContrastTest. A landscape phone puts Play beside the text.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -63,7 +62,6 @@ internal fun DailyVerseCard(
     reference: String,
     versionLabel: String,
     game: PracticeGame,
-    due: Boolean,
     done: Boolean,
     streakDays: Int,
     onPlay: () -> Unit
@@ -101,11 +99,7 @@ internal fun DailyVerseCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 if (done) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                 Text(
-                    text = when {
-                        done -> stringResource(R.string.memorize_daily_done)
-                        due -> stringResource(R.string.memorize_daily_due)
-                        else -> verse.nextReviewAt?.let { stringResource(R.string.memorize_daily_next_review, displayDate(it)) }.orEmpty()
-                    },
+                    text = stringResource(if (done) R.string.memorize_daily_done else R.string.memorize_daily_due),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

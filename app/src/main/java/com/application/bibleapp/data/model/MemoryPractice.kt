@@ -122,11 +122,13 @@ const val FIRST_REVIEW_DAYS = 1
 const val PASSES_TO_MEMORIZE = 2
 
 /**
- * Whether [verse] is due for practice today: its review date is today or earlier, or it has
- * never been practiced (a Memorized one with no date can't happen, and isn't due). Compared by
- * day, so a review set for "tomorrow" is due all of tomorrow, whatever time it was practiced.
+ * Whether [verse]'s review date has come: today or earlier, or it has never been practiced (a
+ * Memorized one with no date can't happen, and doesn't count). Compared by day, so a review set
+ * for "tomorrow" has come all of tomorrow, whatever time it was practiced. Since #583 that
+ * doesn't make a passage due ([isDue]): it puts it in line to be today's verse, the schedule
+ * deciding the order ([pickDailyMemoryVerse]).
  */
-fun isDueToday(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean {
+fun isReviewDue(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean {
     val next = verse.nextReviewAt?.let(::parseIsoTimestamp) ?: return verse.status != MemoryStatus.MEMORIZED
     return next < startOfDay(nowMillis, 1, timeZone)
 }
@@ -134,7 +136,7 @@ fun isDueToday(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZon
 /** What one finished game did to a passage. [progress] is null when nothing changed. */
 data class PracticeOutcome(
     val passed: Boolean,
-    /** Whether the result moved the schedule: only a due passage, played at its level or above, does. */
+    /** Whether the result moved the schedule: only a due passage whose review date has come, played at its level or above, does. */
     val counted: Boolean,
     val levelBefore: Int,
     val levelAfter: Int,
@@ -149,8 +151,9 @@ data class PracticeOutcome(
 }
 
 /**
- * The schedule (#363). Only a passage that's due counts, so practicing early or "again" can't
- * skip the spacing; the rest is extra practice. A game easier than the passage's level never
+ * The schedule (#363). Only a passage that's due ([dailyDue]: today's verse, or a missed one,
+ * #583) and whose review date has come ([isReviewDue]) counts, so practicing early, "again", or
+ * a passage waiting for its day can't skip the spacing; the rest is extra practice. A game easier than the passage's level never
  * counts, and one harder than it can move the passage up but never down.
  *
  * - Pass: up one level (to at most [MAX_MEMORY_LEVEL]), next review after [REVIEW_INTERVAL_DAYS].
@@ -173,13 +176,14 @@ fun applyPracticeResult(
     nowMillis: Long,
     timeZone: TimeZone = TimeZone.getDefault(),
     firstDay: Boolean = false,
-    lampPlayable: Boolean = true
+    lampPlayable: Boolean = true,
+    dailyDue: Boolean = true
 ): PracticeOutcome {
     val levelGame = gameForProgress(verse, lampPlayable)
     val level = verse.level.coerceIn(0, MAX_MEMORY_LEVEL)
     // A Memorized passage's games take turns (#502): any of them is its level's game.
     val levelGames = if (verse.status == MemoryStatus.MEMORIZED) TOP_LEVEL_GAMES.map { playableGame(it, lampPlayable) } else listOf(levelGame)
-    val counts = game != PracticeGame.WHICH_REFERENCE && isDueToday(verse, nowMillis, timeZone) &&
+    val counts = game != PracticeGame.WHICH_REFERENCE && dailyDue && isReviewDue(verse, nowMillis, timeZone) &&
         (game in levelGames || (passed && game.level > levelGame.level))
     val now = formatIsoTimestamp(nowMillis)
     if (!counts) {
@@ -253,7 +257,7 @@ fun applyPracticeResult(
  * new or back at the start. Decided when the practice begins, since its first game moves it up.
  */
 fun startsFirstDay(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Boolean =
-    verse.status != MemoryStatus.MEMORIZED && verse.level == 0 && isDueToday(verse, nowMillis, timeZone)
+    verse.status != MemoryStatus.MEMORIZED && verse.level == 0 && isReviewDue(verse, nowMillis, timeZone)
 
 /** Days from today until [verse]'s next review (0 when it's due), or null if it has none. */
 fun daysUntilReview(verse: MemoryVerse, nowMillis: Long, timeZone: TimeZone = TimeZone.getDefault()): Int? {

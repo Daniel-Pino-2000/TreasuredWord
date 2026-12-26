@@ -125,11 +125,11 @@ class MemoryPracticeTest {
 
     @Test
     fun `a new passage is due, and a review date is due all of its day`() {
-        assertTrue(isDueToday(verse(), now, utc))
-        assertTrue(isDueToday(verse(nextReviewAt = "2026-11-22T23:00:00Z"), now, utc))
-        assertTrue(isDueToday(verse(nextReviewAt = "2026-11-20T00:00:00Z"), now, utc))
-        assertFalse(isDueToday(verse(nextReviewAt = "2026-11-23T00:00:00Z"), now, utc))
-        assertFalse(isDueToday(verse(status = MemoryStatus.MEMORIZED, level = 5), now, utc))
+        assertTrue(isReviewDue(verse(), now, utc))
+        assertTrue(isReviewDue(verse(nextReviewAt = "2026-11-22T23:00:00Z"), now, utc))
+        assertTrue(isReviewDue(verse(nextReviewAt = "2026-11-20T00:00:00Z"), now, utc))
+        assertFalse(isReviewDue(verse(nextReviewAt = "2026-11-23T00:00:00Z"), now, utc))
+        assertFalse(isReviewDue(verse(status = MemoryStatus.MEMORIZED, level = 5), now, utc))
     }
 
     @Test
@@ -210,6 +210,17 @@ class MemoryPracticeTest {
     }
 
     @Test
+    fun `a passage waiting for its turn as today's verse is extra practice, even past its review date (#583)`() {
+        val v = verse(status = MemoryStatus.LEARNING, level = 2, nextReviewAt = formatIsoTimestamp(now - 2 * day))
+        val waiting = applyPracticeResult(v, gameForProgress(v), passed = true, nowMillis = now, timeZone = utc, dailyDue = false)
+        assertFalse(waiting.counted)
+        assertNull(waiting.progress)
+        assertFalse(applyPracticeResult(v, gameForProgress(v), passed = false, nowMillis = now, timeZone = utc, dailyDue = false).counted)
+        // The same passage as today's verse (or a missed one) moves along the schedule.
+        assertEquals(3, applyPracticeResult(v, gameForProgress(v), passed = true, nowMillis = now, timeZone = utc, dailyDue = true).levelAfter)
+    }
+
+    @Test
     fun `an easier game never counts, and a harder one moves up but never down`() {
         val v = verse(status = MemoryStatus.LEARNING, level = 3, nextReviewAt = formatIsoTimestamp(now - day))
         assertFalse(play(v, passed = true, at = now, game = PracticeGame.FILL_THE_GAPS).counted)
@@ -240,8 +251,8 @@ class MemoryPracticeTest {
         }
         assertEquals(MemoryStatus.LEARNING, v.status)
         assertEquals(3, v.level)
-        assertFalse(isDueToday(v, at, utc))
-        assertTrue(isDueToday(v, now + day, utc))
+        assertFalse(isReviewDue(v, at, utc))
+        assertTrue(isReviewDue(v, now + day, utc))
     }
 
     @Test

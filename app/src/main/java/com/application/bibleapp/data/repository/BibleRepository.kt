@@ -20,6 +20,11 @@ import com.application.bibleapp.data.model.DailyMemoryPick
 import com.application.bibleapp.data.model.FirstDayVerses
 import com.application.bibleapp.data.model.PracticeGame
 import com.application.bibleapp.data.model.PracticeDays
+import com.application.bibleapp.data.model.dailyDayOf
+import com.application.bibleapp.data.model.dailyMarkFor
+import com.application.bibleapp.data.model.doneOnAnyDevice
+import com.application.bibleapp.data.model.pickDailyMemoryVerse
+import com.application.bibleapp.data.model.practiceDayKey
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
 import com.application.bibleapp.data.model.Note
@@ -885,6 +890,33 @@ class BibleRepository(
         val id = prefs.getLong(KEY_DAILY_MEMORIZE_ID, -1L).takeIf { it >= 0 } ?: return null
         val previous = prefs.getLong(KEY_DAILY_MEMORIZE_PREVIOUS_ID, -1L).takeIf { it >= 0 }
         return DailyMemoryPick(day, id, previous, prefs.getBoolean(KEY_DAILY_MEMORIZE_DONE, false))
+    }
+
+    /**
+     * Today's verse to memorize (#502) for [verses]: picked, or kept from earlier today
+     * ([pickDailyMemoryVerse]); done when another device passed today's verse and the day synced
+     * in (#559). The pick is saved when it's new, so a pass marked meanwhile isn't written over,
+     * and recorded on its passage (#583), which syncs, so the account's devices agree on what's
+     * due. The app, the widget and the reminder all pick through here. Returns the pick (null for
+     * an empty list) and [verses] as they now are.
+     */
+    suspend fun refreshDailyMemoryPick(verses: List<MemoryVerse>, nowMillis: Long): Pair<DailyMemoryPick?, List<MemoryVerse>> {
+        val stored = loadDailyMemoryPick()
+        val today = dailyVerseDateKey()
+        val pick = pickDailyMemoryVerse(verses, today, stored, nowMillis)
+            ?.doneOnAnyDevice(today, loadPracticeDays(), practiceDayKey())
+            ?: return null to verses
+        if (pick != stored) saveDailyMemoryPick(pick)
+        val verse = verses.first { it.localId == pick.localId }
+        val (day, passed) = dailyMarkFor(verse, pick, dailyDayOf(nowMillis)) ?: return pick to verses
+        withContext(Dispatchers.IO) { BibleDatabaseManager.updateMemoryDaily(context, verse.localId, day, passed) }
+        return pick to verses.map { if (it.localId == verse.localId) it.copy(dailyDay = day, dailyPassed = passed) else it }
+    }
+
+    /** A due passage (#583) passed a game: it's no longer due, here or, once synced, anywhere. */
+    suspend fun markMemoryDailyPassed(verse: MemoryVerse) {
+        val day = verse.dailyDay ?: return
+        withContext(Dispatchers.IO) { BibleDatabaseManager.updateMemoryDaily(context, verse.localId, day, dailyPassed = true) }
     }
 
     fun saveDailyMemoryPick(pick: DailyMemoryPick) {

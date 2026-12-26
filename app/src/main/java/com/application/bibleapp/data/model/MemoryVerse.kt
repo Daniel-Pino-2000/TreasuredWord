@@ -28,7 +28,9 @@ const val MAX_MEMORY_PASSAGE_VERSES = 6
  * "this stood out to me". Stored and synced like a highlight (see BibleDatabaseManager's
  * `memory_verses`): [localId] is this device's row, [remoteId] the server's id once pushed.
  * [progressAt] is when the progress last changed on a device, so an older device's progress
- * never replaces newer progress (docs/api_contract.md decision 21).
+ * never replaces newer progress (docs/api_contract.md decision 21). [dailyDay] is the last day
+ * (an ISO [practiceDayKey]) it was today's verse to memorize, and [dailyPassed] whether it passed
+ * a game since: one that hasn't is due ([isDue], #583).
  */
 data class MemoryVerse(
     val localId: Long,
@@ -48,14 +50,16 @@ data class MemoryVerse(
     val createdAt: String,
     val updatedAt: String,
     val deletedAt: String? = null,
-    val syncStatus: SyncStatus = SyncStatus.PENDING
+    val syncStatus: SyncStatus = SyncStatus.PENDING,
+    val dailyDay: String? = null,
+    val dailyPassed: Boolean = false
 ) {
     /** Every verse of the passage, in order, for the shared verse text and reference helpers. */
     val verses: List<VerseLocationDto>
         get() = (verseStart..verseEnd).map { VerseLocationDto(bookId, chapter, it) }
 
     val progress: MemoryProgressDto
-        get() = MemoryProgressDto(status.name, level, nextReviewAt, lastPracticedAt, correctStreak, memorizedAt, progressAt)
+        get() = MemoryProgressDto(status.name, level, nextReviewAt, lastPracticedAt, correctStreak, memorizedAt, progressAt, dailyDay, dailyPassed)
 
     fun isSamePassage(other: MemoryPassage): Boolean =
         bookId == other.bookId && chapter == other.chapter && verseStart == other.verseStart && verseEnd == other.verseEnd
@@ -90,14 +94,17 @@ fun memorySelectionOf(selection: Collection<VerseLocationDto>): MemorySelection 
 enum class MemorySort { NEWEST, DUE }
 
 /**
- * [NEWEST]: most recently added first. [DUE]: the passage that most needs practice first —
- * never-practiced ones (due as soon as they're added, oldest first), then by next review date;
- * Memorized ones only come back about monthly (#363), so they fall to the end on their own.
+ * [NEWEST]: most recently added first. [DUE]: the passages that are due first ([isDue], #583:
+ * today's verse and missed ones, the oldest day first), then the rest in the order they come up
+ * as today's verse — never-practiced ones (oldest first), then by next review date; Memorized
+ * ones only come back about monthly (#363), so they fall to the end on their own.
  */
 fun List<MemoryVerse>.sortedFor(sort: MemorySort): List<MemoryVerse> = when (sort) {
     MemorySort.NEWEST -> sortedByDescending { parseIsoTimestamp(it.createdAt) ?: 0L }
     MemorySort.DUE -> sortedWith(
-        compareBy<MemoryVerse> { parseIsoTimestamp(it.nextReviewAt ?: it.createdAt) ?: 0L }
+        compareBy<MemoryVerse> { !it.isDue() }
+            .thenBy { if (it.isDue()) it.dailyDay else null }
+            .thenBy { parseIsoTimestamp(it.nextReviewAt ?: it.createdAt) ?: 0L }
             .thenBy { parseIsoTimestamp(it.createdAt) ?: 0L }
     )
 }

@@ -49,4 +49,27 @@ class MemoryVerseValidationTest {
         assertNotNull(validateMemoryProgress(MemoryProgress(correctStreak = -1)))
         assertEquals("timestamps must be ISO-8601", validateMemoryProgress(MemoryProgress(progressAt = "yesterday")))
     }
+
+    @Test
+    fun `the daily verse's day must be an ISO date`() {
+        assertNull(validateMemoryProgress(MemoryProgress(dailyDay = "2026-12-26", dailyPassed = true)))
+        assertEquals("dailyDay must be an ISO date", validateMemoryProgress(MemoryProgress(dailyDay = "2026-360")))
+    }
+
+    @Test
+    fun `the daily verse record keeps the later day, and a pass on the same day`() {
+        val dec24 = java.time.LocalDate.parse("2026-12-24")
+        val dec26 = java.time.LocalDate.parse("2026-12-26")
+        val missed = DailyVerseRecord(dec24, passed = false)
+        val today = DailyVerseRecord(dec26, passed = false)
+        val passedToday = DailyVerseRecord(dec26, passed = true)
+        assertEquals(today, mergeDailyVerse(missed, today))
+        assertEquals(today, mergeDailyVerse(today, missed))
+        // A phone that picked today before pulling can't undo the tablet's pass.
+        assertEquals(passedToday, mergeDailyVerse(passedToday, today))
+        assertEquals(passedToday, mergeDailyVerse(today, passedToday))
+        // An app from before #583 sends no day.
+        assertEquals(passedToday, mergeDailyVerse(passedToday, DailyVerseRecord(null, passed = false)))
+        assertEquals(missed, mergeDailyVerse(DailyVerseRecord(null, passed = false), missed))
+    }
 }

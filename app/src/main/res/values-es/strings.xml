@@ -625,8 +625,6 @@
     <string name="widget_memorize_show_words">Mostrar palabras</string>
     <!-- The memorize widget's button that opens the daily practice, today's verse first (#463). -->
     <string name="widget_memorize_practice">Practicar</string>
-    <!-- The memorize widget's status chip when today's verse isn't due (#463), kept short to fit beside the streak. %1$s is the review date without the year, e.g. "Dec 24". -->
-    <string name="widget_memorize_next_review">Repaso: %1$s</string>
 
     <!-- Translation credit at the end of every chapter (#98) -->
     <!-- Link to the Bible translation's license page -->
@@ -779,8 +777,6 @@
     <string name="practice_none_due">Nada pendiente hoy</string>
     <string name="memorize_daily_title">Versículo de hoy para memorizar</string>
     <string name="memorize_daily_due">Toca hoy</string>
-    <!-- %1$s is the date of the verse's next review -->
-    <string name="memorize_daily_next_review">Próximo repaso: %1$s</string>
     <string name="memorize_daily_play">Jugar</string>
     <string name="memorize_daily_play_again">Jugar otra vez</string>
     <string name="memorize_daily_done">Hecho por hoy</string>
@@ -943,6 +939,8 @@
     <string name="practice_result_first_day_top">¡Bien hecho! El nivel %1$d es lo más alto que sube un versículo en su primer día. Próxima práctica mañana.</string>
     <string name="practice_summary_verse_memorized">%1$s: memorizado</string>
     <string name="practice_summary_verse_today">%1$s: nivel %2$d, aún por practicar hoy</string>
+    <!-- (#583) A verse whose review date has come but isn't today's verse: it waits to be picked. %1$s is the verse's reference, %2$d its level -->
+    <string name="practice_summary_verse_waiting">%1$s: nivel %2$d, espera su turno como versículo de hoy</string>
     <string name="practice_summary_verse_tomorrow">%1$s: nivel %2$d, próxima práctica mañana</string>
     <plurals name="practice_summary_verse_days">
         <item quantity="one">%1$s: nivel %2$d, próxima práctica en %3$d día</item>

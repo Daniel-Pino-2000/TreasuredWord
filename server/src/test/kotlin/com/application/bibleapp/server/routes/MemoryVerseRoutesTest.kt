@@ -129,6 +129,40 @@ class MemoryVerseRoutesTest {
     }
 
     @Test
+    fun verifyTheDailyVerseTravelsWithTheProgress() = testApplication {
+        environment { config = ApplicationConfig("application.conf") }
+        val client = createClient { install(ContentNegotiation) { json() } }
+        val token = client.registerTestUser().auth.accessToken
+        val created = Json.decodeFromString<MemoryVerseResponse>(client.create(token, johnThreeSixteenSeventeen).bodyAsText())
+        assertEquals(null, created.progress.dailyDay)
+
+        // Picked as today's verse on one phone (#583), then passed.
+        val picked = client.updateProgress(token, created.id, learning(1, "2026-12-26T08:00:00Z").copy(dailyDay = "2026-12-26"))
+        assertEquals("2026-12-26", picked.progress.dailyDay)
+        assertEquals(false, picked.progress.dailyPassed)
+        val passed = client.updateProgress(
+            token, created.id, learning(2, "2026-12-26T09:00:00Z").copy(dailyDay = "2026-12-26", dailyPassed = true)
+        )
+        assertEquals(true, passed.progress.dailyPassed)
+
+        // Another phone picked it today before pulling, with older progress: the pass stays.
+        val stale = client.updateProgress(token, created.id, learning(1, "2026-12-26T08:30:00Z").copy(dailyDay = "2026-12-26"))
+        assertEquals(2, stale.progress.level)
+        assertEquals(true, stale.progress.dailyPassed)
+
+        // An app from before #583 sends newer progress with no daily verse: the pair stays.
+        val old = client.updateProgress(token, created.id, learning(3, "2026-12-26T10:00:00Z"))
+        assertEquals(3, old.progress.level)
+        assertEquals("2026-12-26", old.progress.dailyDay)
+        assertEquals(true, old.progress.dailyPassed)
+
+        // The next day it's picked again: due once more.
+        val tomorrow = client.updateProgress(token, created.id, learning(3, "2026-12-26T10:00:00Z").copy(dailyDay = "2026-12-27"))
+        assertEquals("2026-12-27", tomorrow.progress.dailyDay)
+        assertEquals(false, tomorrow.progress.dailyPassed)
+    }
+
+    @Test
     fun verifyDeleteLeavesATombstoneForSync() = testApplication {
         environment { config = ApplicationConfig("application.conf") }
         val client = createClient { install(ContentNegotiation) { json() } }
