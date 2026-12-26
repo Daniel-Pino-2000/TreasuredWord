@@ -48,29 +48,37 @@ fun lampBody(scheme: ColorScheme, room: Color): Color {
 
 private const val LAMP_BODY_CONTRAST = 3.0
 
+/*
+ * The flame (#582): a real fire's colors in every theme, not a color role, since a teal or green
+ * flame (Parchment's or Rose's tertiary) didn't read as fire. Amber with a pale core and a dark
+ * burnt-orange edge, so the edge shows in a light or half-lit room and the core in a dark one.
+ */
+val LampFlameOuter = Color(0xFFF29A2E)
+val LampFlameEdge = Color(0xFF7E3505)
+val LampFlameCore = Color(0xFFFFF0BF)
+
+/** The halo around the flame: a warm gold light, faint enough that the flame stands out in it. */
+val LampGlow = Color(0xFFFFC85A)
+
 /** How strong the halo is at its middle, where the flame burns. */
-const val LAMP_GLOW_ALPHA = 0.85f
+const val LAMP_GLOW_ALPHA = 0.4f
+
+/** What the flame burns against: the middle of the halo over [room]. */
+fun lampFlameGround(room: Color): Color = LampGlow.copy(alpha = LAMP_GLOW_ALPHA).compositeOver(room)
 
 /**
- * What the flame burns against: the middle of the halo ([lampGlow]) over [room].
+ * The clay's shadowed underside: the body, darkened, but only as far as it still stands out on
+ * [room] (a light body in a half-dark room would sink into it).
  */
-fun lampFlameGround(scheme: ColorScheme, room: Color): Color =
-    lampGlow(scheme).copy(alpha = LAMP_GLOW_ALPHA).compositeOver(room)
+fun lampShade(body: Color, room: Color): Color =
+    listOf(0.22f, 0.15f, 0.08f).map { lerp(body, Color.Black, it) }
+        .firstOrNull { contrastOf(it, room) >= LAMP_BODY_CONTRAST } ?: body
 
-/**
- * The flame in [room]: tertiary, as designed, while it stands out against its halo; otherwise
- * tertiaryContainer, the other of the pair (Ink's tertiary is white, a white flame in a white
- * halo). Its core is drawn in the other one.
- */
-fun lampFlame(scheme: ColorScheme, room: Color): Color {
-    val ground = lampFlameGround(scheme, room)
-    return if (contrastOf(scheme.tertiary, ground) >= LAMP_BODY_CONTRAST) scheme.tertiary
-    else listOf(scheme.tertiary, scheme.tertiaryContainer).maxBy { contrastOf(it, ground) }
-}
+/** The filling hole on top of the lamp: the body, darkened (it sits inside the body's outline). */
+fun lampHole(body: Color): Color = lerp(body, Color.Black, 0.45f)
 
-/** The flame's core: whichever of tertiary and tertiaryContainer the flame isn't. */
-fun lampFlameCore(scheme: ColorScheme, flame: Color): Color =
-    if (flame == scheme.tertiary) scheme.tertiaryContainer else scheme.tertiary
+/** The light catching the lamp's shoulder: the body, lightened. */
+fun lampHighlight(body: Color): Color = lerp(body, Color.White, 0.45f)
 
 /**
  * A letter key found in the word: amber (tertiary, with onTertiary), unless tertiary hardly stands
@@ -79,14 +87,6 @@ fun lampFlameCore(scheme: ColorScheme, flame: Color): Color =
 fun lampRightKey(scheme: ColorScheme): kotlin.Pair<Color, Color> =
     if (contrastOf(scheme.tertiary, scheme.surfaceContainerLow) >= LAMP_BODY_CONTRAST) scheme.tertiary to scheme.onTertiary
     else scheme.tertiaryContainer to scheme.onTertiaryContainer
-
-/**
- * The lamp's warm halo: tertiaryContainer, as designed, or tertiary where that's the lighter one
- * (dark mode, where the halo is the main cue); in Ink light both are near black, so inversePrimary.
- * A light glow is what reads as light in a darkening room.
- */
-fun lampGlow(scheme: ColorScheme): Color =
-    listOf(scheme.tertiaryContainer, scheme.tertiary, scheme.inversePrimary).maxBy { it.luminance() }
 
 private fun contrastOf(a: Color, b: Color): Double {
     val la = a.luminance() + 0.05
