@@ -1006,6 +1006,12 @@
     <string name="about_book_study">Pag-aralan</string>
     <string name="about_book_study_download">Basahin ang panimula ng Tyndale sa aklat na ito, kasama ang mga tao at tema nito. Kasama ang mga ito sa libreng mga tala sa pag-aaral.</string>
     <string name="about_book_intro_read_more">Basahin ang buong panimula</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Ipakita nang mas kaunti</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Nakabukas</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Nakasara</string>
     <string name="about_book_people">Mga tao sa aklat na ito</string>
     <string name="about_book_themes">Mga tema</string>
     <!-- %1$d is how many there are in all -->

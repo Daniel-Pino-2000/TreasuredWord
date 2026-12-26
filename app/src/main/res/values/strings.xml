@@ -1135,6 +1135,12 @@
     <string name="about_book_study">Study</string>
     <string name="about_book_study_download">Read Tyndale\'s introduction to this book, with its people and themes. They come with the free study notes.</string>
     <string name="about_book_intro_read_more">Read the full introduction</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">Show less</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">Expanded</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">Collapsed</string>
     <string name="about_book_people">People in this book</string>
     <string name="about_book_themes">Themes</string>
     <!-- %1$d is how many there are in all -->

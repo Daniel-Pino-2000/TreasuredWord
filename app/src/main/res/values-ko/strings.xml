@@ -978,6 +978,12 @@
     <string name="about_book_study">연구</string>
     <string name="about_book_study_download">이 책에 대한 Tyndale의 개요와 인물, 주제를 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
     <string name="about_book_intro_read_more">개요 전체 읽기</string>
+    <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
+    <string name="about_book_intro_show_less">간단히 보기</string>
+    <!-- Spoken by TalkBack: the introduction is open in full (#584) -->
+    <string name="about_book_intro_expanded">펼쳐짐</string>
+    <!-- Spoken by TalkBack: only the introduction's first lines show (#584) -->
+    <string name="about_book_intro_collapsed">접힘</string>
     <string name="about_book_people">이 책의 인물</string>
     <string name="about_book_themes">주제</string>
     <!-- %1$d is how many there are in all -->

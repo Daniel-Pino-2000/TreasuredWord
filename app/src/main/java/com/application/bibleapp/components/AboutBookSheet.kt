@@ -1,16 +1,21 @@
 package com.application.bibleapp.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,8 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
@@ -38,18 +46,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.data.model.BookResources
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyLink
+import com.application.bibleapp.ui.theme.ReadingStyle
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.ExternalLinks
@@ -116,9 +132,12 @@ fun AboutBookSheet(
         Box {
             val onLink: (StudyLink) -> Unit = { link -> followStudyLink(link, stack, onOpenVerse) }
             if (stack.isEmpty()) {
-                AboutBookContent(bookId, chapter, bookName, spanish, links) {
-                    StudyHub(bookId, study, links, onOpenPage = { stack.add(it) }, onLink = onLink)
-                }
+                val hub = rememberBookStudy(bookId, study)
+                AboutBookContent(
+                    bookId, chapter, bookName, spanish, links,
+                    studyIntro = { StudyIntro(bookId, hub, study, onLink) },
+                    studyMore = { StudyPeopleAndThemes(hub, links, onOpenPage = { stack.add(it) }) }
+                )
             } else {
                 StudyPageView(
                     page = stack.last(),
@@ -146,7 +165,8 @@ private fun AboutBookContent(
     bookName: (Int) -> String,
     spanish: Boolean,
     links: ExternalLinks,
-    studyHub: @Composable () -> Unit
+    studyIntro: @Composable () -> Unit,
+    studyMore: @Composable () -> Unit
 ) {
     val summaryUrl = BookResources.summaryUrl(bookId)
     val videos = BookResources.overviewVideos(bookId, spanish)
@@ -168,11 +188,11 @@ private fun AboutBookContent(
         // Each section is headed by what you do there and whose it is (#405), so its rows only
         // say which item they are.
         val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
-        // Tyndale's introduction first: it's read here, not in a browser (#487).
-        SectionHeader(stringResource(R.string.about_book_study)) {
-            Text(text = TYNDALE_NAME, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
-        studyHub()
+        // Summary first, links next (#584): Tyndale's introduction opens as a short summary, so
+        // GotQuestions and BibleProject sit right under it, on screen without scrolling. Its
+        // people and themes follow them.
+        SectionHeader(stringResource(R.string.about_book_study)) { TyndaleName() }
+        studyIntro()
         summaryUrl?.let { url ->
             SectionHeader(stringResource(R.string.about_book_read), Modifier.padding(top = Spacing.md)) {
                 GotQuestionsLogo(background = sheetColor, height = LogoHeight)
@@ -232,22 +252,32 @@ private fun AboutBookContent(
                     .padding(vertical = Spacing.sm)
             )
         }
+        studyMore()
+    }
+}
+
+@Composable
+private fun TyndaleName() {
+    Text(text = TYNDALE_NAME, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+}
+
+/** This book's introduction and articles, once the notes are on the phone; null until then. */
+@Composable
+private fun rememberBookStudy(bookId: Int, study: StudyNotesViewModel): State<BookStudy?> {
+    val download by study.download.collectAsState()
+    return produceState<BookStudy?>(null, bookId, download) {
+        value = if (download == StudyDownloadState.Ready) study.bookStudy(bookId) else null
     }
 }
 
 /**
- * About this book's Study section (#487): the summary of Tyndale's introduction (purpose, author,
- * date, setting) with "Read the full introduction", then the book's people and themes as chips.
- * Each opens in this sheet ([onOpenPage]). Before the notes are downloaded, it offers that.
+ * The top of About this book's Study section (#487): the summary of Tyndale's introduction
+ * (purpose, author, date, setting), cut to a few lines, and "Read the full introduction", which
+ * opens the summary and the whole introduction in place (#584). Before the notes are downloaded,
+ * it offers that.
  */
 @Composable
-private fun StudyHub(
-    bookId: Int,
-    study: StudyNotesViewModel,
-    links: ExternalLinks,
-    onOpenPage: (StudyPage) -> Unit,
-    onLink: (StudyLink) -> Unit
-) {
+private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesViewModel, onLink: (StudyLink) -> Unit) {
     val download by study.download.collectAsState()
     if (download != StudyDownloadState.Ready) {
         Text(
@@ -258,17 +288,92 @@ private fun StudyHub(
         StudyDownloadPrompt(download, study::startDownload, describe = false)
         return
     }
-    val hub by produceState<BookStudy?>(null, bookId, download) { value = study.bookStudy(bookId) }
-    val shown = hub ?: return
+    val shown = hub.value ?: return
     StudyEnglishOnlyLine()
-    shown.intro?.let { intro ->
+    val intro = shown.intro ?: return
+    var expanded by rememberSaveable(bookId) { mutableStateOf(false) }
+    if (expanded) {
         StudyBody(intro.summary, onLink)
-        TextButton(onClick = { onOpenPage(StudyPage.Intro(bookId)) }) {
-            Text(stringResource(R.string.about_book_intro_read_more))
+        StudyBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
+    } else {
+        // A few lines, faded out at the cut, so the links below stay in view. The fade is the
+        // sheet's own color, so it works in every theme.
+        val fade = MaterialTheme.colorScheme.surfaceContainerLow
+        // Landscape has little height: fewer lines, so the links start on the first screen too.
+        val lines = if (isCompactHeight()) SUMMARY_LINES_COMPACT else SUMMARY_LINES
+        val maxHeight = with(LocalDensity.current) { (ReadingStyle.StudyBody.lineHeight * lines).toDp() }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .clipToBounds()
+        ) {
+            StudyBody(intro.summary, onLink)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(with(LocalDensity.current) { (ReadingStyle.StudyBody.lineHeight * 0.6f).toDp() })
+                    .background(Brush.verticalGradient(listOf(fade.copy(alpha = 0f), fade)))
+            )
         }
     }
+    // "Show less" far down a long introduction would leave the sheet scrolled into the people
+    // and themes: bring the button, and the links under it, back into view.
+    val toggleInView = remember { BringIntoViewRequester() }
+    var collapses by remember { mutableIntStateOf(0) }
+    LaunchedEffect(collapses) {
+        if (collapses == 0) return@LaunchedEffect
+        withFrameNanos { } // once the shorter summary is laid out
+        toggleInView.bringIntoView()
+    }
+    IntroToggle(
+        expanded,
+        onExpandedChange = {
+            expanded = it
+            if (!it) collapses++
+        },
+        modifier = Modifier.bringIntoViewRequester(toggleInView)
+    )
+}
+
+/**
+ * "Read the full introduction" / "Show less" (#584). TalkBack hears the label and whether the
+ * introduction is open, and can expand or collapse it from its actions menu.
+ */
+@Composable
+internal fun IntroToggle(expanded: Boolean, onExpandedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val stateText = stringResource(if (expanded) R.string.about_book_intro_expanded else R.string.about_book_intro_collapsed)
+    TextButton(
+        onClick = { onExpandedChange(!expanded) },
+        modifier = modifier.semantics {
+            stateDescription = stateText
+            if (expanded) collapse { onExpandedChange(false); true } else expand { onExpandedChange(true); true }
+        }
+    ) {
+        Text(stringResource(if (expanded) R.string.about_book_intro_show_less else R.string.about_book_intro_read_more))
+    }
+}
+
+/** How many lines of the introduction's summary show before "Read the full introduction" (#584). */
+private const val SUMMARY_LINES = 4
+private const val SUMMARY_LINES_COMPACT = 3
+
+/**
+ * The book's people and themes from Tyndale's notes, as chips that open in this sheet
+ * ([onOpenPage]), then the notes' credit. Below the GotQuestions and BibleProject links (#584).
+ */
+@Composable
+private fun StudyPeopleAndThemes(hub: State<BookStudy?>, links: ExternalLinks, onOpenPage: (StudyPage) -> Unit) {
+    val shown = hub.value ?: return
     val people = shown.articles.filter { it.kind == StudyArticleKind.PROFILE }
     val themes = shown.articles.filter { it.kind == StudyArticleKind.THEME }
+    if (people.isEmpty() && themes.isEmpty() && shown.intro == null) return
+    if (people.isNotEmpty() || themes.isNotEmpty()) {
+        SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = Spacing.md)) {
+            TyndaleName()
+        }
+    }
     if (people.isNotEmpty()) {
         StudySubheading(stringResource(R.string.about_book_people))
         StudyArticleChips(people, onOpen = { onOpenPage(StudyPage.Article(it)) }, limited = true)
