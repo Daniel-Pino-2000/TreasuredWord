@@ -113,6 +113,9 @@ class ThemePaletteContrastTest {
         }
         pairs += Pair("Search Key passages title", c.onPrimaryContainer, c.primaryContainer, TEXT)
         pairs += Pair("Search Key passages chip", c.onSurface, c.background, TEXT)
+        // Book picker (#593): group headings in the second accent, or primary where that can't be
+        // read. Testament headers (primary) and book names are covered as page text above.
+        pairs += Pair("book picker group heading", bookGroupHeadingColor(c), c.background, TEXT)
         // Library's Memorize cards (#362): New, Learning and Memorized progress chips.
         pairs += Pair("Memorize chip: new", c.onSurfaceVariant, c.surfaceVariant, TEXT)
         pairs += Pair("Memorize chip: learning", c.onTertiaryContainer, c.tertiaryContainer, TEXT)

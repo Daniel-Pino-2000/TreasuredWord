@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.application.bibleapp.R
@@ -57,6 +60,7 @@ import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookGroup
 import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.ui.theme.Spacing
+import com.application.bibleapp.ui.theme.bookGroupHeadingColor
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -100,6 +104,11 @@ private fun bookListEntries(books: List<BibleBook>): List<BookListEntry> = build
  * books read lately (with their last chapter) goes straight back to reading; each testament has
  * a sticky header; small headings mark the kind of book; each row ends with its chapter count;
  * and the open book's chapters sit in a card under its name.
+ *
+ * The three levels of text differ in more than size (#593), so they stay apart at the largest font
+ * and in scripts without capitals: testaments in the bold serif and the accent color, kinds of
+ * book in the bold sans and the second accent with room above, and books in the regular serif,
+ * indented.
  *
  * Search ignores accents and case in every language ("exodo" finds "Éxodo"), with the same
  * folding as verse search ([normalizeForSearch]).
@@ -229,13 +238,15 @@ fun BookPickerView(
 }
 
 /** "New Testament · 27 books", pinned while its books scroll under it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TestamentHeader(entry: BookListEntry.Testament) {
     // Painted in the page color, so the rows scrolling under it don't show through.
     Surface(color = MaterialTheme.colorScheme.background) {
         Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // At the largest font a long name ("Altes Testament") fills the line, so the count drops
+            // under it instead of breaking mid-word (#593).
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -246,13 +257,17 @@ private fun TestamentHeader(entry: BookListEntry.Testament) {
                     text = stringResource(
                         if (entry.old) R.string.book_section_old_testament else R.string.book_section_new_testament
                     ),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold
+                    ),
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = pluralStringResource(R.plurals.book_count, entry.bookCount, entry.bookCount),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -260,19 +275,21 @@ private fun TestamentHeader(entry: BookListEntry.Testament) {
     }
 }
 
+/** "History", over its books. Not in capitals: Korean and Chinese have none, so its weight, color
+ *  and the room above it set it apart instead (#593). */
 @Composable
 private fun GroupHeading(group: BookGroup) {
     Text(
-        text = stringResource(group.labelRes).uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        text = stringResource(group.labelRes),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
+        color = bookGroupHeadingColor(MaterialTheme.colorScheme),
         modifier = Modifier
-            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xs)
+            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xl, bottom = Spacing.xs)
             .semantics { heading() }
     )
 }
 
-/** A book's name with its chapter count at the end; the open one is in the accent color, with
+/** A book's name, indented under its group's heading, with its chapter count at the end; the open one is in the accent color, with
  *  an arrow to close it. TalkBack reads "John, 21 chapters". */
 @Composable
 private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () -> Unit) {
@@ -283,11 +300,15 @@ private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () 
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
+            .padding(start = Spacing.xxl, end = Spacing.lg, top = Spacing.md, bottom = Spacing.md)
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = FontFamily.Serif,
+                fontSize = 18.sp,
+                letterSpacing = 0.1.sp
+            ),
             color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )

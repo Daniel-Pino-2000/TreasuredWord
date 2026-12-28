@@ -88,7 +88,7 @@ fun lampRightKey(scheme: ColorScheme): kotlin.Pair<Color, Color> =
     if (contrastOf(scheme.tertiary, scheme.surfaceContainerLow) >= LAMP_BODY_CONTRAST) scheme.tertiary to scheme.onTertiary
     else scheme.tertiaryContainer to scheme.onTertiaryContainer
 
-private fun contrastOf(a: Color, b: Color): Double {
+internal fun contrastOf(a: Color, b: Color): Double {
     val la = a.luminance() + 0.05
     val lb = b.luminance() + 0.05
     return maxOf(la, lb).toDouble() / minOf(la, lb)
