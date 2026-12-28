@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -315,9 +317,19 @@ internal fun StudySubheading(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A note, introduction or article in the reading serif, its links in the accent color. */
+/**
+ * A note, introduction or article in the reading serif, its links in the accent color.
+ * [headingStyle] and [headingColor] are for About this book, where the text sits under a section
+ * title that is itself in the bold serif (#594).
+ */
 @Composable
-internal fun StudyBody(markup: String, onLink: (StudyLink) -> Unit, modifier: Modifier = Modifier) {
+internal fun StudyBody(
+    markup: String,
+    onLink: (StudyLink) -> Unit,
+    modifier: Modifier = Modifier,
+    headingStyle: TextStyle = ReadingStyle.StudyHeading,
+    headingColor: Color = MaterialTheme.colorScheme.onSurface
+) {
     val blocks = remember(markup) { StudyMarkup.parse(markup) }
     // Underlined as well as colored: in Ink and Graphite the accent is as dark as the text, and
     // color alone doesn't mark a link for everyone anyway.
@@ -330,8 +342,8 @@ internal fun StudyBody(markup: String, onLink: (StudyLink) -> Unit, modifier: Mo
             when (block.kind) {
                 StudyBlockKind.HEADING -> Text(
                     text = text,
-                    style = ReadingStyle.StudyHeading,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = headingStyle,
+                    color = headingColor,
                     modifier = Modifier
                         .padding(top = Spacing.xs)
                         .semantics { heading() }
