@@ -65,6 +65,12 @@ sealed class Screen(val route: String, @StringRes val titleRes: Int) {
     /** Every setting on one grouped page, reached from the You tab's gear. */
     object Settings: Screen("settings", R.string.title_settings)
 
+    /** The signed-in account (#598): sync, sign out, delete. One level below Settings. */
+    object Account: Screen("settings/account", R.string.settings_section_account)
+
+    /** The reader's text settings (#439), one level below Settings (#598). */
+    object ReadingSettings: Screen("settings/reading", R.string.reading_settings_title)
+
     /** The app's UI language, one level below Settings. */
     object LanguagePicker: Screen("settings/language", R.string.title_language)
 

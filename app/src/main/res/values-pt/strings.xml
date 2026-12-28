@@ -523,12 +523,16 @@
     <string name="password_reset_done">Senha alterada. Entre com a nova senha.</string>
     <string name="server_waking_hint">O servidor pode estar iniciando. Isso pode levar até um minuto.</string>
 
-    <string name="settings_app_version">%1$s · Versão %2$s</string>
+    <string name="settings_group_bible">Bíblia e idioma</string>
+    <string name="settings_group_look">Aparência</string>
+    <string name="settings_group_reminders">Lembretes</string>
+    <string name="settings_group_wallpaper">Plano de fundo diário</string>
+    <string name="settings_search_placeholder">Pesquisar nas configurações</string>
+    <string name="settings_search_no_match">Nenhuma configuração corresponde a \"%1$s\"</string>
     <string name="settings_section_about">Sobre</string>
     <string name="settings_privacy_policy">Política de privacidade</string>
     <string name="settings_rate_app">Avaliar o %1$s</string>
     <string name="settings_open_source_licenses">Licenças de código aberto</string>
-    <string name="settings_section_general">Geral</string>
     <string name="title_language">Idioma</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Versão da Bíblia</string>
@@ -536,7 +540,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Mudar a versão da Bíblia, %1$s</string>
     <string name="language_system_default">Padrão do sistema</string>
-    <string name="settings_section_appearance">Aparência</string>
     <string name="settings_theme">Tema</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Cores</string>
@@ -571,7 +574,6 @@
     <string name="reading_layout">Layout</string>
     <string name="reading_layout_paragraphs">Parágrafos</string>
     <string name="reading_layout_verse_per_line">Um versículo por linha</string>
-    <string name="settings_section_daily_verse">Versículo diário</string>
     <string name="settings_daily_reminder">Lembrete diário</string>
     <string name="settings_daily_reminder_subtitle">Um versículo para começar o dia</string>
     <string name="settings_reminder_time">Horário</string>

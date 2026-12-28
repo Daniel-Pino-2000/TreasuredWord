@@ -496,12 +496,16 @@
     <string name="password_reset_done">비밀번호를 변경했어요. 새 비밀번호로 로그인하세요.</string>
     <string name="server_waking_hint">서버가 시작되는 중일 수 있어요. 최대 1분 정도 걸릴 수 있어요.</string>
 
-    <string name="settings_app_version">%1$s · 버전 %2$s</string>
+    <string name="settings_group_bible">성경 및 언어</string>
+    <string name="settings_group_look">화면</string>
+    <string name="settings_group_reminders">알림</string>
+    <string name="settings_group_wallpaper">매일 배경화면</string>
+    <string name="settings_search_placeholder">설정 검색</string>
+    <string name="settings_search_no_match">\'%1$s\'과(와) 일치하는 설정이 없어요</string>
     <string name="settings_section_about">정보</string>
     <string name="settings_privacy_policy">개인정보처리방침</string>
     <string name="settings_rate_app">%1$s 평가하기</string>
     <string name="settings_open_source_licenses">오픈소스 라이선스</string>
-    <string name="settings_section_general">일반</string>
     <string name="title_language">언어</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">성경 번역본</string>
@@ -509,7 +513,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">성경 번역본 바꾸기, %1$s</string>
     <string name="language_system_default">시스템 기본값</string>
-    <string name="settings_section_appearance">화면</string>
     <string name="settings_theme">테마</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">색상</string>
@@ -544,7 +547,6 @@
     <string name="reading_layout">레이아웃</string>
     <string name="reading_layout_paragraphs">문단</string>
     <string name="reading_layout_verse_per_line">한 줄에 한 절</string>
-    <string name="settings_section_daily_verse">매일 말씀</string>
     <string name="settings_daily_reminder">매일 말씀 알림</string>
     <string name="settings_daily_reminder_subtitle">하루를 여는 말씀 한 구절</string>
     <string name="settings_reminder_time">시간</string>

@@ -7,7 +7,7 @@ import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
 
 /**
- * Where the daily verse widget takes its colors from (#333), picked in Settings › Appearance.
+ * Where the daily verse widget takes its colors from (#333), picked in Settings › Look.
  * [APP] by default: the app's color theme and its Light/Dark/System setting. [WALLPAPER] is
  * Android's dynamic color ("Material You"), which only exists on Android 12+, so below that the
  * setting isn't offered and the widget always follows the app. Saved by [name] in

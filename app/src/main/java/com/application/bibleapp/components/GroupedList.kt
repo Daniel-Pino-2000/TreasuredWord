@@ -1,5 +1,11 @@
 package com.application.bibleapp.components
 
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 
 // Grouped-list building blocks shared by the You tab and the Settings page, so both read as
 // one design: related rows share a single framed panel (same surface as Home's Verse of
-// the Day card), split by hairlines, each led by a gold icon in a small tinted square.
+// the Day card), split by hairlines, each led by an accent icon in a small tinted circle.
 
 /** A labelled, framed group of rows. Put [GroupedDivider] between rows. */
 @Composable
@@ -51,9 +57,12 @@ fun GroupedSection(
         if (title != null) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = Spacing.xs)
+                // The bold serif of Search's book headers and the book picker (#593, #596, #598).
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .padding(start = Spacing.xs)
+                    .semantics { heading() }
             )
         }
         GroupedPanel(content = content)
@@ -182,11 +191,11 @@ fun <T> GroupedChoiceRow(
     }
 }
 
-/** The tinted square a row's icon sits in — also used on its own by the You tab's profile. */
+/** The tinted circle a row's icon sits in (#598) — also used on its own by the You tab's profile. */
 @Composable
 fun GroupedIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) {
     Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.size(36.dp)
     ) {
@@ -220,11 +229,17 @@ private fun GroupedRowLayout(
             modifier = Modifier.weight(1f),
             title = {
                 Column {
-                    Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+                    // Hyphenated: at the largest font a long word ("Bibelübersetzung") is wider than
+                    // the row and would otherwise break between any two letters (#598).
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto),
+                        color = titleColor
+                    )
                     if (subtitle != null) {
                         Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -249,7 +264,7 @@ private fun GroupedRowLayout(
 /**
  * The title beside its [value] read-out, or the value under the title when the two don't fit side
  * by side (#249). The value gets at most half the width beside the title; one wider than that
- * (a large font size, a long language name) moves to its own line, as in Android's own Settings.
+ * (a large font size, a long language name), or that would split a word of the title, moves to its own line, as in Android's own Settings.
  * Unconstrained, the value used to be measured first and take almost the whole row at 200% font
  * size, leaving the title one letter per line.
  */
@@ -272,7 +287,9 @@ private fun TitleAndValue(
         val besideMax = ((width - gapPx) / 2).coerceAtLeast(0)
         val valueWidth = valueMeasurable.maxIntrinsicWidth(Constraints.Infinity)
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        if (valueWidth <= besideMax) {
+        // Nor beside a title whose longest word would then break ("App-Sprach|e" at 200%, #598).
+        val titleWordWidth = titleMeasurable.minIntrinsicWidth(Constraints.Infinity)
+        if (valueWidth <= besideMax && titleWordWidth <= width - valueWidth - gapPx) {
             val valuePlaceable = valueMeasurable.measure(loose.copy(maxWidth = besideMax))
             val titleWidth = (width - valuePlaceable.width - gapPx).coerceAtLeast(0)
             val titlePlaceable = titleMeasurable.measure(loose.copy(maxWidth = titleWidth))

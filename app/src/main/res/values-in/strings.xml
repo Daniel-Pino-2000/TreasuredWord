@@ -496,12 +496,16 @@
     <string name="password_reset_done">Sandi telah diubah. Masuk dengan sandi baru Anda.</string>
     <string name="server_waking_hint">Server mungkin sedang dinyalakan. Ini bisa memakan waktu hingga satu menit.</string>
 
-    <string name="settings_app_version">%1$s · Versi %2$s</string>
+    <string name="settings_group_bible">Alkitab dan bahasa</string>
+    <string name="settings_group_look">Tampilan</string>
+    <string name="settings_group_reminders">Pengingat</string>
+    <string name="settings_group_wallpaper">Wallpaper harian</string>
+    <string name="settings_search_placeholder">Cari setelan</string>
+    <string name="settings_search_no_match">Tidak ada setelan yang cocok dengan \"%1$s\"</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_privacy_policy">Kebijakan privasi</string>
     <string name="settings_rate_app">Beri rating %1$s</string>
     <string name="settings_open_source_licenses">Lisensi open source</string>
-    <string name="settings_section_general">Umum</string>
     <string name="title_language">Bahasa</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Versi Alkitab</string>
@@ -509,7 +513,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Ganti versi Alkitab, %1$s</string>
     <string name="language_system_default">Default sistem</string>
-    <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_theme">Tema</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Warna</string>
@@ -544,7 +547,6 @@
     <string name="reading_layout">Tata letak</string>
     <string name="reading_layout_paragraphs">Paragraf</string>
     <string name="reading_layout_verse_per_line">Ayat per baris</string>
-    <string name="settings_section_daily_verse">Ayat harian</string>
     <string name="settings_daily_reminder">Pengingat ayat harian</string>
     <string name="settings_daily_reminder_subtitle">Ayat untuk mengawali hari Anda</string>
     <string name="settings_reminder_time">Waktu</string>

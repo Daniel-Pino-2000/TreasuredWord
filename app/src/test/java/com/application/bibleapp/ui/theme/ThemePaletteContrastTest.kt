@@ -121,6 +121,13 @@ class ThemePaletteContrastTest {
         // Book picker (#593): group headings in the second accent, or primary where that can't be
         // read. Testament headers (primary) and book names are covered as page text above.
         pairs += Pair("book picker group heading", bookGroupHeadingColor(c), c.background, TEXT)
+        // Settings (#598): the cards' headings on the page, the account card's initial and the rows'
+        // icons in their tinted circles, red ones for warnings and Delete account. Titles,
+        // summaries, the red "Sync failed" and "No settings match" are card and page text, above.
+        pairs += Pair("Settings card heading", c.onSurface, c.background, TEXT)
+        pairs += Pair("Settings row icon", c.primary, c.primaryContainer, NON_TEXT)
+        pairs += Pair("Settings warning icon", c.error, c.primaryContainer, NON_TEXT)
+        pairs += Pair("Settings account initial", c.onPrimaryContainer, c.primaryContainer, TEXT)
         // Library's Memorize cards (#362): New, Learning and Memorized progress chips.
         pairs += Pair("Memorize chip: new", c.onSurfaceVariant, c.surfaceVariant, TEXT)
         pairs += Pair("Memorize chip: learning", c.onTertiaryContainer, c.tertiaryContainer, TEXT)

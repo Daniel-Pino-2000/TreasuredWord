@@ -523,12 +523,16 @@
     <string name="password_reset_done">Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.</string>
     <string name="server_waking_hint">Le serveur est peut-être en train de démarrer. Cela peut prendre jusqu’à une minute.</string>
 
-    <string name="settings_app_version">%1$s · Version %2$s</string>
+    <string name="settings_group_bible">Bible et langue</string>
+    <string name="settings_group_look">Apparence</string>
+    <string name="settings_group_reminders">Rappels</string>
+    <string name="settings_group_wallpaper">Fond d\'écran quotidien</string>
+    <string name="settings_search_placeholder">Rechercher dans les paramètres</string>
+    <string name="settings_search_no_match">Aucun paramètre ne correspond à « %1$s »</string>
     <string name="settings_section_about">À propos</string>
     <string name="settings_privacy_policy">Politique de confidentialité</string>
     <string name="settings_rate_app">Noter %1$s</string>
     <string name="settings_open_source_licenses">Licences open source</string>
-    <string name="settings_section_general">Général</string>
     <string name="title_language">Langue</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Version de la Bible</string>
@@ -536,7 +540,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Changer de version de la Bible, %1$s</string>
     <string name="language_system_default">Langue du système</string>
-    <string name="settings_section_appearance">Apparence</string>
     <string name="settings_theme">Thème</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Couleurs</string>
@@ -571,7 +574,6 @@
     <string name="reading_layout">Mise en page</string>
     <string name="reading_layout_paragraphs">Paragraphes</string>
     <string name="reading_layout_verse_per_line">Un verset par ligne</string>
-    <string name="settings_section_daily_verse">Verset quotidien</string>
     <string name="settings_daily_reminder">Rappel quotidien</string>
     <string name="settings_daily_reminder_subtitle">Un verset pour bien commencer la journée</string>
     <string name="settings_reminder_time">Heure</string>

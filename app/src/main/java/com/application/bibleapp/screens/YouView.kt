@@ -1,5 +1,7 @@
 package com.application.bibleapp.screens
 
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.graphics.Color
 import android.content.res.Configuration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -174,22 +176,39 @@ fun YouView(
     }
 }
 
+/** The account's picture or initial, its email and one line about it. Also Settings' account card
+ *  (#598), where [onClick] opens the account's page and a chevron shows. */
 @Composable
-private fun ProfileRow(email: String?, pictureUrl: String?, status: String) {
+internal fun ProfileRow(
+    email: String?,
+    pictureUrl: String?,
+    status: String,
+    title: String = email ?: stringResource(R.string.label_signed_in),
+    statusColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    onClick: (() -> Unit)? = null
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         ProfileAvatar(email = email, pictureUrl = pictureUrl)
-        Column {
-            Text(text = email ?: stringResource(R.string.label_signed_in), style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(
                 text = status,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto),
+                color = statusColor
+            )
+        }
+        if (onClick != null) {
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

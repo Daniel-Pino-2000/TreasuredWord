@@ -37,7 +37,7 @@ import com.application.bibleapp.worker.SyncScheduler
 import com.application.bibleapp.R
 import androidx.compose.ui.res.stringResource
 
-/** Signed-in only — [SettingsView] leaves it out otherwise. */
+/** On the account's page ([AccountView]), so signed-in only. */
 @Composable
 internal fun SyncSettings(bibleViewModel: BibleViewModel) {
     val context = LocalContext.current
@@ -55,21 +55,7 @@ internal fun SyncSettings(bibleViewModel: BibleViewModel) {
         bibleViewModel.refreshSyncStatus()
     }
 
-    // Checked on resume rather than via a live NetworkCallback — a connectivity flip while
-    // this screen is sitting in the foreground is rare enough that "catches up next time you
-    // look at it" is good enough, and it's the same pattern the Daily verse section's
-    // battery-optimization check uses (Phase H).
-    var isOffline by remember { mutableStateOf(!NetworkUtils.isOnline(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isOffline = !NetworkUtils.isOnline(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    val isOffline = rememberIsOffline()
 
     val syncNow = {
         bibleViewModel.awaitManualSync()
@@ -128,6 +114,50 @@ internal fun SyncSettings(bibleViewModel: BibleViewModel) {
                 bibleViewModel.setWifiOnlySync(enabled)
                 SyncScheduler.schedulePeriodicSync(context)
             }
+        )
+    }
+}
+
+/** Offline as of the last time the screen came to the front. */
+@Composable
+private fun rememberIsOffline(): Boolean {
+    val context = LocalContext.current
+    // Checked on resume rather than via a live NetworkCallback — a connectivity flip while
+    // this screen is sitting in the foreground is rare enough that "catches up next time you
+    // look at it" is good enough, and it's the same pattern the reminders'
+    // battery-optimization check uses (Phase H).
+    var isOffline by remember { mutableStateOf(!NetworkUtils.isOnline(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isOffline = !NetworkUtils.isOnline(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return isOffline
+}
+
+/** The account card's one line about sync, [isError] when the last one failed. */
+internal class SyncSummary(val text: String, val isError: Boolean = false)
+
+/** What [SyncSettings] says at length, for Settings' account card (#598). */
+@Composable
+internal fun rememberSyncSummary(bibleViewModel: BibleViewModel): SyncSummary {
+    val lastSyncCompletedAt by bibleViewModel.lastSyncCompletedAt.collectAsState()
+    val lastSyncFailed by bibleViewModel.lastSyncFailed.collectAsState()
+    val isSyncing by bibleViewModel.isSyncing.collectAsState()
+    val isOffline = rememberIsOffline()
+    LaunchedEffect(Unit) { bibleViewModel.refreshSyncStatus() }
+    return when {
+        isOffline -> SyncSummary(stringResource(R.string.sync_offline_title))
+        isSyncing -> SyncSummary(stringResource(R.string.sync_status_syncing))
+        lastSyncFailed -> SyncSummary(stringResource(R.string.sync_failed), isError = true)
+        else -> SyncSummary(
+            lastSyncCompletedAt?.let { formatSyncedStatus(LocalContext.current.resources, it) }
+                ?: stringResource(R.string.sync_status_not_synced)
         )
     }
 }

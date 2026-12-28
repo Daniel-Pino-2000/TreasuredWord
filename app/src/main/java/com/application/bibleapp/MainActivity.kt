@@ -503,6 +503,8 @@ class MainActivity : AppCompatActivity() {
                     Screen.LibraryItemDetail.route,
                     Screen.MemorizePractice.route,
                     Screen.Settings.route,
+                    Screen.Account.route,
+                    Screen.ReadingSettings.route,
                     Screen.LanguagePicker.route,
                     Screen.Licenses.route,
                     Screen.AskConversations.route
@@ -648,6 +650,8 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 Screen.AskConversations.route -> SettingsTopBar(stringResource(Screen.AskConversations.titleRes)) { navController.popBackStack() }
                                 Screen.Settings.route -> SettingsTopBar(stringResource(Screen.Settings.titleRes)) { navController.popBackStack() }
+                                Screen.Account.route -> SettingsTopBar(stringResource(Screen.Account.titleRes)) { navController.popBackStack() }
+                                Screen.ReadingSettings.route -> SettingsTopBar(stringResource(Screen.ReadingSettings.titleRes)) { navController.popBackStack() }
                                 Screen.LanguagePicker.route -> SettingsTopBar(stringResource(Screen.LanguagePicker.titleRes)) { navController.popBackStack() }
                                 Screen.Licenses.route -> SettingsTopBar(stringResource(Screen.Licenses.titleRes)) { navController.popBackStack() }
                                 Screen.Login.route -> LoginTopBar { navController.popBackStack() }

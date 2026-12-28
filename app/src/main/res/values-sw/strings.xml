@@ -511,12 +511,16 @@
     <string name="password_reset_done">Nenosiri limebadilishwa. Ingia kwa nenosiri lako jipya.</string>
     <string name="server_waking_hint">Huenda seva inawashwa. Hii inaweza kuchukua hadi dakika moja.</string>
 
-    <string name="settings_app_version">%1$s · Toleo %2$s</string>
+    <string name="settings_group_bible">Biblia na lugha</string>
+    <string name="settings_group_look">Mwonekano</string>
+    <string name="settings_group_reminders">Vikumbusho</string>
+    <string name="settings_group_wallpaper">Mandhari ya kila siku</string>
+    <string name="settings_search_placeholder">Tafuta katika mipangilio</string>
+    <string name="settings_search_no_match">Hakuna mpangilio unaolingana na \"%1$s\"</string>
     <string name="settings_section_about">Kuhusu</string>
     <string name="settings_privacy_policy">Sera ya faragha</string>
     <string name="settings_rate_app">Kadiria %1$s</string>
     <string name="settings_open_source_licenses">Leseni za programu huria</string>
-    <string name="settings_section_general">Jumla</string>
     <string name="title_language">Lugha</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Tafsiri ya Biblia</string>
@@ -524,7 +528,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Badilisha tafsiri ya Biblia, %1$s</string>
     <string name="language_system_default">Chaguomsingi la mfumo</string>
-    <string name="settings_section_appearance">Mwonekano</string>
     <string name="settings_theme">Mandhari</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Rangi</string>
@@ -559,7 +562,6 @@
     <string name="reading_layout">Mpangilio</string>
     <string name="reading_layout_paragraphs">Aya</string>
     <string name="reading_layout_verse_per_line">Kila mstari peke yake</string>
-    <string name="settings_section_daily_verse">Mstari wa kila siku</string>
     <string name="settings_daily_reminder">Kikumbusho cha kila siku</string>
     <string name="settings_daily_reminder_subtitle">Mstari wa kuanza siku yako</string>
     <string name="settings_reminder_time">Saa</string>
