@@ -1217,7 +1217,7 @@ class BibleRepository(
     }
 
     internal companion object {
-        private const val PREFS_NAME = "bible_prefs"
+        const val PREFS_NAME = "bible_prefs"
         /** Left out of backup_rules.xml and data_extraction_rules.xml on purpose (#440). */
         private const val RECENT_SEARCHES_PREFS = "recent_searches"
         private const val KEY_RECENT_SEARCHES = "recent_searches"

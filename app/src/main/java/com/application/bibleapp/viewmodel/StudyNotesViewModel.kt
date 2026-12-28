@@ -10,6 +10,8 @@ import com.application.bibleapp.data.local.CommentaryStore
 import com.application.bibleapp.data.local.StudyNotesSource
 import com.application.bibleapp.data.local.StudyNotesStore
 import com.application.bibleapp.data.local.StudyNotesUnreadableException
+import com.application.bibleapp.data.local.StudySourceChoice
+import com.application.bibleapp.data.local.StudySourceStore
 import com.application.bibleapp.data.model.Commentary
 import com.application.bibleapp.data.model.CommentaryChapter
 import com.application.bibleapp.data.model.PassageNotes
@@ -47,6 +49,17 @@ sealed interface CommentaryContent {
     data class Failed(val error: UiText) : CommentaryContent
 }
 
+/** A commentary's introduction to a book, for About this book (#595). */
+sealed interface CommentaryIntro {
+    data object Loading : CommentaryIntro
+    /** Plain text, a paragraph per line. */
+    data class Loaded(val text: String) : CommentaryIntro
+    /** The commentary doesn't introduce this book. */
+    data object Missing : CommentaryIntro
+    /** As [CommentaryContent.Failed]. */
+    data class Failed(val error: UiText) : CommentaryIntro
+}
+
 sealed interface StudyPageContent {
     data object Loading : StudyPageContent
     data class Passage(val notes: PassageNotes, val articles: List<StudyArticle>) : StudyPageContent
@@ -76,7 +89,8 @@ data class BookStudy(val intro: StudyBookIntro?, val articles: List<StudyArticle
  */
 class StudyNotesViewModel(
     private val source: StudyNotesSource,
-    private val commentaries: CommentarySource
+    private val commentaries: CommentarySource,
+    private val sourceChoice: StudySourceChoice
 ) : ViewModel() {
 
     private val _download = MutableStateFlow<StudyDownloadState>(
@@ -97,12 +111,25 @@ class StudyNotesViewModel(
         _sheet.value = null
     }
 
-    private val _commentary = MutableStateFlow<Commentary?>(null)
-    /** The sheet's open tab: a commentary, or null for Tyndale's notes. Kept while the app runs (#503). */
+    private val _commentary = MutableStateFlow(sourceChoice.load())
+    /**
+     * Whose notes to show: a commentary, or null for Tyndale's. One remembered choice for the
+     * study sheet's tabs (#503) and About this book's menu (#595).
+     */
     val commentary: StateFlow<Commentary?> = _commentary.asStateFlow()
 
     fun selectCommentary(commentary: Commentary?) {
         _commentary.value = commentary
+        sourceChoice.save(commentary)
+    }
+
+    /** [commentary]'s introduction to [bookId]: from the phone, or fetched once (#595). */
+    suspend fun commentaryIntro(commentary: Commentary, bookId: Int): CommentaryIntro = try {
+        commentaries.bookIntroduction(commentary, bookId)?.let { CommentaryIntro.Loaded(it) } ?: CommentaryIntro.Missing
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        CommentaryIntro.Failed(downloadErrorText(e))
     }
 
     /** [chapter] of [bookId] in [commentary]: from the phone, or fetched once (#503). */
@@ -173,6 +200,6 @@ class StudyNotesViewModelFactory(private val context: Context) : ViewModelProvid
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(StudyNotesViewModel::class.java)) { "Unknown ViewModel class" }
         @Suppress("UNCHECKED_CAST")
-        return StudyNotesViewModel(StudyNotesStore(context), CommentaryStore(context)) as T
+        return StudyNotesViewModel(StudyNotesStore(context), CommentaryStore(context), StudySourceStore(context)) as T
     }
 }

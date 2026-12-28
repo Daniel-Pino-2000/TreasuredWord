@@ -172,4 +172,51 @@ class CommentariesTest {
         assertEquals("Note--this stays.", block.text)
         assertTrue(block.spans.none { it.bold })
     }
+
+    @Test
+    fun `book introductions are read by book, without the site's own line or a repeated text`() {
+        val intros = CommentaryJson.parseBookIntroductions(
+            """{"commentary": {}, "books": [
+                {"id": "GEN", "introduction": "GENESIS, a made-up start.\n\n \nMore of it.\nNext: Genesis Chapter 1"},
+                {"id": "NUM", "introduction": "A title\nThe text.\nA title\nThe text."},
+                {"id": "SNG", "introduction": null}, {"id": "RUT"}, {"id": "JON", "introduction": "Next: Jonah Chapter 1"}
+            ]}"""
+        )
+        assertEquals(mapOf("GEN" to "GENESIS, a made-up start.\nMore of it.", "NUM" to "A title\nThe text."), intros)
+    }
+
+    @Test(expected = CommentaryFormatException::class)
+    fun `a page that isn't a list of books isn't kept as one`() {
+        CommentaryJson.parseBookIntroductions("<html>Sign in to the Wi-Fi</html>")
+    }
+
+    @Test
+    fun `an introduction's title is a heading, and only capitals before a dash are bold`() {
+        val blocks = StudyMarkup.parse(
+            CommentaryText.introductionMarkup(
+                "An Exposition, with Practical Observations, of The Book of Tests\n" +
+                    "DESIGN OF THE BOOK.--It is made up (Job 1:1).\nThe first chapter describes locusts--many of them.",
+                lemmaDashes = true
+            )
+        )
+        assertEquals(listOf(StudyBlockKind.HEADING, StudyBlockKind.PARAGRAPH, StudyBlockKind.PARAGRAPH), blocks.map { it.kind })
+        assertEquals(StudySpan("DESIGN OF THE BOOK.", bold = true), blocks[1].spans.first())
+        assertEquals(StudyLink.Verse(18, 1, 1), blocks[1].spans.firstNotNullOf { it.link })
+        assertEquals("The first chapter describes locusts—many of them.", blocks[2].text)
+        assertTrue(blocks[2].spans.none { it.bold })
+    }
+
+    @Test
+    fun `the collapsed start skips the title and stops once it has enough`() {
+        val long = "word ".repeat(200).trim()
+        assertEquals("Short.\n$long", CommentaryText.introductionStart("An Exposition, With Practical Observations, of Tests\nShort.\n$long\nNever shown."))
+        assertEquals("Only this.", CommentaryText.introductionStart("Only this."))
+    }
+
+    @Test
+    fun `a stored source is found again, and an unknown one is Tyndale's`() {
+        Commentary.entries.forEach { assertEquals(it, Commentary.fromApiId(it.apiId)) }
+        assertNull(Commentary.fromApiId(null))
+        assertNull(Commentary.fromApiId("no-longer-offered"))
+    }
 }

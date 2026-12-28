@@ -1,12 +1,12 @@
 # Study notes: Tyndale Open Study Notes and classic commentaries
 
 The record for the study notes in the reader and in About this book (#487), and for the classic
-commentaries beside them in the study sheet (#503, [below](#classic-commentaries)): where they come
+commentaries beside them in the study sheet (#503) and About this book (#595, [below](#classic-commentaries)): where they come
 from, their license, what the app must show, and how the app gets them. Read it before changing the
 notes, their credit, or how they're downloaded. Bible text and its licenses are in
 [bible-licensing.md](bible-licensing.md).
 
-Last checked: 2026-12-23.
+Last checked: 2026-12-23 (the commentaries' book introductions: 2026-12-28).
 
 ## Source
 
@@ -89,7 +89,9 @@ Nothing in the license costs money, limits a free app, or reaches the app's own 
 
 ## Classic commentaries
 
-The study sheet's tabs after "Study notes (Tyndale)" (#503). Last checked: 2026-12-23.
+The study sheet's tabs after "Study notes (Tyndale)" (#503), and the other choices in the source menu
+of About this book's Study section (#595). It's one choice, shared by both and remembered
+(`StudySourceStore`); Tyndale is the default. Last checked: 2026-12-23, book introductions 2026-12-28.
 
 ### Source and license
 
@@ -130,6 +132,24 @@ and record it here before adding one.
   `introduction` field, so the sheet shows it for verse 1.
 - They don't go to Bible Helper or any AI feature.
 
+### Book introductions (About this book, #595)
+
+`GET https://bible.helloao.org/api/c/<id>/books.json` gives each book an `introduction`. Checked
+2026-12-28:
+
+| Commentary | Books with an introduction | File |
+| --- | --- | --- |
+| Matthew Henry | 65: all but the Song of Songs | 274 KB |
+| Jamieson-Fausset-Brown | all 66 | 531 KB |
+
+- About this book shows the first lines, then "Read the full introduction", with the same credit
+  under it. For a book without one it says so.
+- **Left out, since it isn't the commentary's text:** the line "Next: Genesis Chapter 1" that ends
+  every Jamieson-Fausset-Brown introduction (left from a website), and Matthew Henry's introduction
+  to Numbers being there twice (`CommentaryJson.parseBookIntroductions`). Matthew Henry's title line
+  ("An Exposition, with Practical Observations, of…") is a heading, not shown while collapsed.
+- People and themes always come from Tyndale's notes; the commentaries have none.
+
 ### Known limits
 
 - bible.helloao.org keeps at most about 32,700 characters per note, so Matthew Henry's longest
@@ -146,7 +166,9 @@ and record it here before adding one.
   there afterwards, offline too. A 404 (a book the commentary skips) is remembered as
   `<chapter>.missing`, so offline it still says the commentary has nothing there. Not in the
   phone's backup (`data_extraction_rules.xml` lists only what's backed up).
-- Offline before a chapter is kept, or if the site doesn't answer, the page says the commentary
+- The book introductions come all in one file per commentary, the first time one is opened, kept as
+  `files/commentaries/<id>/books.json`; after that every book's opens offline.
+- Offline before a chapter or the introductions are kept, or if the site doesn't answer, the sheet says the commentary
   couldn't load, with Retry; the reader and Tyndale's notes are unaffected.
 - **Free:** bible.helloao.org has no key, no account and no published limit or charge.
 - **Privacy:** the requests go to bible.helloao.org, which sees the phone's IP address and which
