@@ -1132,6 +1132,9 @@
     <string name="commentary_via">via %1$s</string>
     <string name="about_book_study">Study</string>
     <string name="about_book_study_download">Read Tyndale\'s introduction to this book, with its people and themes. They come with the free study notes.</string>
+    <!-- TalkBack, on the arrow of the button that names whose introduction is shown (Tyndale, Matthew Henry…) -->
+    <string name="about_book_change_source">Change source</string>
+    <string name="about_book_commentary_no_intro">This commentary has no introduction to this book.</string>
     <string name="about_book_intro_read_more">Read the full introduction</string>
     <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
     <string name="about_book_intro_show_less">Show less</string>

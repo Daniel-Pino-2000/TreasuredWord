@@ -1025,6 +1025,8 @@
     <string name="commentary_via">via %1$s</string>
     <string name="about_book_study">Étude</string>
     <string name="about_book_study_download">Lis l\'introduction de Tyndale à ce livre, avec ses personnes et ses thèmes. Elles font partie des notes d\'étude gratuites.</string>
+    <string name="about_book_change_source">Changer de source</string>
+    <string name="about_book_commentary_no_intro">Ce commentaire n\'a pas d\'introduction à ce livre.</string>
     <string name="about_book_intro_read_more">Lire toute l\'introduction</string>
     <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
     <string name="about_book_intro_show_less">Afficher moins</string>

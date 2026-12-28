@@ -1003,6 +1003,8 @@
     <string name="commentary_via">sa pamamagitan ng %1$s</string>
     <string name="about_book_study">Pag-aralan</string>
     <string name="about_book_study_download">Basahin ang panimula ng Tyndale sa aklat na ito, kasama ang mga tao at tema nito. Kasama ang mga ito sa libreng mga tala sa pag-aaral.</string>
+    <string name="about_book_change_source">Palitan ang pinagmulan</string>
+    <string name="about_book_commentary_no_intro">Walang panimula ang komentaryong ito sa aklat na ito.</string>
     <string name="about_book_intro_read_more">Basahin ang buong panimula</string>
     <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
     <string name="about_book_intro_show_less">Ipakita nang mas kaunti</string>

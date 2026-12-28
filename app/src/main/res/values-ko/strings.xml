@@ -975,6 +975,8 @@
     <string name="commentary_via">출처: %1$s</string>
     <string name="about_book_study">연구</string>
     <string name="about_book_study_download">이 책에 대한 Tyndale의 개요와 인물, 주제를 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
+    <string name="about_book_change_source">출처 변경</string>
+    <string name="about_book_commentary_no_intro">이 주석에는 이 책에 대한 개요가 없습니다.</string>
     <string name="about_book_intro_read_more">개요 전체 읽기</string>
     <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
     <string name="about_book_intro_show_less">간단히 보기</string>

@@ -974,6 +974,8 @@
     <string name="commentary_via">来源：%1$s</string>
     <string name="about_book_study">研读</string>
     <string name="about_book_study_download">阅读 Tyndale 对本书的简介，以及书中的人物和主题。它们包含在免费的研读注释中。</string>
+    <string name="about_book_change_source">更换来源</string>
+    <string name="about_book_commentary_no_intro">此注释书没有本书的简介。</string>
     <string name="about_book_intro_read_more">阅读完整简介</string>
     <!-- Collapses the book introduction again after "Read the full introduction" (#584) -->
     <string name="about_book_intro_show_less">收起</string>

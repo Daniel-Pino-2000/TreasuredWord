@@ -33,7 +33,6 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.data.model.Commentary
 import com.application.bibleapp.data.model.CommentaryChapter
@@ -44,6 +43,7 @@ import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.ExternalLinks
+import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.asString
 import com.application.bibleapp.utils.formatFullVerseRefs
 import com.application.bibleapp.viewmodel.CommentaryContent
@@ -210,14 +210,7 @@ private fun CommentaryPage(
             StudyPageHeader(title, onBack)
             when (val shown = content) {
                 CommentaryContent.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                is CommentaryContent.Failed -> {
-                    Text(
-                        text = stringResource(R.string.commentary_load_failed, shown.error.asString()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Button(onClick = { attempt++ }) { Text(stringResource(R.string.action_retry)) }
-                }
+                is CommentaryContent.Failed -> CommentaryFailed(shown.error, onRetry = { attempt++ })
                 CommentaryContent.Missing -> {
                     StudyNotice(stringResource(R.string.commentary_none_in_chapter))
                     CommentaryCredit(commentary, links)
@@ -230,6 +223,17 @@ private fun CommentaryPage(
             }
         }
     }
+}
+
+/** Why a commentary couldn't load (offline, a timeout), with Retry. */
+@Composable
+internal fun CommentaryFailed(error: UiText, onRetry: () -> Unit) {
+    Text(
+        text = stringResource(R.string.commentary_load_failed, error.asString()),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error
+    )
+    Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
 }
 
 /** One note: the verses it's on, then its text in the reading serif, references linked. */
@@ -251,20 +255,16 @@ private fun sectionLabel(start: Int, end: Int?): String = when {
     else -> stringResource(R.string.commentary_verses, start, end)
 }
 
-/** "Matthew Henry Bible Commentary · Public domain · via bible.helloao.org", the last two linked. */
+/** "Matthew Henry Bible Commentary · Public domain · via bible.helloao.org", the last two linked. [divider] as in [StudyNotesCredit]. */
 @Composable
-private fun CommentaryCredit(commentary: Commentary, links: ExternalLinks) {
+internal fun CommentaryCredit(commentary: Commentary, links: ExternalLinks, divider: Boolean = true) {
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     )
     val publicDomain = stringResource(R.string.commentary_public_domain)
     val via = stringResource(R.string.commentary_via, SOURCE_SITE_NAME)
-    Column(modifier = Modifier.padding(top = Spacing.sm)) {
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant,
-            thickness = 0.5.dp,
-            modifier = Modifier.padding(bottom = Spacing.sm)
-        )
+    Column(modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier) {
+        if (divider) CreditDivider()
         Text(
             text = buildAnnotatedString {
                 append("${commentary.fullName} · ")

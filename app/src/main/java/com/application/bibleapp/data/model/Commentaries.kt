@@ -31,7 +31,12 @@ enum class Commentary(
         "Jamieson-Fausset-Brown",
         "Jamieson-Fausset-Brown Bible Commentary",
         lemmaDashes = true
-    )
+    );
+
+    companion object {
+        /** The commentary stored as [apiId], or null for Tyndale's notes (nothing stored, or one no longer offered). */
+        fun fromApiId(apiId: String?): Commentary? = entries.find { it.apiId == apiId }
+    }
 }
 
 /**
@@ -125,6 +130,37 @@ object CommentaryJson {
     }
 
     /**
+     * The books' introductions (#595), by USFM code, from `/api/c/<id>/books.json` (checked
+     * 2026-12-28 on both commentaries): `{"books": [{"id": "GEN", "introduction": "…"}]}`. Books
+     * without one are left out.
+     */
+    fun parseBookIntroductions(body: String): Map<String, String> {
+        val root = try {
+            json.parseToJsonElement(body).jsonObject
+        } catch (e: Exception) {
+            throw CommentaryFormatException("Not a list of books: ${e.message}")
+        }
+        val books = root["books"] as? JsonArray ?: throw CommentaryFormatException("No books")
+        return books.mapNotNull { item ->
+            val book = item as? JsonObject ?: return@mapNotNull null
+            val code = (book["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+            val text = (book["introduction"] as? JsonPrimitive)?.contentOrNull?.let(::cleanIntroduction).orEmpty()
+            if (text.isEmpty()) null else code to text
+        }.toMap()
+    }
+
+    /**
+     * Takes out what isn't the commentary's own text: the "Next: Genesis Chapter 1" that ends
+     * every Jamieson-Fausset-Brown introduction, left from the website it was copied from, and a
+     * paragraph given twice (Matthew Henry's whole introduction to Numbers is).
+     */
+    private fun cleanIntroduction(text: String): String =
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() && !NEXT_PAGE.matches(it) }.distinct()
+            .joinToString("\n").let { if (it.isEmpty()) it else markCutShort(it) }
+
+    private val NEXT_PAGE = Regex("""Next: .{1,40} Chapter \d+""")
+
+    /**
      * bible.helloao.org stores a note in at most about 32,700 characters, so Matthew Henry's longest
      * sections (John 3:1–21, Matthew 5:3–12) stop mid-word there (checked 2026-12-23: 4 of 82
      * sampled). Such a note gets "…", so it doesn't look like the app lost the rest.
@@ -144,11 +180,47 @@ object CommentaryJson {
  */
 object CommentaryText {
 
-    fun toMarkup(text: String, lemmaDashes: Boolean): String = buildString {
+    /**
+     * A book's introduction (#595). Its "--" is a dash in running text more often than in the
+     * verse notes ("…an inroad of locusts--the harbinger…"), so only words in capitals before it
+     * ("DESIGN OF THE BOOK.--") are set in bold; and Matthew Henry's title line is a heading.
+     */
+    fun introductionMarkup(text: String, lemmaDashes: Boolean): String = buildString {
+        text.lines().forEach { line ->
+            if (isIntroductionTitle(line)) {
+                append("<h>").append(inline(line.trim())).append("</h>")
+            } else {
+                append(toMarkup(line, lemmaDashes, lemmaInCapitals = true))
+            }
+        }
+    }
+
+    /**
+     * The start of an introduction, for About this book's collapsed view, which shows a few lines:
+     * enough paragraphs to fill them, without the title ("An Exposition, with Practical
+     * Observations, of…"), which would take up half of them.
+     */
+    fun introductionStart(text: String): String {
+        val paragraphs = text.lines().filterNot(::isIntroductionTitle)
+        var length = 0
+        return paragraphs.takeWhile { line -> (length < START_LENGTH).also { length += line.length } }.joinToString("\n")
+    }
+
+    private fun isIntroductionTitle(line: String): Boolean =
+        line.length <= 160 && line.trim().startsWith("An Exposition, with", ignoreCase = true)
+
+    /** More characters than the collapsed view's lines hold, at any width. */
+    private const val START_LENGTH = 800
+
+    fun toMarkup(text: String, lemmaDashes: Boolean, lemmaInCapitals: Boolean = false): String = buildString {
         // Its other "--" are dashes too ("more here--but"), set as one.
         fun dashes(part: String) = if (lemmaDashes) part.replace("--", "—") else part
         text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
-            val lemma = if (lemmaDashes) LEMMA.find(line) else null
+            val lemma = if (lemmaDashes) {
+                LEMMA.find(line)?.takeIf { !lemmaInCapitals || CAPITALS_END.containsMatchIn(it.groupValues[1]) }
+            } else {
+                null
+            }
             when {
                 isHeading(line) -> append("<h>").append(inline(dashes(line))).append("</h>")
                 lemma != null -> {
@@ -186,6 +258,7 @@ object CommentaryText {
 
     /** The words a note is on, up to its first "--", if that comes early in the line. */
     private val LEMMA = Regex("""^(.{1,120}?)\s*--""")
+    private val CAPITALS_END = Regex("""\p{Lu}{3}[.?]?$""")
 
     /**
      * A book (e-Sword style "Co1", or "1Co", "Mat.", "John"), a chapter and a verse, and an

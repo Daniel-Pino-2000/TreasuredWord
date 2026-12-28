@@ -460,18 +460,18 @@ internal fun StudyDownloadPrompt(state: StudyDownloadState, onDownload: () -> Un
     }
 }
 
-/** "Tyndale Open Study Notes · © 2022 Tyndale House Publishers · CC BY-SA 4.0 · tyndaleopenresources.com". */
+/**
+ * "Tyndale Open Study Notes · © 2022 Tyndale House Publishers · CC BY-SA 4.0 · tyndaleopenresources.com".
+ * [divider] off for About this book's introduction, where it sits between sections, not at the end
+ * of a page (#595).
+ */
 @Composable
-internal fun StudyNotesCredit(links: ExternalLinks) {
+internal fun StudyNotesCredit(links: ExternalLinks, divider: Boolean = true) {
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     )
-    Column(modifier = Modifier.padding(top = Spacing.sm)) {
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant,
-            thickness = 0.5.dp,
-            modifier = Modifier.padding(bottom = Spacing.sm)
-        )
+    Column(modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier) {
+        if (divider) CreditDivider()
         Text(
             text = buildAnnotatedString {
                 append("$TYNDALE_CREDIT · ")
@@ -487,4 +487,14 @@ internal fun StudyNotesCredit(links: ExternalLinks) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+/** The thin line over a credit at the end of a page. */
+@Composable
+internal fun CreditDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant,
+        thickness = 0.5.dp,
+        modifier = Modifier.padding(bottom = Spacing.sm)
+    )
 }

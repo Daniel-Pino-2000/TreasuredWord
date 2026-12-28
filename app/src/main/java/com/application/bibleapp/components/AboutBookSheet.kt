@@ -1,6 +1,7 @@
 package com.application.bibleapp.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,14 +25,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -42,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
@@ -62,6 +71,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -69,6 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.data.model.BookResources
+import com.application.bibleapp.data.model.Commentary
+import com.application.bibleapp.data.model.CommentaryText
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyLink
@@ -78,6 +90,7 @@ import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.ExternalLinks
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.viewmodel.BookStudy
+import com.application.bibleapp.viewmodel.CommentaryIntro
 import com.application.bibleapp.viewmodel.StudyDownloadState
 import com.application.bibleapp.viewmodel.StudyNotesViewModel
 import com.application.bibleapp.viewmodel.StudyPage
@@ -93,8 +106,8 @@ private val SubsectionIndent = Spacing.md
 private val SubsectionRuleWidth = Spacing.md
 
 /**
- * "About <book>", from the reader's info icon: Tyndale's introduction to the book with its people
- * and themes (#487), GotQuestions.org's summary of the book (#48), BibleProject's videos about the
+ * "About <book>", from the reader's info icon: an introduction to the book, Tyndale's or a classic
+ * commentary's (#595), Tyndale's people and themes (#487), GotQuestions.org's summary of the book (#48), BibleProject's videos about the
  * chapter being read (#407) and their overview videos (#55). Each section shows its source's logo
  * or name (#405). GotQuestions and BibleProject are someone else's content and open outside the
  * app; the sheet stays open behind the browser or YouTube, so Back lands here, ready for part 2.
@@ -145,9 +158,11 @@ fun AboutBookSheet(
             val onLink: (StudyLink) -> Unit = { link -> followStudyLink(link, stack, onOpenVerse) }
             if (stack.isEmpty()) {
                 val hub = rememberBookStudy(bookId, study)
+                val commentary by study.commentary.collectAsState()
                 AboutBookContent(
                     bookId, chapter, bookName, spanish, links,
-                    studyIntro = { StudyIntro(bookId, hub, study, onLink) },
+                    studySource = { StudySourceMenu(commentary, study::selectCommentary) },
+                    studyIntro = { StudyIntro(bookId, commentary, hub, study, links, onLink) },
                     studyMore = { StudyPeopleAndThemes(hub, links, onOpenPage = { stack.add(it) }) }
                 )
             } else {
@@ -177,6 +192,7 @@ private fun AboutBookContent(
     bookName: (Int) -> String,
     spanish: Boolean,
     links: ExternalLinks,
+    studySource: @Composable () -> Unit,
     studyIntro: @Composable () -> Unit,
     studyMore: @Composable () -> Unit
 ) {
@@ -202,10 +218,10 @@ private fun AboutBookContent(
         // Each section is headed by what you do there and whose it is (#405), so its rows only
         // say which item they are.
         val sheetColor = MaterialTheme.colorScheme.surfaceContainerLow
-        // Summary first, links next (#584): Tyndale's introduction opens as a short summary, so
+        // Summary first, links next (#584): the introduction opens as a short summary, so
         // GotQuestions and BibleProject sit right under it, on screen without scrolling. Its
         // people and themes follow them.
-        SectionHeader(stringResource(R.string.about_book_study)) { TyndaleName() }
+        SectionHeader(stringResource(R.string.about_book_study)) { studySource() }
         studyIntro()
         summaryUrl?.let { url ->
             SectionHeader(stringResource(R.string.about_book_read), Modifier.padding(top = SectionGap)) {
@@ -285,13 +301,85 @@ private fun rememberBookStudy(bookId: Int, study: StudyNotesViewModel): State<Bo
 }
 
 /**
- * The top of About this book's Study section (#487): the summary of Tyndale's introduction
- * (purpose, author, date, setting), cut to a few lines, and "Read the full introduction", which
- * opens the summary and the whole introduction in place (#584). Before the notes are downloaded,
- * it offers that.
+ * Whose introduction the Study section shows (#595): the current source as an outlined button that
+ * drops down the list, so more commentaries (#585) don't take more room. The choice is remembered
+ * and shared with the study sheet's tabs.
  */
 @Composable
-private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesViewModel, onLink: (StudyLink) -> Unit) {
+internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { open = true },
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            contentPadding = PaddingValues(start = Spacing.md, end = Spacing.sm)
+        ) {
+            // A long name at the largest font wraps instead of pushing the arrow out.
+            Text(text = selected.sourceName(), modifier = Modifier.weight(1f, fill = false))
+            Icon(
+                imageVector = Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.about_book_change_source),
+                modifier = Modifier
+                    .padding(start = Spacing.xs)
+                    .size(18.dp)
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (listOf<Commentary?>(null) + Commentary.entries).forEach { source ->
+                val current = source == selected
+                DropdownMenuItem(
+                    text = { Text(source.sourceName()) },
+                    // The check is for the eye; TalkBack hears "selected".
+                    trailingIcon = if (current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
+                    onClick = {
+                        open = false
+                        onSelect(source)
+                    },
+                    modifier = Modifier.semantics { this.selected = current }
+                )
+            }
+        }
+    }
+}
+
+/** A proper name, so never translated. */
+private fun Commentary?.sourceName(): String = this?.shortName ?: TYNDALE_NAME
+
+/**
+ * The top of About this book's Study section: [commentary]'s introduction to the book (#595), or
+ * Tyndale's when null, with its credit.
+ */
+@Composable
+private fun StudyIntro(
+    bookId: Int,
+    commentary: Commentary?,
+    hub: State<BookStudy?>,
+    study: StudyNotesViewModel,
+    links: ExternalLinks,
+    onLink: (StudyLink) -> Unit
+) {
+    // Each source its own state: another one opens collapsed, and never shows the last one's text.
+    key(bookId, commentary) {
+        if (commentary == null) {
+            TyndaleIntro(bookId, hub, study, links, onLink)
+        } else {
+            CommentaryIntroduction(bookId, commentary, study, links, onLink)
+        }
+    }
+}
+
+/**
+ * Tyndale's introduction (#487): its summary (purpose, author, date, setting), then the whole
+ * introduction. Before the notes are downloaded, it offers that.
+ */
+@Composable
+private fun TyndaleIntro(
+    bookId: Int,
+    hub: State<BookStudy?>,
+    study: StudyNotesViewModel,
+    links: ExternalLinks,
+    onLink: (StudyLink) -> Unit
+) {
     val download by study.download.collectAsState()
     if (download != StudyDownloadState.Ready) {
         Text(
@@ -305,10 +393,57 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
     val shown = hub.value ?: return
     StudyEnglishOnlyLine()
     val intro = shown.intro ?: return
-    var expanded by rememberSaveable(bookId) { mutableStateOf(false) }
-    if (expanded) {
+    CollapsibleIntro(bookId, intro.summary, onLink, credit = { StudyNotesCredit(links, divider = false) }) {
         IntroBody(intro.summary, onLink)
         IntroBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
+    }
+}
+
+/** A classic commentary's introduction (#595), fetched the first time and kept on the phone. */
+@Composable
+private fun CommentaryIntroduction(
+    bookId: Int,
+    commentary: Commentary,
+    study: StudyNotesViewModel,
+    links: ExternalLinks,
+    onLink: (StudyLink) -> Unit
+) {
+    var attempt by remember { mutableIntStateOf(0) }
+    val content by produceState<CommentaryIntro>(CommentaryIntro.Loading, attempt) {
+        value = CommentaryIntro.Loading
+        value = study.commentaryIntro(commentary, bookId)
+    }
+    when (val shown = content) {
+        CommentaryIntro.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        is CommentaryIntro.Failed -> CommentaryFailed(shown.error, onRetry = { attempt++ })
+        CommentaryIntro.Missing -> StudyNotice(stringResource(R.string.about_book_commentary_no_intro))
+        is CommentaryIntro.Loaded -> {
+            StudyEnglishOnlyLine(R.string.commentary_english_only)
+            val start = remember(shown) {
+                CommentaryText.introductionMarkup(CommentaryText.introductionStart(shown.text), commentary.lemmaDashes)
+            }
+            CollapsibleIntro(bookId, start, onLink, credit = { CommentaryCredit(commentary, links, divider = false) }) {
+                IntroBody(remember(shown) { CommentaryText.introductionMarkup(shown.text, commentary.lemmaDashes) }, onLink)
+            }
+        }
+    }
+}
+
+/**
+ * An introduction cut to a few lines of its [start], and "Read the full introduction", which opens
+ * the [full] text in place (#584); then the source's [credit].
+ */
+@Composable
+private fun CollapsibleIntro(
+    bookId: Int,
+    start: String,
+    onLink: (StudyLink) -> Unit,
+    credit: @Composable () -> Unit,
+    full: @Composable () -> Unit
+) {
+    var expanded by rememberSaveable(bookId) { mutableStateOf(false) }
+    if (expanded) {
+        full()
     } else {
         // A few lines, faded out at the cut, so the links below stay in view. The fade is the
         // sheet's own color, so it works in every theme.
@@ -322,7 +457,7 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
                 .heightIn(max = maxHeight)
                 .clipToBounds()
         ) {
-            IntroBody(intro.summary, onLink)
+            IntroBody(start, onLink)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -341,17 +476,33 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
         withFrameNanos { } // once the shorter summary is laid out
         toggleInView.bringIntoView()
     }
-    IntroToggle(
-        expanded,
-        onExpandedChange = {
-            expanded = it
-            if (!it) collapses++
-        },
-        modifier = Modifier.bringIntoViewRequester(toggleInView)
-    )
+    val toggle = @Composable {
+        IntroToggle(
+            expanded,
+            onExpandedChange = {
+                expanded = it
+                if (!it) collapses++
+            },
+            modifier = Modifier.bringIntoViewRequester(toggleInView)
+        )
+    }
+    // Landscape has the width for the credit beside the button, which keeps the links below on
+    // the first screen (#584); not in large text, where the button alone fills the line.
+    if (isCompactHeight() && LocalDensity.current.fontScale <= 1.3f) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            toggle()
+            Box(modifier = Modifier.weight(1f)) { credit() }
+        }
+    } else {
+        toggle()
+        credit()
+    }
 }
 
-/** Tyndale's text with its own headings ("Purpose") small and gray, not in the serif of "Study" right above (#594). */
+/** An introduction with its own headings ("Purpose") small and gray, not in the serif of "Study" right above (#594). */
 @Composable
 private fun IntroBody(markup: String, onLink: (StudyLink) -> Unit, modifier: Modifier = Modifier) {
     StudyBody(
@@ -392,11 +543,10 @@ private fun StudyPeopleAndThemes(hub: State<BookStudy?>, links: ExternalLinks, o
     val shown = hub.value ?: return
     val people = shown.articles.filter { it.kind == StudyArticleKind.PROFILE }
     val themes = shown.articles.filter { it.kind == StudyArticleKind.THEME }
-    if (people.isEmpty() && themes.isEmpty() && shown.intro == null) return
-    if (people.isNotEmpty() || themes.isNotEmpty()) {
-        SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = SectionGap)) {
-            TyndaleName()
-        }
+    // The introduction has its own credit under it (#595).
+    if (people.isEmpty() && themes.isEmpty()) return
+    SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = SectionGap)) {
+        TyndaleName()
     }
     if (people.isNotEmpty()) {
         SubsectionLabel(stringResource(R.string.about_book_people))
