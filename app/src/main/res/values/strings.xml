@@ -297,7 +297,26 @@
     <!-- Search -->
     <string name="search_book_placeholder">Search Book</string>
     <string name="search_verse_placeholder">Search Bible Verse</string>
-    <string name="search_empty_prompt">Search for a verse, keyword, or reference</string>
+    <!-- Search, Exact words before typing (#596): the prompt, and what each example tile is, over the example itself ("grace", "love one another", "John 3:16"). -->
+    <string name="search_words_empty_prompt">Find a word, a phrase or a verse</string>
+    <string name="search_example_word">A word</string>
+    <string name="search_example_phrase">A phrase</string>
+    <string name="search_example_verse">A verse</string>
+    <!-- Over Exact words results (#596): how many verses were found. %1$d = the number, %2$s = the Bible version's short name ("KJV"). -->
+    <plurals name="search_count">
+        <item quantity="one">%1$,d verse in the %2$s</item>
+        <item quantity="other">%1$,d verses in the %2$s</item>
+    </plurals>
+    <!-- The same while there are more to load. %1$d = how many so far, %2$s = the version's short name. -->
+    <string name="search_count_so_far">%1$,d+ verses in the %2$s</string>
+    <!-- Chips over the results: the whole Bible, the Old Testament, the New Testament. Short; the number of verses follows ("Old · 71"). -->
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_old">Old</string>
+    <string name="search_filter_new">New</string>
+    <!-- Under the bar of where in the Bible the results fall: parts of the Bible, each followed by its number of verses. Law, History and Gospels are the book_group ones. -->
+    <string name="search_part_poetry">Poetry</string>
+    <string name="search_part_prophets">Prophets</string>
+    <string name="search_part_letters">Letters</string>
     <string name="search_suggestions_title">Try one of these</string>
     <string name="search_no_results">No results for \"%1$s\"</string>
     <string name="search_error">Couldn\'t search right now. Please try again.</string>
@@ -340,9 +359,7 @@
     <!-- Search (#440): past searches, kept on the phone only, and the button that forgets them all. -->
     <string name="search_recent_title">Recent</string>
     <string name="search_recent_clear">Clear</string>
-    <!-- TalkBack label of the arrow beside a past search, which puts it back in the field to change it. %1$s = the past search, as typed. -->
-    <string name="search_recent_fill">Put \"%1$s\" in the search field</string>
-    <!-- Search (#440): chips over Exact words results to show the whole Bible or one testament, and the line shown when that testament has none of the results. -->
+    <!-- Search (#440): what TalkBack reads for the chips over Exact words results (whole Bible, or one testament), and the line shown when that testament has none of the results. -->
     <string name="search_filter_whole_bible">Whole Bible</string>
     <string name="search_filter_old_testament">Old Testament</string>
     <string name="search_filter_new_testament">New Testament</string>

@@ -337,7 +337,7 @@ class BibleRepository(
 
     private fun esvWordSearch() = EsvWordSearch(
         searchPage = esv::search,
-        searchSaved = { query -> BibleDatabaseManager.searchVerses(query, EsvBible.ID) },
+        searchSaved = { query -> BibleDatabaseManager.searchVerses(query, EsvBible.ID, limit = LicensedWordSearch.MAX_RESULTS) },
         isOnline = { NetworkUtils.isOnline(context) }
     )
 
@@ -346,7 +346,7 @@ class BibleRepository(
         return LicensedWordSearch(
             searchPage = { query, pageToken -> youVersion.searchVerses(bible.yvId, query, pageToken) },
             loadChapter = { bookId, chapter -> loadChapter(bookId, chapter, versionId) },
-            searchSaved = { query -> BibleDatabaseManager.searchVerses(query, versionId) },
+            searchSaved = { query -> BibleDatabaseManager.searchVerses(query, versionId, limit = LicensedWordSearch.MAX_RESULTS) },
             isOnline = { NetworkUtils.isOnline(context) }
         )
     }

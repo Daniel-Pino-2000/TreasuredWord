@@ -274,7 +274,22 @@
 
     <string name="search_book_placeholder">Buscar livro</string>
     <string name="search_verse_placeholder">Buscar versículo</string>
-    <string name="search_empty_prompt">Busque um versículo, uma palavra-chave ou uma referência</string>
+    <string name="search_words_empty_prompt">Encontre uma palavra, uma frase ou um versículo</string>
+    <string name="search_example_word">Uma palavra</string>
+    <string name="search_example_phrase">Uma frase</string>
+    <string name="search_example_verse">Um versículo</string>
+    <plurals name="search_count">
+        <item quantity="one">%1$,d versículo em %2$s</item>
+        <item quantity="many">%1$,d versículos em %2$s</item>
+        <item quantity="other">%1$,d versículos em %2$s</item>
+    </plurals>
+    <string name="search_count_so_far">Mais de %1$,d versículos em %2$s</string>
+    <string name="search_filter_all">Tudo</string>
+    <string name="search_filter_old">Antigo</string>
+    <string name="search_filter_new">Novo</string>
+    <string name="search_part_poetry">Poesia</string>
+    <string name="search_part_prophets">Profetas</string>
+    <string name="search_part_letters">Cartas</string>
     <string name="search_suggestions_title">Experimente uma destas</string>
     <string name="search_no_results">Nenhum resultado para \"%1$s\"</string>
     <string name="search_error">Não foi possível pesquisar agora. Tente novamente.</string>
@@ -311,7 +326,6 @@
     <string name="search_topic_strength_query">Preciso de força</string>
     <string name="search_recent_title">Recentes</string>
     <string name="search_recent_clear">Limpar</string>
-    <string name="search_recent_fill">Colocar \"%1$s\" no campo de busca</string>
     <string name="search_filter_whole_bible">Bíblia toda</string>
     <string name="search_filter_old_testament">Antigo Testamento</string>
     <string name="search_filter_new_testament">Novo Testamento</string>

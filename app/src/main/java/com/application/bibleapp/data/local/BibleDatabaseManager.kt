@@ -44,7 +44,9 @@ import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 import com.application.bibleapp.utils.TextUtils.searchPattern
 import com.application.bibleapp.utils.TextUtils.wholeWordPattern
 import com.application.bibleapp.utils.isoTimestampNow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -1176,7 +1178,13 @@ object BibleDatabaseManager {
         db.rawQuery("SELECT 1 FROM ${verseTable(version)} WHERE $conditions LIMIT 1", args).use { it.moveToFirst() }
     }
 
-    suspend fun searchVerses(query: String, version: String): List<VerseUI> = withContext(Dispatchers.IO) {
+    /**
+     * Every verse matching [query], best matches first ([wholeWordRank]). All of them, not a first
+     * page: Search shows how many there are and where in the Bible they fall (#596), and a cap
+     * filled up by Genesis to Psalms left its New Testament filter empty. [limit] is for the
+     * licensed versions, whose terms cap what one screen lists.
+     */
+    suspend fun searchVerses(query: String, version: String, limit: Int? = null): List<VerseUI> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
 
         val db = dbInstance ?: throw IllegalStateException("DB not initialized")
@@ -1191,7 +1199,7 @@ object BibleDatabaseManager {
                 FROM ${verseTable(version)}
                 WHERE $conditions
                 ORDER BY $rank, book_id, chapter, verse
-                LIMIT 500
+                ${if (limit != null) "LIMIT $limit" else ""}
                 """.trimIndent(),
                 args + rankArgs
             )
@@ -1199,6 +1207,8 @@ object BibleDatabaseManager {
             val results = mutableListOf<VerseUI>()
             cursor.use {
                 while (it.moveToNext()) {
+                    // Typing on cancels this search: don't read thousands of rows ("th") for nothing.
+                    ensureActive()
                     results.add(
                         VerseUI(
                             id = "${it.getInt(0)}_${it.getInt(1)}_${it.getInt(2)}".hashCode(),
@@ -1214,6 +1224,8 @@ object BibleDatabaseManager {
                 }
             }
             results
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Rethrown so the Search screen can show an error instead of a misleading "no results".
             Log.e("BibleDB", "Search error: ${e.message}")

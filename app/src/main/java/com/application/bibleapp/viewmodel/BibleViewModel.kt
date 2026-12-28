@@ -539,21 +539,22 @@ class BibleViewModel(
         repository.isSearchedOnline(versionId) || repository.hasSearchMatch(word, versionId)
     }
 
-    /** Topic chips for the empty Search screen, in the selected version's language, and only
+    /** Examples for the empty Search screen (#596), in the selected version's language, and only
      *  the ones that find something in it — see [searchSuggestionsFor] (#88). */
-    val searchSuggestions: StateFlow<List<String>> =
+    val searchExamples: StateFlow<SearchExamples> =
         combine(_selectedVersion, _availableVersions) { selected, versions ->
-            selected.id to searchSuggestionsFor(selected.id, versions)
-        }.distinctUntilChanged().transform { (versionId, candidates) ->
+            Triple(selected.id, searchSuggestionsFor(selected.id, versions), searchPhrasesFor(selected.id, versions))
+        }.distinctUntilChanged().transform { (versionId, words, phrases) ->
+            val candidates = words + phrases
             val cached = searchSuggestionFilter.cached(versionId, candidates)
             if (cached != null) {
-                emit(cached)
+                emit(searchExamples(cached, phrases))
             } else {
                 // Never the previous version's words while this one's are being checked.
-                emit(emptyList())
-                emit(searchSuggestionFilter.matching(versionId, candidates))
+                emit(SearchExamples(checking = true))
+                emit(searchExamples(searchSuggestionFilter.matching(versionId, candidates), phrases))
             }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchExamples(checking = true))
 
     private val _recentSearches = MutableStateFlow(repository.loadRecentSearches())
     /** Search's "Recent" list (#440), newest first, on this phone only. */

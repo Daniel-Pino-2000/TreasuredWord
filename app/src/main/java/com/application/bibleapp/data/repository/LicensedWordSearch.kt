@@ -17,14 +17,16 @@ import kotlinx.coroutines.sync.withPermit
  * couldn't, so the screen offers Retry, which calls [loadMore] again. [savedChaptersOnly] is a
  * licensed version searched without YouVersion (offline, or too many requests): only the chapters
  * already on the phone (#378). [closeMatchesFor] is the query as typed when YouVersion searched a
- * corrected spelling instead.
+ * corrected spelling instead. [truncated] is a list that stopped at its limit with more verses to
+ * find, so its size isn't how many the version has (#596).
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
     val loadMore: (suspend () -> WordSearchPage)? = null,
     val moreFailed: Boolean = false,
     val savedChaptersOnly: Boolean = false,
-    val closeMatchesFor: String? = null
+    val closeMatchesFor: String? = null,
+    val truncated: Boolean = false
 )
 
 /**
@@ -41,7 +43,7 @@ data class WordSearchPage(
  * YouVersion ranks the verses that have the words first, then verses that only relate to them
  * ("Melquisedec": its ten verses, then the rest of Hebrews 7). Only the first kind is kept, matched
  * as the phone's own search matches; a batch with none of them ends the list. A corrected spelling
- * can't be matched that way, so its results are all kept, up to [MAX_RESULTS] as on the phone.
+ * can't be matched that way, so its results are all kept, up to [MAX_RESULTS].
  *
  * Offline, or when YouVersion can't answer (HTTP 429 and the rest), it searches the saved
  * chapters instead ([searchSaved]) and says so (#378).
@@ -77,6 +79,7 @@ class LicensedWordSearch(
         private val shown = mutableListOf<VerseUI>()
         private val chapters = mutableMapOf<Pair<Int, Int>, List<VerseUI>>()
         private var ended = false
+        private var full = false
 
         init {
             enqueue(first.refs)
@@ -111,7 +114,10 @@ class LicensedWordSearch(
             }
             repeat(resolved) { queue.removeFirst() }
             if (resolved > 0 && kept == 0 && closeMatchesFor == null) ended = true // only related verses from here on
-            if (shown.size >= MAX_RESULTS) ended = true
+            if (shown.size >= MAX_RESULTS && !ended) {
+                ended = true
+                full = true
+            }
             return page(failed = failed && resolved < batch.size)
         }
 
@@ -135,12 +141,14 @@ class LicensedWordSearch(
         }
 
         private fun page(failed: Boolean): WordSearchPage {
-            val more = !ended && (queue.isNotEmpty() || pageToken != null)
+            val left = queue.isNotEmpty() || pageToken != null
+            val more = !ended && left
             return WordSearchPage(
                 verses = shown.toList(),
                 loadMore = if (more) ::next else null,
                 moreFailed = failed && more,
-                closeMatchesFor = closeMatchesFor
+                closeMatchesFor = closeMatchesFor,
+                truncated = full && left
             )
         }
     }
@@ -149,7 +157,7 @@ class LicensedWordSearch(
         /** About a screen of results, so the first batch fills the screen and the next waits for a scroll. */
         const val BATCH_SIZE = 8
         const val PARALLEL_CHAPTERS = 3
-        /** As many as a downloaded Bible's search lists (BibleDatabaseManager.searchVerses). */
+        /** The most a licensed version's search lists, its saved chapters' too. */
         const val MAX_RESULTS = 500
     }
 }

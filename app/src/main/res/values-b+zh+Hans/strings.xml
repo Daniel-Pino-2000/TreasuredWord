@@ -265,7 +265,20 @@
 
     <string name="search_book_placeholder">搜索书卷</string>
     <string name="search_verse_placeholder">搜索经文</string>
-    <string name="search_empty_prompt">搜索经文、关键词或章节</string>
+    <string name="search_words_empty_prompt">查找词语、短语或经文</string>
+    <string name="search_example_word">词语</string>
+    <string name="search_example_phrase">短语</string>
+    <string name="search_example_verse">经文</string>
+    <plurals name="search_count">
+        <item quantity="other">%2$s 中有 %1$,d 节经文</item>
+    </plurals>
+    <string name="search_count_so_far">%2$s 中有超过 %1$,d 节经文</string>
+    <string name="search_filter_all">全部</string>
+    <string name="search_filter_old">旧约</string>
+    <string name="search_filter_new">新约</string>
+    <string name="search_part_poetry">诗歌</string>
+    <string name="search_part_prophets">先知书</string>
+    <string name="search_part_letters">书信</string>
     <string name="search_suggestions_title">试试这些</string>
     <string name="search_no_results">没有找到“%1$s”的结果</string>
     <string name="search_error">暂时无法搜索，请重试。</string>
@@ -302,7 +315,6 @@
     <string name="search_topic_strength_query">关于力量的经文</string>
     <string name="search_recent_title">最近搜索</string>
     <string name="search_recent_clear">清除</string>
-    <string name="search_recent_fill">将“%1$s”填入搜索框</string>
     <string name="search_filter_whole_bible">整本圣经</string>
     <string name="search_filter_old_testament">旧约</string>
     <string name="search_filter_new_testament">新约</string>

@@ -35,8 +35,16 @@ data class SearchUiState(
     /** A licensed version searched only its saved chapters (#378); see [WordSearchPage]. */
     val savedChaptersOnly: Boolean = false,
     /** YouVersion searched a corrected spelling of this query (#382). */
-    val closeMatchesFor: String? = null
-)
+    val closeMatchesFor: String? = null,
+    /** The list stopped at its limit with more to find; see [WordSearchPage]. */
+    val truncated: Boolean = false
+) {
+    /** [results] are every verse there is, so they can be counted, per book too (#596). */
+    val isComplete: Boolean get() = !canLoadMore && !truncated
+
+    /** [results] came in more than one load, so each load must stay below the one before it. */
+    val isPaged: Boolean get() = canLoadMore || loadsDone > 0
+}
 
 /**
  * A handful of common topics to search for before the user has typed anything themselves, keyed
@@ -65,11 +73,54 @@ private val SEARCH_SUGGESTIONS: Map<String, List<String>> = mapOf(
  * The empty Search screen's candidate suggestions for [versionId], in its language. None while
  * [catalog] hasn't loaded, since the language is unknown then, except for the bundled KJV.
  */
-fun searchSuggestionsFor(versionId: String, catalog: List<BibleTranslation>): List<String> {
-    val languageCode = if (versionId == DEFAULT_VERSION.id) ENGLISH_LANGUAGE_CODE
-    else catalog.firstOrNull { it.id == versionId }?.languageCode
-    return SEARCH_SUGGESTIONS[languageCode].orEmpty()
+fun searchSuggestionsFor(versionId: String, catalog: List<BibleTranslation>): List<String> =
+    SEARCH_SUGGESTIONS[languageCodeFor(versionId, catalog)].orEmpty()
+
+/** The words for "grace" in [SEARCH_SUGGESTIONS], for the empty screen's "A word" example (#596). */
+private val EXAMPLE_WORDS = setOf("grace", "gracia", "graça", "grâce", "Gnade", "kasih karunia", "biyaya", "neema", "은혜", "恩典")
+
+/**
+ * The empty screen's "A phrase" example (#596), in the version's language like the words above.
+ * "Love one another" only where every translation words it alike; elsewhere "the love of God",
+ * which a licensed Bible, searched online and so never checked first, is sure to have too.
+ */
+private val EXAMPLE_PHRASES: Map<String, List<String>> = mapOf(
+    "eng" to listOf("love one another"),
+    "spa" to listOf("amor de Dios"),
+    "por" to listOf("amor de Deus"),
+    "fra" to listOf("amour de Dieu"),
+    "deu" to listOf("Liebe Gottes"),
+    "ind" to listOf("kasih Allah"),
+    "tgl" to listOf("pag-ibig ng Diyos", "pag-ibig ng Dios"),
+    "swh" to listOf("upendo wa Mungu"),
+    "kor" to listOf("서로 사랑"),
+    "cmn" to listOf("彼此相爱", "彼此相愛")
+)
+
+/** What Exact words offers before a search: an example [word] and [phrase] (null when the version
+ *  has none), and [more] words to try. [checking] while it's being found out whether they're in the
+ *  version, so the screen can keep their places. */
+data class SearchExamples(
+    val word: String? = null,
+    val phrase: String? = null,
+    val more: List<String> = emptyList(),
+    val checking: Boolean = false
+)
+
+/** Candidate phrases for [versionId], like [searchSuggestionsFor]. */
+fun searchPhrasesFor(versionId: String, catalog: List<BibleTranslation>): List<String> =
+    EXAMPLE_PHRASES[languageCodeFor(versionId, catalog)].orEmpty()
+
+/** Sorts the words and phrases that find something into the empty screen's places. */
+fun searchExamples(found: List<String>, phrases: List<String>): SearchExamples {
+    val words = found.filterNot { it in phrases }
+    val word = words.firstOrNull { it in EXAMPLE_WORDS } ?: words.firstOrNull()
+    return SearchExamples(word = word, phrase = found.firstOrNull { it in phrases }, more = words - setOfNotNull(word))
 }
+
+private fun languageCodeFor(versionId: String, catalog: List<BibleTranslation>): String? =
+    if (versionId == DEFAULT_VERSION.id) ENGLISH_LANGUAGE_CODE
+    else catalog.firstOrNull { it.id == versionId }?.languageCode
 
 /** The catalog's ISO 639-3 code for English. */
 private const val ENGLISH_LANGUAGE_CODE = "eng"
@@ -207,7 +258,8 @@ class VerseSearch(
             canLoadMore = page.loadMore != null,
             moreFailed = page.moreFailed,
             savedChaptersOnly = page.savedChaptersOnly,
-            closeMatchesFor = page.closeMatchesFor
+            closeMatchesFor = page.closeMatchesFor,
+            truncated = page.truncated
         )
     }
 
