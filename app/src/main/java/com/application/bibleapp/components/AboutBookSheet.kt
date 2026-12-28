@@ -393,11 +393,10 @@ private fun TyndaleIntro(
     val shown = hub.value ?: return
     StudyEnglishOnlyLine()
     val intro = shown.intro ?: return
-    CollapsibleIntro(bookId, start = intro.summary, onLink = onLink) {
+    CollapsibleIntro(bookId, intro.summary, onLink, credit = { StudyNotesCredit(links, divider = false) }) {
         IntroBody(intro.summary, onLink)
         IntroBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
     }
-    StudyNotesCredit(links, divider = false)
 }
 
 /** A classic commentary's introduction (#595), fetched the first time and kept on the phone. */
@@ -423,20 +422,25 @@ private fun CommentaryIntroduction(
             val start = remember(shown) {
                 CommentaryText.introductionMarkup(CommentaryText.introductionStart(shown.text), commentary.lemmaDashes)
             }
-            CollapsibleIntro(bookId, start, onLink) {
+            CollapsibleIntro(bookId, start, onLink, credit = { CommentaryCredit(commentary, links, divider = false) }) {
                 IntroBody(remember(shown) { CommentaryText.introductionMarkup(shown.text, commentary.lemmaDashes) }, onLink)
             }
-            CommentaryCredit(commentary, links, divider = false)
         }
     }
 }
 
 /**
  * An introduction cut to a few lines of its [start], and "Read the full introduction", which opens
- * the [full] text in place (#584).
+ * the [full] text in place (#584); then the source's [credit].
  */
 @Composable
-private fun CollapsibleIntro(bookId: Int, start: String, onLink: (StudyLink) -> Unit, full: @Composable () -> Unit) {
+private fun CollapsibleIntro(
+    bookId: Int,
+    start: String,
+    onLink: (StudyLink) -> Unit,
+    credit: @Composable () -> Unit,
+    full: @Composable () -> Unit
+) {
     var expanded by rememberSaveable(bookId) { mutableStateOf(false) }
     if (expanded) {
         full()
@@ -472,14 +476,30 @@ private fun CollapsibleIntro(bookId: Int, start: String, onLink: (StudyLink) -> 
         withFrameNanos { } // once the shorter summary is laid out
         toggleInView.bringIntoView()
     }
-    IntroToggle(
-        expanded,
-        onExpandedChange = {
-            expanded = it
-            if (!it) collapses++
-        },
-        modifier = Modifier.bringIntoViewRequester(toggleInView)
-    )
+    val toggle = @Composable {
+        IntroToggle(
+            expanded,
+            onExpandedChange = {
+                expanded = it
+                if (!it) collapses++
+            },
+            modifier = Modifier.bringIntoViewRequester(toggleInView)
+        )
+    }
+    // Landscape has the width for the credit beside the button, which keeps the links below on
+    // the first screen (#584); not in large text, where the button alone fills the line.
+    if (isCompactHeight() && LocalDensity.current.fontScale <= 1.3f) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            toggle()
+            Box(modifier = Modifier.weight(1f)) { credit() }
+        }
+    } else {
+        toggle()
+        credit()
+    }
 }
 
 /** An introduction with its own headings ("Purpose") small and gray, not in the serif of "Study" right above (#594). */
