@@ -25,7 +25,7 @@ enum class ReadingLayout(@StringRes val labelRes: Int) {
     VERSE_PER_LINE(R.string.reading_layout_verse_per_line)
 }
 
-/** The reader's "Aa" settings (#439), also in Settings → Appearance. Text size keeps the key it had
+/** The reader's "Aa" settings (#439), also in Settings → Reading. Text size keeps the key it had
  *  before, so nobody's size changes. */
 data class ReadingSettings(
     val textScale: VerseTextScale = VerseTextScale.DEFAULT,

@@ -512,12 +512,16 @@
     <string name="password_reset_done">Napalitan na ang password. Mag-sign in gamit ang bago mong password.</string>
     <string name="server_waking_hint">Maaaring nagsisimula pa ang server. Puwedeng umabot ito nang hanggang isang minuto.</string>
 
-    <string name="settings_app_version">%1$s · Bersyon %2$s</string>
+    <string name="settings_group_bible">Bibliya at wika</string>
+    <string name="settings_group_look">Hitsura</string>
+    <string name="settings_group_reminders">Mga paalala</string>
+    <string name="settings_group_wallpaper">Wallpaper araw-araw</string>
+    <string name="settings_search_placeholder">Maghanap sa mga setting</string>
+    <string name="settings_search_no_match">Walang setting na tugma sa \"%1$s\"</string>
     <string name="settings_section_about">Tungkol</string>
     <string name="settings_privacy_policy">Patakaran sa privacy</string>
     <string name="settings_rate_app">I-rate ang %1$s</string>
     <string name="settings_open_source_licenses">Mga lisensya ng open source</string>
-    <string name="settings_section_general">Pangkalahatan</string>
     <string name="title_language">Wika</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Bersyon ng Bibliya</string>
@@ -525,7 +529,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Palitan ang bersyon ng Bibliya, %1$s</string>
     <string name="language_system_default">Default ng system</string>
-    <string name="settings_section_appearance">Hitsura</string>
     <string name="settings_theme">Tema</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Mga kulay</string>
@@ -560,7 +563,6 @@
     <string name="reading_layout">Layout</string>
     <string name="reading_layout_paragraphs">Mga parapo</string>
     <string name="reading_layout_verse_per_line">Isang talata bawat linya</string>
-    <string name="settings_section_daily_verse">Talata araw-araw</string>
     <string name="settings_daily_reminder">Paalala araw-araw</string>
     <string name="settings_daily_reminder_subtitle">Isang talata para simulan ang iyong araw</string>
     <string name="settings_reminder_time">Oras</string>

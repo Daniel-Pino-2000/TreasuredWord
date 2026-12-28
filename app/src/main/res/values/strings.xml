@@ -570,15 +570,21 @@
     <string name="server_waking_hint">The server may be waking up. This can take up to a minute.</string>
 
     <!-- Settings -->
-    <!-- %1$s is the app name, %2$s its version number -->
-    <string name="settings_app_version">%1$s · Version %2$s</string>
+    <!-- Settings' cards (#598): the Bible version and the app's language; colors and reading; the two reminders; the daily verse as wallpaper -->
+    <string name="settings_group_bible">Bible &amp; language</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_group_reminders">Reminders</string>
+    <string name="settings_group_wallpaper">Daily wallpaper</string>
+    <!-- The field at the top of Settings that filters its rows (#598) -->
+    <string name="settings_search_placeholder">Search settings</string>
+    <!-- %1$s is what the person typed in Settings' search -->
+    <string name="settings_search_no_match">No settings match \"%1$s\"</string>
     <string name="settings_section_about">About</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <!-- Settings → About row opening the app's Google Play page to rate it (#426); %1$s is the app name -->
     <string name="settings_rate_app">Rate %1$s</string>
     <!-- Settings row and page listing the open-source libraries in the app and their licenses (#99) -->
     <string name="settings_open_source_licenses">Open-source licenses</string>
-    <string name="settings_section_general">General</string>
     <string name="title_language">Language</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Bible version</string>
@@ -587,9 +593,8 @@
     <string name="reader_change_version">Change Bible version, %1$s</string>
     <!-- Follow the phone's language instead of choosing one for the app -->
     <string name="language_system_default">System default</string>
-    <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
-    <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
+    <!-- Settings › Look: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Colors</string>
     <string name="palette_parchment">Parchment</string>
     <string name="palette_ink">Ink</string>
@@ -597,7 +602,7 @@
     <string name="palette_sage">Sage</string>
     <string name="palette_slate">Slate</string>
     <string name="palette_rose">Rose</string>
-    <!-- Settings › Appearance: where the home screen widget takes its colors from (#333),
+    <!-- Settings › Look: where the home screen widget takes its colors from (#333),
          the app's color theme or the wallpaper's (Android 12+). Short: the two choices share one row. -->
     <string name="settings_widget_colors">Widget colors</string>
     <string name="widget_colors_app">Same as app</string>
@@ -626,7 +631,6 @@
     <string name="reading_layout_paragraphs">Paragraphs</string>
     <!-- Each verse starts on its own line, for study -->
     <string name="reading_layout_verse_per_line">Verse per line</string>
-    <string name="settings_section_daily_verse">Daily verse</string>
     <string name="settings_daily_reminder">Daily verse reminder</string>
     <string name="settings_daily_reminder_subtitle">A verse to start your day</string>
     <string name="settings_reminder_time">Time</string>

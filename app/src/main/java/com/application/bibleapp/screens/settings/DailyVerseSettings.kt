@@ -1,5 +1,6 @@
 package com.application.bibleapp.screens.settings
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
@@ -62,9 +63,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.application.bibleapp.components.GroupedDivider
 import com.application.bibleapp.components.GroupedRow
-import com.application.bibleapp.components.GroupedSection
 import com.application.bibleapp.components.GroupedSwitchRow
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -72,85 +71,85 @@ import com.application.bibleapp.R
 import androidx.compose.ui.res.stringResource
 import java.util.Calendar
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The daily verse reminder: its switch and, while it's on, its time. One entry in the Reminders
+ * card (#598), beside Memorize's, so each time stays with its own switch.
+ */
 @Composable
-internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
+internal fun dailyVerseReminderRow(bibleViewModel: BibleViewModel): SettingsRow {
     val context = LocalContext.current
-    val notificationEnabled by bibleViewModel.notificationEnabled.collectAsState()
-    val notificationTime by bibleViewModel.notificationTime.collectAsState()
-    val dailyWallpaper by bibleViewModel.dailyWallpaper.collectAsState()
-    val canSetWallpaper = remember { VerseImageSaving.canSetWallpaper(context) }
-    var wallpaperDialog by rememberSaveable { mutableStateOf(WallpaperDialog.NONE) }
-    // Saveable so recreating the activity doesn't close the picker (#231).
-    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    val enabled by bibleViewModel.notificationEnabled.collectAsState()
+    val time by bibleViewModel.notificationTime.collectAsState()
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) bibleViewModel.setNotificationEnabled(true) }
-
-    val delivery = rememberReminderDelivery()
-
-    GroupedSection(title = stringResource(R.string.settings_section_daily_verse)) {
-        GroupedSwitchRow(
-            title = stringResource(R.string.settings_daily_reminder),
-            subtitle = stringResource(R.string.settings_daily_reminder_subtitle),
-            icon = Icons.Outlined.NotificationsActive,
-            checked = notificationEnabled,
-            onCheckedChange = { checked ->
-                if (checked && needsNotificationPermission(context)) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    bibleViewModel.setNotificationEnabled(checked)
-                }
+    return reminderRow(
+        key = "daily_verse_reminder",
+        title = stringResource(R.string.settings_daily_reminder),
+        subtitle = stringResource(R.string.settings_daily_reminder_subtitle),
+        icon = Icons.Outlined.NotificationsActive,
+        enabled = enabled,
+        hour = time.hour,
+        minute = time.minute,
+        onEnabledChange = { checked ->
+            if (checked && needsNotificationPermission(context)) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                bibleViewModel.setNotificationEnabled(checked)
             }
+        },
+        onTimeChange = { hour, minute -> bibleViewModel.setNotificationTime(hour, minute) }
+    )
+}
+
+/** A reminder's switch with its time under it, no line between them: they're one setting (#598). */
+@Composable
+internal fun reminderRow(
+    key: String,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    hour: Int,
+    minute: Int,
+    onEnabledChange: (Boolean) -> Unit,
+    onTimeChange: (Int, Int) -> Unit
+): SettingsRow {
+    // Saveable so recreating the activity doesn't close the picker (#231).
+    var showTimePicker by rememberSaveable(key = key) { mutableStateOf(false) }
+    if (showTimePicker) {
+        ReminderTimeDialog(hour = hour, minute = minute, onConfirm = onTimeChange, onDismiss = { showTimePicker = false })
+    }
+    val timeTitle = stringResource(R.string.settings_reminder_time)
+    return SettingsRow(key, listOfNotNull(title, subtitle, timeTitle.takeIf { enabled })) {
+        GroupedSwitchRow(
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            checked = enabled,
+            onCheckedChange = onEnabledChange
         )
-        if (notificationEnabled) {
-            GroupedDivider()
+        if (enabled) {
             GroupedRow(
-                title = stringResource(R.string.settings_reminder_time),
+                title = timeTitle,
                 icon = Icons.Outlined.Schedule,
-                value = formatNotificationTime(context, notificationTime.hour, notificationTime.minute),
+                value = formatNotificationTime(LocalContext.current, hour, minute),
                 onClick = { showTimePicker = true }
             )
-            ReminderDeliveryRows(delivery)
-        }
-        // The daily verse wallpaper (#257), hidden where the phone doesn't let apps change it.
-        if (canSetWallpaper) {
-            GroupedDivider()
-            GroupedSwitchRow(
-                title = stringResource(R.string.settings_daily_wallpaper),
-                subtitle = stringResource(
-                    if (dailyWallpaper.enabled) R.string.settings_daily_wallpaper_subtitle_on
-                    else R.string.settings_daily_wallpaper_subtitle_off
-                ),
-                icon = Icons.Outlined.Wallpaper,
-                checked = dailyWallpaper.enabled,
-                onCheckedChange = { checked ->
-                    // Turning it on replaces the wallpaper, so it asks first.
-                    if (checked) {
-                        wallpaperDialog = WallpaperDialog.CONFIRM
-                    } else {
-                        bibleViewModel.updateDailyWallpaper(dailyWallpaper.copy(enabled = false))
-                    }
-                }
-            )
-            if (dailyWallpaper.enabled) {
-                GroupedDivider()
-                GroupedRow(
-                    title = stringResource(R.string.settings_daily_wallpaper_where),
-                    icon = Icons.Outlined.Smartphone,
-                    value = stringResource(dailyWallpaper.target.labelRes()),
-                    onClick = { wallpaperDialog = WallpaperDialog.TARGET }
-                )
-                GroupedDivider()
-                GroupedRow(
-                    title = stringResource(R.string.verse_image_style),
-                    icon = Icons.Outlined.Palette,
-                    value = stringResource(dailyWallpaper.style.labelRes),
-                    onClick = { wallpaperDialog = WallpaperDialog.STYLE }
-                )
-            }
         }
     }
+}
+
+/**
+ * The daily verse wallpaper (#257), its own card since #598. Empty where the phone doesn't let
+ * apps change the wallpaper.
+ */
+@Composable
+internal fun wallpaperRows(bibleViewModel: BibleViewModel): List<SettingsRow> {
+    val context = LocalContext.current
+    val dailyWallpaper by bibleViewModel.dailyWallpaper.collectAsState()
+    val canSetWallpaper = remember { VerseImageSaving.canSetWallpaper(context) }
+    var wallpaperDialog by rememberSaveable { mutableStateOf(WallpaperDialog.NONE) }
 
     when (wallpaperDialog) {
         WallpaperDialog.NONE -> Unit
@@ -192,13 +191,45 @@ internal fun DailyVerseSettings(bibleViewModel: BibleViewModel) {
         )
     }
 
-    if (showTimePicker) {
-        ReminderTimeDialog(
-            hour = notificationTime.hour,
-            minute = notificationTime.minute,
-            onConfirm = { hour, minute -> bibleViewModel.setNotificationTime(hour, minute) },
-            onDismiss = { showTimePicker = false }
-        )
+    if (!canSetWallpaper) return emptyList()
+    val title = stringResource(R.string.settings_daily_wallpaper)
+    val subtitle = stringResource(
+        if (dailyWallpaper.enabled) R.string.settings_daily_wallpaper_subtitle_on
+        else R.string.settings_daily_wallpaper_subtitle_off
+    )
+    return buildList {
+        add(SettingsRow("daily_wallpaper", listOf(title, subtitle)) {
+            GroupedSwitchRow(
+                title = title,
+                subtitle = subtitle,
+                icon = Icons.Outlined.Wallpaper,
+                checked = dailyWallpaper.enabled,
+                onCheckedChange = { checked ->
+                    // Turning it on replaces the wallpaper, so it asks first.
+                    if (checked) {
+                        wallpaperDialog = WallpaperDialog.CONFIRM
+                    } else {
+                        bibleViewModel.updateDailyWallpaper(dailyWallpaper.copy(enabled = false))
+                    }
+                }
+            )
+        })
+        if (dailyWallpaper.enabled) {
+            add(settingsRow(
+                key = "wallpaper_where",
+                title = stringResource(R.string.settings_daily_wallpaper_where),
+                icon = Icons.Outlined.Smartphone,
+                value = stringResource(dailyWallpaper.target.labelRes()),
+                onClick = { wallpaperDialog = WallpaperDialog.TARGET }
+            ))
+            add(settingsRow(
+                key = "image_style",
+                title = stringResource(R.string.verse_image_style),
+                icon = Icons.Outlined.Palette,
+                value = stringResource(dailyWallpaper.style.labelRes),
+                onClick = { wallpaperDialog = WallpaperDialog.STYLE }
+            ))
+        }
     }
 }
 
@@ -234,28 +265,29 @@ internal fun rememberReminderDelivery(): ReminderDelivery {
 private fun readReminderDelivery(context: Context) =
     ReminderDelivery(isIgnoringBatteryOptimizations(context), isBackgroundRestricted(context))
 
-/** "Reminders arriving late?" (or the stronger background-restricted warning), under a reminder that's on. */
+/** "Reminders arriving late?" (or the stronger background-restricted warning), once for both
+ *  reminders while either is on; null when nothing holds them back. */
 @Composable
-internal fun ReminderDeliveryRows(delivery: ReminderDelivery) {
+internal fun reminderDeliveryRow(): SettingsRow? {
     val context = LocalContext.current
-    if (delivery.backgroundRestricted) {
-        GroupedDivider()
-        GroupedRow(
+    val delivery = rememberReminderDelivery()
+    return when {
+        delivery.backgroundRestricted -> settingsRow(
+            key = "background_restricted",
             title = stringResource(R.string.settings_background_restricted),
-            titleColor = MaterialTheme.colorScheme.error,
             subtitle = stringResource(R.string.settings_background_restricted_subtitle),
             icon = Icons.Outlined.BatteryAlert,
-            iconTint = MaterialTheme.colorScheme.error,
+            isWarning = true,
             onClick = { openAppSettings(context) }
         )
-    } else if (!delivery.batteryUnrestricted) {
-        GroupedDivider()
-        GroupedRow(
+        !delivery.batteryUnrestricted -> settingsRow(
+            key = "reminders_late",
             title = stringResource(R.string.settings_reminders_late),
             subtitle = stringResource(R.string.settings_reminders_late_subtitle),
             icon = Icons.Outlined.BatteryAlert,
             onClick = { openAppSettings(context) }
         )
+        else -> null
     }
 }
 

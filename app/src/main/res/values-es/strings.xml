@@ -545,14 +545,17 @@
     <string name="server_waking_hint">Es posible que el servidor se esté iniciando. Puede tardar hasta un minuto.</string>
 
     <!-- Settings -->
-    <string name="settings_app_version">%1$s · Versión %2$s</string>
+    <string name="settings_group_bible">Biblia e idioma</string>
+    <string name="settings_group_look">Aspecto</string>
+    <string name="settings_group_reminders">Recordatorios</string>
+    <string name="settings_group_wallpaper">Fondo de pantalla diario</string>
+    <string name="settings_search_placeholder">Buscar en ajustes</string>
+    <string name="settings_search_no_match">Ningún ajuste coincide con «%1$s»</string>
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_rate_app">Valorar %1$s</string>
     <string name="settings_open_source_licenses">Licencias de código abierto</string>
-    <string name="settings_section_general">General</string>
     <string name="language_system_default">Predeterminado del sistema</string>
-    <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Colores</string>
@@ -587,7 +590,6 @@
     <string name="reading_layout">Diseño</string>
     <string name="reading_layout_paragraphs">Párrafos</string>
     <string name="reading_layout_verse_per_line">Un versículo por línea</string>
-    <string name="settings_section_daily_verse">Versículo diario</string>
     <string name="settings_daily_reminder">Recordatorio diario</string>
     <string name="settings_daily_reminder_subtitle">Un versículo para empezar el día</string>
     <string name="settings_reminder_time">Hora</string>

@@ -8,7 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import com.application.bibleapp.R
 
 /**
- * The app's color themes (#244), picked in Settings › Appearance. Separate from [ThemeMode], so
+ * The app's color themes (#244), picked in Settings › Look. Separate from [ThemeMode], so
  * each one has a light and a dark version. Saved by [name] in BibleRepository, so never rename a
  * constant; [PARCHMENT] is the default and the fallback for an unknown stored value.
  *

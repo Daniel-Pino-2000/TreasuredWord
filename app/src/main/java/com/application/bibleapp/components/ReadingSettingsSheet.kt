@@ -166,7 +166,7 @@ private fun <T> CompactChoiceRow(
     }
 }
 
-/** The settings' rows in Settings → Appearance (#439). Put them in a [GroupedSection]. */
+/** The settings' rows on Settings → Reading (#439, #598). Put them in a [GroupedPanel]. */
 @Composable
 fun ColumnScope.ReadingSettingsRows(settings: ReadingSettings, onChange: (ReadingSettings) -> Unit) {
     GroupedChoiceRow(

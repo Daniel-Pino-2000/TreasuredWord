@@ -495,12 +495,16 @@
     <string name="password_reset_done">密码已更改。请使用新密码登录。</string>
     <string name="server_waking_hint">服务器可能正在启动，最多可能需要一分钟。</string>
 
-    <string name="settings_app_version">%1$s · 版本 %2$s</string>
+    <string name="settings_group_bible">圣经与语言</string>
+    <string name="settings_group_look">外观</string>
+    <string name="settings_group_reminders">提醒</string>
+    <string name="settings_group_wallpaper">每日壁纸</string>
+    <string name="settings_search_placeholder">搜索设置</string>
+    <string name="settings_search_no_match">没有与“%1$s”匹配的设置</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_privacy_policy">隐私政策</string>
     <string name="settings_rate_app">为 %1$s 评分</string>
     <string name="settings_open_source_licenses">开源许可</string>
-    <string name="settings_section_general">通用</string>
     <string name="title_language">语言</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">圣经译本</string>
@@ -508,7 +512,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">更换圣经译本，%1$s</string>
     <string name="language_system_default">跟随系统</string>
-    <string name="settings_section_appearance">外观</string>
     <string name="settings_theme">主题</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">颜色</string>
@@ -543,7 +546,6 @@
     <string name="reading_layout">版式</string>
     <string name="reading_layout_paragraphs">段落</string>
     <string name="reading_layout_verse_per_line">每节一行</string>
-    <string name="settings_section_daily_verse">每日经文</string>
     <string name="settings_daily_reminder">每日经文提醒</string>
     <string name="settings_daily_reminder_subtitle">用一节经文开启新的一天</string>
     <string name="settings_reminder_time">时间</string>

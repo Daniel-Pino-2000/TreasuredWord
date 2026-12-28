@@ -5,75 +5,46 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.application.bibleapp.R
-import com.application.bibleapp.components.GroupedDivider
-import com.application.bibleapp.components.GroupedRow
-import com.application.bibleapp.components.GroupedSection
-import com.application.bibleapp.components.GroupedSwitchRow
 import com.application.bibleapp.viewmodel.BibleViewModel
 
 /**
- * Settings' Memorize section (#464): the evening reminder when today's verse to memorize is due,
- * with its time, next to the daily verse reminder and built the same way.
+ * The evening reminder when today's verse to memorize is due (#464), with its time: in Settings'
+ * Reminders card, next to the daily verse reminder and built the same way.
  */
 @Composable
-internal fun MemorizeReminderSettings(bibleViewModel: BibleViewModel) {
+internal fun memorizeReminderRow(bibleViewModel: BibleViewModel): SettingsRow {
     val context = LocalContext.current
     val enabled by bibleViewModel.memorizeReminderEnabled.collectAsState()
     val time by bibleViewModel.memorizeReminderTime.collectAsState()
-    // Saveable so recreating the activity doesn't close the picker (#231).
-    var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) bibleViewModel.setMemorizeReminderEnabled(true) }
-    val delivery = rememberReminderDelivery()
-
-    GroupedSection(title = stringResource(R.string.label_memorize)) {
-        GroupedSwitchRow(
-            title = stringResource(R.string.settings_memorize_reminder),
-            subtitle = stringResource(R.string.settings_memorize_reminder_subtitle),
-            icon = Icons.Outlined.School,
-            checked = enabled,
-            onCheckedChange = { checked ->
-                if (checked && needsNotificationPermission(context)) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    bibleViewModel.setMemorizeReminderEnabled(checked)
-                }
+    return reminderRow(
+        key = "memorize_reminder",
+        title = stringResource(R.string.settings_memorize_reminder),
+        subtitle = stringResource(R.string.settings_memorize_reminder_subtitle),
+        icon = Icons.Outlined.School,
+        enabled = enabled,
+        hour = time.hour,
+        minute = time.minute,
+        onEnabledChange = { checked ->
+            if (checked && needsNotificationPermission(context)) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                bibleViewModel.setMemorizeReminderEnabled(checked)
             }
-        )
-        if (enabled) {
-            GroupedDivider()
-            GroupedRow(
-                title = stringResource(R.string.settings_reminder_time),
-                icon = Icons.Outlined.Schedule,
-                value = formatNotificationTime(context, time.hour, time.minute),
-                onClick = { showTimePicker = true }
-            )
-            ReminderDeliveryRows(delivery)
-        }
-    }
-
-    if (showTimePicker) {
-        ReminderTimeDialog(
-            hour = time.hour,
-            minute = time.minute,
-            onConfirm = { hour, minute -> bibleViewModel.setMemorizeReminderTime(hour, minute) },
-            onDismiss = { showTimePicker = false }
-        )
-    }
+        },
+        onTimeChange = { hour, minute -> bibleViewModel.setMemorizeReminderTime(hour, minute) }
+    )
 }
 
 /**

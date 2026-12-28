@@ -510,12 +510,16 @@
     <string name="password_reset_done">Passwort geändert. Melde dich mit deinem neuen Passwort an.</string>
     <string name="server_waking_hint">Der Server startet möglicherweise gerade. Das kann bis zu einer Minute dauern.</string>
 
-    <string name="settings_app_version">%1$s · Version %2$s</string>
+    <string name="settings_group_bible">Bibel und Sprache</string>
+    <string name="settings_group_look">Aussehen</string>
+    <string name="settings_group_reminders">Erinnerungen</string>
+    <string name="settings_group_wallpaper">Täglicher Hintergrund</string>
+    <string name="settings_search_placeholder">Einstellungen durchsuchen</string>
+    <string name="settings_search_no_match">Keine Einstellung passt zu „%1$s“</string>
     <string name="settings_section_about">Über</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
     <string name="settings_rate_app">%1$s bewerten</string>
     <string name="settings_open_source_licenses">Open-Source-Lizenzen</string>
-    <string name="settings_section_general">Allgemein</string>
     <string name="title_language">Sprache</string>
     <!-- Settings row that opens the Bible version picker (#304) -->
     <string name="settings_bible_version">Bibelübersetzung</string>
@@ -523,7 +527,6 @@
     <!-- Screen reader label of the reader's version button. %1$s: the current version's short name, e.g. KJV -->
     <string name="reader_change_version">Bibelübersetzung ändern, %1$s</string>
     <string name="language_system_default">Systemstandard</string>
-    <string name="settings_section_appearance">Darstellung</string>
     <string name="settings_theme">Design</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
     <string name="settings_colors">Farben</string>
@@ -558,7 +561,6 @@
     <string name="reading_layout">Layout</string>
     <string name="reading_layout_paragraphs">Absätze</string>
     <string name="reading_layout_verse_per_line">Vers pro Zeile</string>
-    <string name="settings_section_daily_verse">Tagesvers</string>
     <string name="settings_daily_reminder">Tägliche Erinnerung</string>
     <string name="settings_daily_reminder_subtitle">Ein Vers zum Start in den Tag</string>
     <string name="settings_reminder_time">Uhrzeit</string>

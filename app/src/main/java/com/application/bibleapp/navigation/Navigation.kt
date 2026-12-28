@@ -1,5 +1,7 @@
 package com.application.bibleapp.navigation
 
+import com.application.bibleapp.screens.settings.ReadingSettingsView
+import com.application.bibleapp.screens.settings.AccountView
 import android.os.SystemClock
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -225,8 +227,11 @@ fun Navigation(
             SettingsView(
                 bibleViewModel = bibleViewModel,
                 authViewModel = authViewModel,
-                modifier = screenModifier,
+                // Its search field (#598).
+                modifier = keyboardScreenModifier,
                 onSignInClick = { navController.navigate(Screen.Login.route) },
+                onAccountClick = { navController.navigate(Screen.Account.route) },
+                onReadingSettingsClick = { navController.navigate(Screen.ReadingSettings.route) },
                 onLanguageClick = { navController.navigate(Screen.LanguagePicker.route) },
                 onBibleVersionClick = {
                     bibleViewModel.clearDownloadMessages()
@@ -234,6 +239,19 @@ fun Navigation(
                 },
                 onLicensesClick = { navController.navigate(Screen.Licenses.route) }
             )
+        }
+
+        composable(Screen.Account.route) { entry ->
+            AccountView(
+                bibleViewModel = bibleViewModel,
+                authViewModel = authViewModel,
+                modifier = screenModifier,
+                onSignedOut = { navController.popBackIfCurrent(entry) }
+            )
+        }
+
+        composable(Screen.ReadingSettings.route) {
+            ReadingSettingsView(bibleViewModel, modifier = screenModifier)
         }
 
         composable(Screen.LanguagePicker.route) {

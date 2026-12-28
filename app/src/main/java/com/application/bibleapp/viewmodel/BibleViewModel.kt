@@ -635,7 +635,7 @@ class BibleViewModel(
     private val _showMemorizeReminderOffer = MutableStateFlow(false)
     val showMemorizeReminderOffer: StateFlow<Boolean> = _showMemorizeReminderOffer.asStateFlow()
 
-    // The daily verse wallpaper (#257), in Settings › Daily verse.
+    // The daily verse wallpaper (#257), in Settings › Daily wallpaper.
     private val _dailyWallpaper = MutableStateFlow(repository.loadDailyWallpaper())
     val dailyWallpaper: StateFlow<DailyWallpaperSettings> = _dailyWallpaper.asStateFlow()
 

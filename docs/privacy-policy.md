@@ -92,7 +92,7 @@ The **Search** tab finds verses in two ways. Verses that contain the words you t
 
 You can delete your account at any time:
 
-- **In the app:** open **Settings** (the gear on the You tab), and under **Account** tap **Delete account**.
+- **In the app:** open **Settings** (the gear on the You tab), tap your account at the top, then **Delete account**. In version 1.10 and older, **Delete account** is in Settings under **Account**.
 - **By email:** if you no longer have the app, email [pinoponedaniel@gmail.com](mailto:pinoponedaniel@gmail.com) from your account's email address and ask us to delete it. We'll delete it within 30 days.
 
 Deleting your account permanently erases it from our server, together with everything synced to it: highlights, notes and verses you're memorizing (including ones marked as deleted), the days you practiced, reading position, sign-in tokens, emailed codes, the Bible Helper's daily question count and the Google account ID if you used Google sign-in. If you signed up with Google, the app asks you to confirm with Google instead of a password. Copies can remain in our database provider's backups for a short time until they're replaced. Highlights, notes and verses you're memorizing already on your phone stay there until you remove the app.
