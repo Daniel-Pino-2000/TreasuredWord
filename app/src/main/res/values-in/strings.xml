@@ -266,7 +266,20 @@
 
     <string name="search_book_placeholder">Cari Kitab</string>
     <string name="search_verse_placeholder">Cari Ayat Alkitab</string>
-    <string name="search_empty_prompt">Cari ayat, kata kunci, atau referensi</string>
+    <string name="search_words_empty_prompt">Temukan kata, frasa, atau ayat</string>
+    <string name="search_example_word">Kata</string>
+    <string name="search_example_phrase">Frasa</string>
+    <string name="search_example_verse">Ayat</string>
+    <plurals name="search_count">
+        <item quantity="other">%1$,d ayat di %2$s</item>
+    </plurals>
+    <string name="search_count_so_far">Lebih dari %1$,d ayat di %2$s</string>
+    <string name="search_filter_all">Semua</string>
+    <string name="search_filter_old">Lama</string>
+    <string name="search_filter_new">Baru</string>
+    <string name="search_part_poetry">Puisi</string>
+    <string name="search_part_prophets">Nabi-nabi</string>
+    <string name="search_part_letters">Surat-surat</string>
     <string name="search_suggestions_title">Coba salah satu ini</string>
     <string name="search_no_results">Tidak ada hasil untuk \"%1$s\"</string>
     <string name="search_error">Tidak dapat mencari saat ini. Coba lagi.</string>
@@ -303,7 +316,6 @@
     <string name="search_topic_strength_query">Aku butuh kekuatan</string>
     <string name="search_recent_title">Terbaru</string>
     <string name="search_recent_clear">Hapus</string>
-    <string name="search_recent_fill">Masukkan \"%1$s\" ke kolom pencarian</string>
     <string name="search_filter_whole_bible">Seluruh Alkitab</string>
     <string name="search_filter_old_testament">Perjanjian Lama</string>
     <string name="search_filter_new_testament">Perjanjian Baru</string>

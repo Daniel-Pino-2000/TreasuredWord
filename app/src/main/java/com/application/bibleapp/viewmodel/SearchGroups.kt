@@ -1,0 +1,51 @@
+package com.application.bibleapp.viewmodel
+
+import com.application.bibleapp.data.model.BookGroup
+import com.application.bibleapp.data.model.VerseUI
+
+/** One book's results in Exact words (#596), under one header. [key] is unique in the list. */
+data class BookResults(val bookId: Int, val verses: List<VerseUI>, val key: String)
+
+/**
+ * [verses] by book, in Bible order. Inside a book they keep the order search gave them, so verses
+ * with the whole word still come before those with a word that only starts like it (#95).
+ *
+ * [paged] results (a licensed version, #382) arrive as the list scrolls, best first rather than
+ * book by book. Sorting those would slip new ones in above the reader, unseen, so they stay as
+ * they came, with a header wherever the book changes.
+ */
+fun groupByBook(verses: List<VerseUI>, paged: Boolean): List<BookResults> {
+    val known = verses.filter { it.bookId != null }
+    if (!paged) return known.groupBy { it.bookId!! }.toSortedMap().map { (id, found) -> BookResults(id, found, "book_$id") }
+    val runs = mutableListOf<MutableList<VerseUI>>()
+    for (verse in known) {
+        if (runs.lastOrNull()?.last()?.bookId == verse.bookId) runs.last() += verse else runs += mutableListOf(verse)
+    }
+    val seen = mutableMapOf<Int, Int>()
+    return runs.map { run ->
+        val id = run.first().bookId!!
+        val nth = seen.merge(id, 1, Int::plus)
+        BookResults(id, run, "book_${id}_$nth")
+    }
+}
+
+/**
+ * The parts of the Bible in Exact words' bar (#596): the book picker's groups, with the two kinds
+ * of prophets, and of letters, together. As there, Acts is history and Revelation prophecy.
+ */
+enum class BiblePart(val groups: Set<BookGroup>) {
+    LAW(setOf(BookGroup.LAW)),
+    HISTORY(setOf(BookGroup.OLD_HISTORY, BookGroup.NEW_HISTORY)),
+    POETRY(setOf(BookGroup.WISDOM)),
+    PROPHETS(setOf(BookGroup.MAJOR_PROPHETS, BookGroup.MINOR_PROPHETS, BookGroup.PROPHECY)),
+    GOSPELS(setOf(BookGroup.GOSPELS)),
+    LETTERS(setOf(BookGroup.PAUL, BookGroup.GENERAL_LETTERS));
+
+    companion object {
+        /** How many of [verses] fall in each part, in order, without the parts that have none. */
+        fun counts(verses: List<VerseUI>): List<Pair<BiblePart, Int>> {
+            val byGroup = verses.groupingBy { verse -> verse.bookId?.let { BookGroup.of(it) } }.eachCount()
+            return entries.map { part -> part to part.groups.sumOf { byGroup[it] ?: 0 } }.filter { it.second > 0 }
+        }
+    }
+}

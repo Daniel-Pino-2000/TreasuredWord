@@ -110,7 +110,12 @@ class ThemePaletteContrastTest {
         pairs += Pair("Search marked words", c.onPrimaryContainer, c.searchMark, TEXT)
         for (swatch in HighlightColors.palette) {
             pairs += Pair("Search topic tile label on ${swatch.hex()}", c.onSurface, topicTileFill(swatch, c, isDark), TEXT)
+            // "A word" over the example on Exact words' tiles (#596); their letters are the icons' dark.
+            pairs += Pair("Search example tile kind on ${swatch.hex()}", c.onSurfaceVariant, topicTileFill(swatch, c, isDark), TEXT)
         }
+        // Exact words' results (#596): the book headers, the count, and the names under the bar.
+        pairs += Pair("Search book header and count", c.onSurface, c.background, TEXT)
+        pairs += Pair("Search book count and bar names", c.onSurfaceVariant, c.background, TEXT)
         pairs += Pair("Search Key passages title", c.onPrimaryContainer, c.primaryContainer, TEXT)
         pairs += Pair("Search Key passages chip", c.onSurface, c.background, TEXT)
         // Book picker (#593): group headings in the second accent, or primary where that can't be

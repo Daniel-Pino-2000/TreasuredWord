@@ -271,7 +271,21 @@
 
     <string name="search_book_placeholder">Tafuta Kitabu</string>
     <string name="search_verse_placeholder">Tafuta Mstari wa Biblia</string>
-    <string name="search_empty_prompt">Tafuta mstari, neno kuu au rejeleo</string>
+    <string name="search_words_empty_prompt">Tafuta neno, kifungu cha maneno au mstari</string>
+    <string name="search_example_word">Neno</string>
+    <string name="search_example_phrase">Kifungu</string>
+    <string name="search_example_verse">Mstari</string>
+    <plurals name="search_count">
+        <item quantity="one">Mstari %1$,d katika %2$s</item>
+        <item quantity="other">Mistari %1$,d katika %2$s</item>
+    </plurals>
+    <string name="search_count_so_far">Zaidi ya mistari %1$,d katika %2$s</string>
+    <string name="search_filter_all">Yote</string>
+    <string name="search_filter_old">Kale</string>
+    <string name="search_filter_new">Jipya</string>
+    <string name="search_part_poetry">Mashairi</string>
+    <string name="search_part_prophets">Manabii</string>
+    <string name="search_part_letters">Nyaraka</string>
     <string name="search_suggestions_title">Jaribu mojawapo ya haya</string>
     <string name="search_no_results">Hakuna matokeo ya \"%1$s\"</string>
     <string name="search_error">Imeshindwa kutafuta kwa sasa. Tafadhali jaribu tena.</string>
@@ -308,7 +322,6 @@
     <string name="search_topic_strength_query">Ninahitaji nguvu</string>
     <string name="search_recent_title">Za hivi karibuni</string>
     <string name="search_recent_clear">Futa</string>
-    <string name="search_recent_fill">Weka \"%1$s\" kwenye sehemu ya kutafuta</string>
     <string name="search_filter_whole_bible">Biblia nzima</string>
     <string name="search_filter_old_testament">Agano la Kale</string>
     <string name="search_filter_new_testament">Agano Jipya</string>

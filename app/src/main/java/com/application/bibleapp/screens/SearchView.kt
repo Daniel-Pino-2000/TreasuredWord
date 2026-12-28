@@ -2,12 +2,14 @@ package com.application.bibleapp.screens
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,7 +44,8 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Landscape
-import androidx.compose.material.icons.outlined.NorthWest
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
@@ -56,7 +59,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -78,10 +80,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -120,6 +125,7 @@ import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.ui.theme.HighlightColors
+import com.application.bibleapp.ui.theme.biblePartColor
 import com.application.bibleapp.ui.theme.searchMark
 import com.application.bibleapp.ui.theme.topicTileFill
 import com.application.bibleapp.ui.theme.searchResultCard
@@ -130,12 +136,16 @@ import com.application.bibleapp.utils.formatVerseReference
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberHelplineUrl
 import com.application.bibleapp.utils.searchMatchRanges
+import com.application.bibleapp.viewmodel.BiblePart
 import com.application.bibleapp.viewmodel.BibleViewModel
+import com.application.bibleapp.viewmodel.SearchExamples
+import com.application.bibleapp.viewmodel.groupByBook
 import com.application.bibleapp.viewmodel.MeaningSearchState
 import com.application.bibleapp.viewmodel.MeaningSearchStatus
 import com.application.bibleapp.viewmodel.SearchMode
 import com.application.bibleapp.viewmodel.SearchUiState
 import com.application.bibleapp.viewmodel.TestamentFilter
+import java.text.NumberFormat
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -151,7 +161,7 @@ fun SearchView(
     val searchState by bibleViewModel.searchState.collectAsState()
     val searchMode by bibleViewModel.searchMode.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
-    val suggestions by bibleViewModel.searchSuggestions.collectAsState()
+    val examples by bibleViewModel.searchExamples.collectAsState()
     val meaningState by bibleViewModel.meaningSearchState.collectAsState()
     val selectedVersion by bibleViewModel.selectedVersion.collectAsState()
     val recentSearches by bibleViewModel.recentSearches.collectAsState()
@@ -226,13 +236,13 @@ fun SearchView(
         bibleViewModel.onSearchSubmit()
     }
 
-    // Exact words' "Whole Bible / Old Testament / New Testament" (#440): one choice per search, kept
-    // when Back returns from a verse and starting again at Whole Bible for the next search.
+    // Exact words' "All / Old / New" (#440, #596): one choice per search, kept
+    // when Back returns from a verse and starting again at All for the next search.
     var testament by rememberSaveable(searchState.query) { mutableStateOf(TestamentFilter.WHOLE_BIBLE) }
     val isReference = remember(searchState.query, bookNames) { bibleViewModel.isVerseReference(searchState.query) }
-    val showTestaments = searchMode == SearchMode.WORDS && searchState.results.isNotEmpty() && !isReference &&
-        // Landscape leaves ~110 dp above the keyboard: the field comes first (CLAUDE.md).
-        !(isCompactHeight() && WindowInsets.isImeVisible)
+    // Landscape leaves ~110 dp above the keyboard: the field comes first, then results (CLAUDE.md).
+    val typingInLandscape = isCompactHeight() && WindowInsets.isImeVisible
+    val showSummary = searchMode == SearchMode.WORDS && searchState.results.isNotEmpty() && !isReference && !typingInLandscape
 
     // The window resizes for the keyboard (manifest): only the results get shorter (#228).
     Column(
@@ -252,11 +262,12 @@ fun SearchView(
             searchBar(Modifier.fillMaxWidth())
             modeSwitch(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm))
         }
-        if (showTestaments) {
-            TestamentChips(
+        if (showSummary) {
+            WordsSummary(
+                state = searchState,
+                versionName = words.versionName,
                 selected = testament,
-                onSelect = { testament = it },
-                modifier = Modifier.padding(bottom = Spacing.xs)
+                onSelect = { testament = it }
             )
         }
 
@@ -300,7 +311,6 @@ fun SearchView(
         val recent = RecentList(
             searches = recentSearches,
             onRun = runSearch,
-            onFill = { bibleViewModel.onSearchQueryChange(it) },
             onClear = bibleViewModel::clearRecentSearches
         )
         val onFindHelpline: () -> Unit = { links.openPage(helplineUrl) }
@@ -343,7 +353,8 @@ fun SearchView(
                         query = searchState.query,
                         searchedVerses = searchState.results,
                         testament = if (isReference) TestamentFilter.WHOLE_BIBLE else testament,
-                        markWords = !isReference,
+                        isReference = isReference,
+                        showSpread = !isReference && !typingInLandscape,
                         bookNames = bookNames,
                         onVerseClicked = { bookId, chapter, verse -> openVerse(searchState.query, bookId, chapter, verse) },
                         words = words,
@@ -354,9 +365,9 @@ fun SearchView(
                     searchState.isSearching -> if (showPlaceholders) SearchPlaceholders()
                     searchState.hasError -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
                     searchState.query.isEmpty() -> {
-                        // A reference first, in the version's own book names, then words that find something (#88).
+                        // The example verse is in the version's own book names (#88).
                         val reference = "${bookNames[JOHN_BOOK_ID] ?: BibleBooks.getBookById(JOHN_BOOK_ID)?.name ?: "John"} 3:16"
-                        WordsEmptyState(recent = recent, suggestions = listOf(reference) + suggestions, onSuggestionClick = runSearch)
+                        WordsEmptyState(recent = recent, reference = reference, examples = examples, onSearch = runSearch)
                     }
                     else -> SearchNoResultsState(
                         query = searchState.query,
@@ -379,8 +390,8 @@ private const val DISABLED_ALPHA = 0.38f
 /** Verse text in results, in the reader's serif (#440), smaller than the reader's own 18 sp. */
 private val ResultVerseStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 26.sp)
 
-/** The By meaning prompt over the topic tiles (#440), in the reading serif like the design. */
-private val MeaningPromptStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 28.sp)
+/** The prompt over the tiles before a search, in both modes (#440, #596), in the reading serif. */
+private val EmptyPromptStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 28.sp)
 
 /** A result's reference: the label size, a little bolder so it leads the card (#440). */
 @Composable
@@ -427,69 +438,130 @@ private fun SearchModeSwitch(
     }
 }
 
-/** "Whole Bible / Old Testament / New Testament" over Exact words' results (#440). Scrolls
- *  sideways when the labels don't fit (long in some languages, or with a large font). */
+/**
+ * Over Exact words' results (#596): how many verses there are, and the testament chips. Side by
+ * side in landscape, which has no room for two lines. Until a licensed version has listed all it
+ * has, the count is "20+" and the chips have none.
+ */
 @Composable
-private fun TestamentChips(selected: TestamentFilter, onSelect: (TestamentFilter) -> Unit, modifier: Modifier = Modifier) {
-    val options = listOf(
-        TestamentFilter.WHOLE_BIBLE to R.string.search_filter_whole_bible,
-        TestamentFilter.OLD_TESTAMENT to R.string.search_filter_old_testament,
-        TestamentFilter.NEW_TESTAMENT to R.string.search_filter_new_testament
-    )
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.lg)
-    ) {
-        options.forEach { (option, label) ->
-            val isSelected = option == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(option) },
-                label = { Text(stringResource(label)) },
-                leadingIcon = if (isSelected) {
-                    { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                } else null,
-                // Selected like the mode switch above it: secondaryContainer, solid black or white in Ink.
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = MaterialTheme.colorScheme.outline
-                )
-            )
+private fun WordsSummary(
+    state: SearchUiState,
+    versionName: String,
+    selected: TestamentFilter,
+    onSelect: (TestamentFilter) -> Unit
+) {
+    // Only what was found in the whole version is "in the BSB": not the saved chapters alone, nor
+    // close matches for a word it doesn't have. A note says so in the count's place.
+    val showCount = !state.savedChaptersOnly && state.closeMatchesFor == null
+    val count: @Composable (Modifier) -> Unit = { countModifier ->
+        val found = state.results.size
+        Text(
+            text = if (state.isComplete) pluralStringResource(R.plurals.search_count, found, found, versionName)
+            else stringResource(R.string.search_count_so_far, found, versionName),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = countModifier
+        )
+    }
+    if (isCompactHeight()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.lg)
+        ) {
+            if (showCount) count(Modifier.padding(end = Spacing.sm))
+            TestamentChips(state, selected, onSelect)
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showCount) count(Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs))
+            // Scrolls sideways when the labels don't fit (long in some languages, or with a large font).
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.lg)
+            ) {
+                TestamentChips(state, selected, onSelect)
+            }
         }
     }
 }
 
-/** Search's "Recent" (#440): [onRun] searches one again, [onFill] puts it in the field to change. */
+/** "All · 96", "Old · 71", "New · 25". TalkBack reads the testament's whole name. */
+@Composable
+private fun TestamentChips(state: SearchUiState, selected: TestamentFilter, onSelect: (TestamentFilter) -> Unit) {
+    val options = listOf(
+        Triple(TestamentFilter.WHOLE_BIBLE, R.string.search_filter_all, R.string.search_filter_whole_bible),
+        Triple(TestamentFilter.OLD_TESTAMENT, R.string.search_filter_old, R.string.search_filter_old_testament),
+        Triple(TestamentFilter.NEW_TESTAMENT, R.string.search_filter_new, R.string.search_filter_new_testament)
+    )
+    val counts = remember(state.results) { options.map { (option) -> option.apply(state.results).size } }
+    options.forEachIndexed { i, (option, label, fullName) ->
+        val isSelected = option == selected
+        val number = localNumber(counts[i])
+        val spoken = stringResource(fullName) + if (state.isComplete) ", $number" else ""
+        FilterChip(
+            selected = isSelected,
+            onClick = { onSelect(option) },
+            label = {
+                Text(
+                    text = stringResource(label) + if (state.isComplete) " · $number" else "",
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken }
+                )
+            },
+            leadingIcon = if (isSelected) {
+                { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            } else null,
+            // Selected like the mode switch above it: secondaryContainer, solid black or white in Ink.
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = isSelected,
+                borderColor = MaterialTheme.colorScheme.outline
+            )
+        )
+    }
+}
+
+/** "6,749" as the app's language writes it. */
+@Composable
+private fun localNumber(number: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(number, locale) { NumberFormat.getIntegerInstance(locale).format(number) }
+}
+
+/** Search's "Recent" (#440): [onRun] searches one again. */
 private class RecentList(
     val searches: List<String>,
     val onRun: (String) -> Unit,
-    val onFill: (String) -> Unit,
     val onClear: () -> Unit
 )
 
-/** "Recent" in the design's accent, with Clear at its end. */
+/** "Recent" with Clear at its end, then the past searches as chips (#440, #596). Nothing without any. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecentHeader(onClear: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm)
-    ) {
-        Text(
-            text = stringResource(R.string.search_recent_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f).semantics { heading() }
-        )
-        TextButton(onClick = onClear) { Text(stringResource(R.string.search_recent_clear)) }
+private fun RecentSection(recent: RecentList) {
+    if (recent.searches.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Spacing.md)) {
+        AccentHeader(stringResource(R.string.search_recent_title), Modifier.weight(1f))
+        TextButton(onClick = recent.onClear) { Text(stringResource(R.string.search_recent_clear)) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        recent.searches.forEach { search ->
+            SuggestionChip(
+                onClick = { recent.onRun(search) },
+                label = { Text(search, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                icon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(SuggestionChipDefaults.IconSize)) },
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
+            )
+        }
     }
 }
 
@@ -504,95 +576,75 @@ private fun AccentHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** An example on Exact words' empty screen: what kind of search it is, and the search it runs. */
+private class Example(val label: Int, val search: String, val icon: ImageVector, val swatch: Color)
+
 /**
- * Exact words before a search (#440): recent searches, newest first, then example searches
- * (#88). Scrolls, so landscape reaches all of it.
+ * Exact words before a search (#596), in By meaning's style: the prompt, a tile for each thing it
+ * finds (a word, a phrase, a verse), recent searches, then more words to try (#88). Scrolls, so
+ * landscape reaches all of it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WordsEmptyState(recent: RecentList, suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
+private fun WordsEmptyState(recent: RecentList, reference: String, examples: SearchExamples, onSearch: (String) -> Unit) {
+    // A version whose language has no list, or none of whose words find anything, has only the verse.
+    // Until that's known, the other two are there without an example, so no tile moves under a finger.
+    val pending = "".takeIf { examples.checking }
+    val tiles = listOfNotNull(
+        (examples.word ?: pending)?.let { Example(R.string.search_example_word, it, Icons.Outlined.TextFields, HighlightColors.Yellow) },
+        (examples.phrase ?: pending)?.let { Example(R.string.search_example_phrase, it, Icons.Outlined.FormatQuote, HighlightColors.Blue) },
+        Example(R.string.search_example_verse, reference, Icons.AutoMirrored.Outlined.MenuBook, HighlightColors.Green)
+    )
+    // Side by side, the largest fonts would break words in the middle.
+    val largeFont = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = Spacing.lg, bottom = Spacing.xl)
+            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xl)
     ) {
-        if (recent.searches.isEmpty()) {
-            // Nothing searched yet: what can be searched, where Recent will be.
-            Text(
-                text = stringResource(R.string.search_empty_prompt),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.lg)
-            )
-        } else {
-            RecentHeader(recent.onClear)
-            // surfaceContainer, not the design's surfaceContainerLow: in Parchment and Ink light that
-            // one is within a shade of the page, and the panel vanished.
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)
-            ) {
-                Column(modifier = Modifier.padding(vertical = Spacing.xs)) {
-                    recent.searches.forEach { search -> RecentRow(search, recent) }
-                }
-            }
+        Text(
+            text = stringResource(R.string.search_words_empty_prompt),
+            style = EmptyPromptStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = Spacing.lg).semantics { heading() }
+        )
+        TileGrid(tiles, columns = if (largeFont) 1 else 3) { example, tileModifier ->
+            ExampleTile(example, onClick = { if (example.search.isNotEmpty()) onSearch(example.search) }, modifier = tileModifier)
         }
-        // None when the version's language has no list, or none of its words find anything (#60, #88).
-        if (suggestions.isEmpty()) return@Column
+        RecentSection(recent)
+        if (examples.more.isEmpty()) return@Column
         AccentHeader(
             stringResource(R.string.search_suggestions_title),
-            Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xl, bottom = Spacing.sm)
+            Modifier.padding(top = Spacing.xl, bottom = Spacing.sm)
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            modifier = Modifier.padding(horizontal = Spacing.lg)
-        ) {
-            suggestions.forEach { keyword ->
-                SuggestionChip(
-                    onClick = { onSuggestionClick(keyword) },
-                    label = { Text(keyword) },
-                    shape = CircleShape,
-                    colors = SuggestionChipDefaults.suggestionChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
-                    border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
-                )
+        val columns = when {
+            largeFont -> 1
+            isCompactHeight() -> 3
+            else -> 2
+        }
+        TileGrid(examples.more.withIndex().toList(), columns) { (i, word), tileModifier ->
+            WordTile(word, HighlightColors.palette[i % HighlightColors.palette.size], onClick = { onSearch(word) }, modifier = tileModifier)
+        }
+    }
+}
+
+/** From this font size on, tiles that hold a single word get the whole width. */
+private const val LARGE_FONT_SCALE = 1.5f
+
+/** [items] in rows of [columns] equal tiles. */
+@Composable
+private fun <T> TileGrid(items: List<T>, columns: Int, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+        items.chunked(columns).forEach { row ->
+            // Tiles in a row share a height when one label wraps to two lines.
+            Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP), modifier = Modifier.height(IntrinsicSize.Min)) {
+                row.forEach { tile(it, Modifier.weight(1f).fillMaxHeight()) }
+                // An unfilled last row keeps its tiles the width of the rest.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
-
-/** One past search: the row runs it again, the arrow puts it in the field to change it first. */
-@Composable
-private fun RecentRow(search: String, recent: RecentList) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = RECENT_ROW_HEIGHT)
-            .clickable { recent.onRun(search) }
-            .padding(start = Spacing.lg, end = Spacing.xs)
-    ) {
-        Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = search,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = Spacing.lg)
-        )
-        IconButton(onClick = { recent.onFill(search) }) {
-            Icon(
-                Icons.Outlined.NorthWest,
-                contentDescription = stringResource(R.string.search_recent_fill, search),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-private val RECENT_ROW_HEIGHT = 52.dp
 
 /** A topic tile on By meaning's empty screen (#440): its label, the search it runs, and its
  *  color, one of the highlight swatches. */
@@ -613,7 +665,6 @@ private val TOPICS = listOf(
  * By meaning before a search (#435, #440): the prompt, topic tiles that each run a search by
  * meaning, then recent searches as chips. Two tiles a row, three in landscape.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MeaningEmptyState(recent: RecentList, onTopic: (String) -> Unit) {
     val columns = if (isCompactHeight()) 3 else 2
@@ -626,7 +677,7 @@ private fun MeaningEmptyState(recent: RecentList, onTopic: (String) -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.search_meaning_empty_prompt),
-            style = MeaningPromptStyle,
+            style = EmptyPromptStyle,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() }
         )
@@ -636,37 +687,10 @@ private fun MeaningEmptyState(recent: RecentList, onTopic: (String) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.lg)
         )
-        Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-            TOPICS.indices.chunked(columns).forEach { row ->
-                // Tiles in a row share a height when one label wraps to two lines.
-                Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP), modifier = Modifier.height(IntrinsicSize.Min)) {
-                    row.forEach { i ->
-                        TopicTile(TOPICS[i], onClick = { onTopic(queries[i]) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                    }
-                    // An unfilled last row keeps its tiles the width of the rest.
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+        TileGrid(TOPICS.indices.toList(), columns) { i, tileModifier ->
+            TopicTile(TOPICS[i], onClick = { onTopic(queries[i]) }, modifier = tileModifier)
         }
-        if (recent.searches.isEmpty()) return@Column
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Spacing.md)) {
-            AccentHeader(stringResource(R.string.search_recent_title), Modifier.weight(1f))
-            TextButton(onClick = recent.onClear) { Text(stringResource(R.string.search_recent_clear)) }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            recent.searches.forEach { search ->
-                SuggestionChip(
-                    onClick = { recent.onRun(search) },
-                    label = { Text(search, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    icon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(SuggestionChipDefaults.IconSize)) },
-                    colors = SuggestionChipDefaults.suggestionChipColors(
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
-                )
-            }
-        }
+        RecentSection(recent)
     }
 }
 
@@ -681,10 +705,50 @@ private val TILE_ICON_SIZE = 32.dp
  */
 @Composable
 private fun TopicTile(topic: Topic, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconTile(topic.icon, topic.swatch, onClick, modifier) {
+        Text(
+            text = stringResource(topic.label),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = Spacing.sm)
+        )
+    }
+}
+
+/** "A word" over "grace" (#596): a topic tile whose example, in the reading serif, is what it searches. */
+@Composable
+private fun ExampleTile(example: Example, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconTile(example.icon, example.swatch, onClick, modifier) {
+        Text(
+            text = stringResource(example.label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = Spacing.sm)
+        )
+        Text(
+            text = example.search,
+            style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** A tile tinted with [swatch], with [icon] in a solid circle of it over [content], centered. */
+@Composable
+private fun IconTile(
+    icon: ImageVector,
+    swatch: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = topicTileFill(topic.swatch, MaterialTheme.colorScheme, isSystemInDarkTheme()),
+        color = topicTileFill(swatch, MaterialTheme.colorScheme, isSystemInDarkTheme()),
         modifier = modifier.heightIn(min = TILE_HEIGHT)
     ) {
         Column(
@@ -694,21 +758,51 @@ private fun TopicTile(topic: Topic, onClick: () -> Unit, modifier: Modifier = Mo
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(TILE_ICON_SIZE).background(topic.swatch, CircleShape)
+                modifier = Modifier.size(TILE_ICON_SIZE).background(swatch, CircleShape)
             ) {
                 // Dark on every swatch, like the highlight picker's check mark (#248).
-                Icon(topic.icon, contentDescription = null, tint = HighlightColors.CheckMark, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = HighlightColors.CheckMark, modifier = Modifier.size(18.dp))
             }
-            Text(
-                text = stringResource(topic.label),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.sm)
-            )
+            content()
         }
     }
 }
+
+/** One of "Try one of these" (#596): the word beside its first letter, on a tint of [swatch]. */
+@Composable
+private fun WordTile(word: String, swatch: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = topicTileFill(swatch, MaterialTheme.colorScheme, isSystemInDarkTheme()),
+        modifier = modifier.heightIn(min = WORD_TILE_HEIGHT)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(TILE_ICON_SIZE).background(swatch, CircleShape).clearAndSetSemantics {}
+            ) {
+                Text(
+                    text = word.substring(0, word.offsetByCodePoints(0, 1)).uppercase(),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = FontFamily.Serif,
+                        // A picture of the word, sized like the icons: it must fit its circle at any font size.
+                        fontSize = with(LocalDensity.current) { 16.dp.toSp() },
+                        lineHeight = with(LocalDensity.current) { 20.dp.toSp() }
+                    ),
+                    color = HighlightColors.CheckMark
+                )
+            }
+            Text(text = word, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+private val WORD_TILE_HEIGHT = 56.dp
 
 @Composable
 private fun SearchNoResultsState(query: String, note: String? = null) {
@@ -806,16 +900,19 @@ private class WordsStatus(
 
 /**
  * Exact words' results (#435), as cards with the searched words marked (#440), in the chosen
- * [testament]. [onFindHelpline] is there when the phone's own crisis phrases match the query
+ * [testament]: a bar of where in the Bible they fall, then each book's under its header (#596).
+ * A verse looked up by its reference ([isReference]) is just its cards. [onFindHelpline] is there when the phone's own crisis phrases match the query
  * (#444): the Bible Helper's help card comes first, before any verse, and stays even when no
  * verse has these words.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WordResultsList(
     query: String,
     searchedVerses: List<VerseUI>,
     testament: TestamentFilter,
-    markWords: Boolean,
+    isReference: Boolean,
+    showSpread: Boolean,
     bookNames: Map<Int, String>,
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
     words: WordsStatus,
@@ -824,11 +921,21 @@ private fun WordResultsList(
     placeholders: Boolean
 ) {
     val shown = remember(searchedVerses, testament) { testament.apply(searchedVerses) }
+    val paged = words.state.isPaged
+    val books = remember(shown, paged) { groupByBook(shown, paged) }
+    // Only once every result is in: a licensed version's first ones say little about the rest.
+    val spreadShown = showSpread && words.state.isComplete && shown.size > 1
+    val nameOf: (Int) -> String = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
     // A fresh scroll position per query and testament: new results start at the top, while Back
     // from a verse still restores where the user was in these results.
     key(query, testament) {
         val listState = rememberLazyListState()
         HideKeyboardOnScroll(listState)
+        // The list keeps the item it shows at the top, so a bar that arrives above it (the landscape
+        // keyboard closed) would be out of view. Never once the person has scrolled.
+        LaunchedEffect(spreadShown) {
+            if (spreadShown && listState.firstVisibleItemIndex <= 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0)
+        }
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.sm)) {
             if (onFindHelpline != null) {
                 item(key = "crisis_card") {
@@ -852,16 +959,22 @@ private fun WordResultsList(
                     )
                 )
             }
-            // GROUP BY book/chapter/verse makes this unique, unlike VerseUI.id's string hash.
-            items(shown, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
-                val bookName = bookNames[verse.bookId ?: 0] ?: BibleBooks.getBookById(verse.bookId ?: 0)?.name ?: "Unknown"
-                WordResultCard(
-                    reference = "$bookName ${verse.chapter}:${verse.verse}",
-                    versionName = words.versionName,
-                    text = verse.text,
-                    query = query.takeIf { markWords },
-                    onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
-                )
+            if (spreadShown) item(key = "words_spread") { BibleSpread(shown) }
+            for (book in books) {
+                if (!isReference) stickyHeader(key = book.key) {
+                    BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { words.state.isComplete && !paged })
+                }
+                // One row per verse makes this unique, unlike VerseUI.id's string hash.
+                items(book.verses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
+                    WordResultCard(
+                        reference = "${nameOf(book.bookId)} ${verse.chapter}:${verse.verse}",
+                        // The count names the version for the rest; a licensed one's tag stays with its text (#383).
+                        versionName = words.versionName.takeIf { isReference || words.publisherUrl != null },
+                        text = verse.text,
+                        query = query.takeUnless { isReference },
+                        onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
+                    )
+                }
             }
             moreWords(words)
             if (searchedVerses.isNotEmpty()) wordsCredit(words)
@@ -870,14 +983,99 @@ private fun WordResultsList(
 }
 
 /**
+ * Where in the Bible the results fall (#596): a slim bar, a stretch per part of the Bible as long
+ * as its share, and under it each part's name and count. The names and counts say it all in text;
+ * the bar and its colors only make it quick to see, so TalkBack skips them.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BibleSpread(verses: List<VerseUI>) {
+    val counts = remember(verses) { BiblePart.counts(verses) }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.fillMaxWidth().height(SPREAD_BAR_HEIGHT).clip(CircleShape)
+        ) {
+            counts.forEach { (part, count) ->
+                // One verse among thousands is still there to see.
+                val share = (count.toFloat() / verses.size).coerceAtLeast(MIN_SPREAD_SHARE)
+                Box(Modifier.weight(share).fillMaxHeight().background(biblePartColor(part)))
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            modifier = Modifier.padding(top = Spacing.sm)
+        ) {
+            counts.forEach { (part, count) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                ) {
+                    Box(Modifier.size(SPREAD_DOT_SIZE).background(biblePartColor(part), CircleShape))
+                    Text(
+                        text = "${stringResource(part.label)} ${localNumber(count)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val BiblePart.label: Int
+    get() = when (this) {
+        BiblePart.LAW -> R.string.book_group_law
+        BiblePart.HISTORY -> R.string.book_group_history
+        BiblePart.POETRY -> R.string.search_part_poetry
+        BiblePart.PROPHETS -> R.string.search_part_prophets
+        BiblePart.GOSPELS -> R.string.book_group_gospels
+        BiblePart.LETTERS -> R.string.search_part_letters
+    }
+
+private val SPREAD_BAR_HEIGHT = 8.dp
+private val SPREAD_DOT_SIZE = 8.dp
+private const val MIN_SPREAD_SHARE = 0.015f
+
+/** "Psalms  23", pinned while its verses scroll under it, in the bold serif the book picker and
+ *  About this book use for their first level (#593, #594). [count] is null while more may come. */
+@Composable
+private fun BookHeader(name: String, count: Int?) {
+    // Painted in the page color, so the cards scrolling under it don't show through.
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) { heading() }
+                .padding(start = Spacing.lg + Spacing.xs, end = Spacing.lg + Spacing.xs, top = Spacing.md, bottom = Spacing.xs)
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (count != null) Text(
+                text = localNumber(count),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.sm)
+            )
+        }
+    }
+}
+
+/**
  * One Exact words result (#440): a rounded card with the reference in the accent, the version at
- * its end, and the verse with [query]'s words marked as search found them.
+ * its end when it's given, and the verse with [query]'s words marked as search found them.
  *
  * surfaceContainer, not the design's surfaceContainerLow: in Parchment and Ink light that one is
  * within a shade of the page, so the cards vanished into it.
  */
 @Composable
-private fun WordResultCard(reference: String, versionName: String, text: String, query: String?, onClick: () -> Unit) {
+private fun WordResultCard(reference: String, versionName: String?, text: String, query: String?, onClick: () -> Unit) {
     val mark = SpanStyle(
         background = MaterialTheme.colorScheme.searchMark,
         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -909,7 +1107,7 @@ private fun WordResultCard(reference: String, versionName: String, text: String,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
+                if (versionName != null) Text(
                     text = versionName,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

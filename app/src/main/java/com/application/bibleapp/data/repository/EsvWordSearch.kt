@@ -46,7 +46,8 @@ class EsvWordSearch(
                     shown += VerseUI(id = null, text = result.text, bookId = result.ref.bookId, chapter = result.ref.chapter, verse = result.ref.verse)
                 }
             }
-            return page(more = found.hasMore && shown.size < MAX_RESULTS, failed = false)
+            val full = shown.size >= MAX_RESULTS
+            return page(more = found.hasMore && !full, failed = false, truncated = found.hasMore && full)
         }
 
         private suspend fun next(): WordSearchPage = try {
@@ -57,10 +58,11 @@ class EsvWordSearch(
             page(more = true, failed = true)
         }
 
-        private fun page(more: Boolean, failed: Boolean) = WordSearchPage(
+        private fun page(more: Boolean, failed: Boolean, truncated: Boolean = false) = WordSearchPage(
             verses = shown.toList(),
             loadMore = if (more) ::next else null,
-            moreFailed = failed
+            moreFailed = failed,
+            truncated = truncated
         )
     }
 

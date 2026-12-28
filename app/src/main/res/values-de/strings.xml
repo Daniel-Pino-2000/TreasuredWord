@@ -270,7 +270,21 @@
 
     <string name="search_book_placeholder">Buch suchen</string>
     <string name="search_verse_placeholder">Bibelvers suchen</string>
-    <string name="search_empty_prompt">Suche nach einem Vers, einem Stichwort oder einer Bibelstelle</string>
+    <string name="search_words_empty_prompt">Finde ein Wort, einen Ausdruck oder einen Vers</string>
+    <string name="search_example_word">Ein Wort</string>
+    <string name="search_example_phrase">Ein Ausdruck</string>
+    <string name="search_example_verse">Ein Vers</string>
+    <plurals name="search_count">
+        <item quantity="one">%1$,d Vers in %2$s</item>
+        <item quantity="other">%1$,d Verse in %2$s</item>
+    </plurals>
+    <string name="search_count_so_far">Über %1$,d Verse in %2$s</string>
+    <string name="search_filter_all">Alle</string>
+    <string name="search_filter_old">Altes</string>
+    <string name="search_filter_new">Neues</string>
+    <string name="search_part_poetry">Poesie</string>
+    <string name="search_part_prophets">Propheten</string>
+    <string name="search_part_letters">Briefe</string>
     <string name="search_suggestions_title">Probier eins davon</string>
     <string name="search_no_results">Keine Ergebnisse für „%1$s“</string>
     <string name="search_error">Die Suche hat gerade nicht geklappt. Bitte versuch es noch einmal.</string>
@@ -307,7 +321,6 @@
     <string name="search_topic_strength_query">Ich brauche Kraft</string>
     <string name="search_recent_title">Zuletzt gesucht</string>
     <string name="search_recent_clear">Löschen</string>
-    <string name="search_recent_fill">„%1$s“ ins Suchfeld übernehmen</string>
     <string name="search_filter_whole_bible">Ganze Bibel</string>
     <string name="search_filter_old_testament">Altes Testament</string>
     <string name="search_filter_new_testament">Neues Testament</string>

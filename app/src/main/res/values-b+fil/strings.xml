@@ -272,7 +272,21 @@
 
     <string name="search_book_placeholder">Maghanap ng Aklat</string>
     <string name="search_verse_placeholder">Maghanap ng Talata</string>
-    <string name="search_empty_prompt">Maghanap ng talata, keyword, o reference</string>
+    <string name="search_words_empty_prompt">Maghanap ng salita, parirala, o talata</string>
+    <string name="search_example_word">Salita</string>
+    <string name="search_example_phrase">Parirala</string>
+    <string name="search_example_verse">Talata</string>
+    <plurals name="search_count">
+        <item quantity="one">%1$,d talata sa %2$s</item>
+        <item quantity="other">%1$,d talata sa %2$s</item>
+    </plurals>
+    <string name="search_count_so_far">Mahigit %1$,d talata sa %2$s</string>
+    <string name="search_filter_all">Lahat</string>
+    <string name="search_filter_old">Luma</string>
+    <string name="search_filter_new">Bago</string>
+    <string name="search_part_poetry">Tula</string>
+    <string name="search_part_prophets">Mga propeta</string>
+    <string name="search_part_letters">Mga sulat</string>
     <string name="search_suggestions_title">Subukan ang isa sa mga ito</string>
     <string name="search_no_results">Walang resulta para sa \"%1$s\"</string>
     <string name="search_error">Hindi makapaghanap ngayon. Pakisubukan ulit.</string>
@@ -309,7 +323,6 @@
     <string name="search_topic_strength_query">Kailangan ko ng lakas</string>
     <string name="search_recent_title">Kamakailan</string>
     <string name="search_recent_clear">I-clear</string>
-    <string name="search_recent_fill">Ilagay ang \"%1$s\" sa search field</string>
     <string name="search_filter_whole_bible">Buong Bibliya</string>
     <string name="search_filter_old_testament">Lumang Tipan</string>
     <string name="search_filter_new_testament">Bagong Tipan</string>

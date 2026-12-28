@@ -80,6 +80,7 @@ class EsvWordSearchTest {
         while (page.loadMore != null) page = page.loadMore!!.invoke()
 
         assertEquals(EsvWordSearch.MAX_RESULTS, page.verses.size)
+        assertTrue(page.truncated) // so Search doesn't say the ESV has just a hundred (#596)
         assertFalse(page.moreFailed)
     }
 }
