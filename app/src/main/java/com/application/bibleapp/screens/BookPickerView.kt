@@ -289,8 +289,8 @@ private fun GroupHeading(group: BookGroup) {
     )
 }
 
-/** A book's name, indented under its group's heading, with its chapter count at the end; the open one is in the accent color, with
- *  an arrow to close it. TalkBack reads "John, 21 chapters". */
+/** A book's name, indented under its group's heading, with its chapter count at the end; the open
+ *  one is in the accent color, with an arrow to close it. TalkBack reads "John, 21 chapters". */
 @Composable
 private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () -> Unit) {
     val countDescription = pluralStringResource(R.plurals.book_chapter_count, chapters, chapters)
