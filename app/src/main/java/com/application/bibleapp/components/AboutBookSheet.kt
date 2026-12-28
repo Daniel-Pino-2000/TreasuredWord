@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -60,10 +64,13 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.data.model.BookResources
 import com.application.bibleapp.data.model.StudyArticleKind
+import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyLink
 import com.application.bibleapp.ui.theme.ReadingStyle
 import com.application.bibleapp.ui.theme.Spacing
@@ -79,6 +86,11 @@ import kotlinx.coroutines.launch
 private val LeadingWidth = 48.dp
 private val LeadingHeight = 30.dp
 private val LogoHeight = 20.dp
+
+/** Room above a section, on top of the column's own spacing: more than anything inside one has (#594). */
+private val SectionGap = Spacing.lg
+private val SubsectionIndent = Spacing.md
+private val SubsectionRuleWidth = Spacing.md
 
 /**
  * "About <book>", from the reader's info icon: Tyndale's introduction to the book with its people
@@ -183,7 +195,9 @@ private fun AboutBookContent(
             text = stringResource(R.string.about_book_title, bookName(bookId)),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = Spacing.xs)
+            modifier = Modifier
+                .padding(bottom = Spacing.xs)
+                .semantics { heading() }
         )
         // Each section is headed by what you do there and whose it is (#405), so its rows only
         // say which item they are.
@@ -194,7 +208,7 @@ private fun AboutBookContent(
         SectionHeader(stringResource(R.string.about_book_study)) { TyndaleName() }
         studyIntro()
         summaryUrl?.let { url ->
-            SectionHeader(stringResource(R.string.about_book_read), Modifier.padding(top = Spacing.md)) {
+            SectionHeader(stringResource(R.string.about_book_read), Modifier.padding(top = SectionGap)) {
                 GotQuestionsLogo(background = sheetColor, height = LogoHeight)
             }
             ResourceRow(
@@ -212,7 +226,7 @@ private fun AboutBookContent(
             }
         }
         if (videos.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.about_book_watch), Modifier.padding(top = Spacing.md)) {
+            SectionHeader(stringResource(R.string.about_book_watch), Modifier.padding(top = SectionGap)) {
                 if (spanish) {
                     // Proyecto Biblia's own logo isn't offered for download: name it instead.
                     Text(
@@ -293,8 +307,8 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
     val intro = shown.intro ?: return
     var expanded by rememberSaveable(bookId) { mutableStateOf(false) }
     if (expanded) {
-        StudyBody(intro.summary, onLink)
-        StudyBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
+        IntroBody(intro.summary, onLink)
+        IntroBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
     } else {
         // A few lines, faded out at the cut, so the links below stay in view. The fade is the
         // sheet's own color, so it works in every theme.
@@ -308,7 +322,7 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
                 .heightIn(max = maxHeight)
                 .clipToBounds()
         ) {
-            StudyBody(intro.summary, onLink)
+            IntroBody(intro.summary, onLink)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -334,6 +348,16 @@ private fun StudyIntro(bookId: Int, hub: State<BookStudy?>, study: StudyNotesVie
             if (!it) collapses++
         },
         modifier = Modifier.bringIntoViewRequester(toggleInView)
+    )
+}
+
+/** Tyndale's text with its own headings ("Purpose") small and gray, not in the serif of "Study" right above (#594). */
+@Composable
+private fun IntroBody(markup: String, onLink: (StudyLink) -> Unit, modifier: Modifier = Modifier) {
+    StudyBody(
+        markup, onLink, modifier,
+        headingStyle = MaterialTheme.typography.titleSmall,
+        headingColor = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -370,19 +394,30 @@ private fun StudyPeopleAndThemes(hub: State<BookStudy?>, links: ExternalLinks, o
     val themes = shown.articles.filter { it.kind == StudyArticleKind.THEME }
     if (people.isEmpty() && themes.isEmpty() && shown.intro == null) return
     if (people.isNotEmpty() || themes.isNotEmpty()) {
-        SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = Spacing.md)) {
+        SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = SectionGap)) {
             TyndaleName()
         }
     }
     if (people.isNotEmpty()) {
-        StudySubheading(stringResource(R.string.about_book_people))
-        StudyArticleChips(people, onOpen = { onOpenPage(StudyPage.Article(it)) }, limited = true)
+        SubsectionLabel(stringResource(R.string.about_book_people))
+        IndentedChips(people, onOpenPage)
     }
     if (themes.isNotEmpty()) {
-        StudySubheading(stringResource(R.string.about_book_themes), Modifier.padding(top = Spacing.xs))
-        StudyArticleChips(themes, onOpen = { onOpenPage(StudyPage.Article(it)) }, limited = true)
+        SubsectionLabel(stringResource(R.string.about_book_themes), Modifier.padding(top = Spacing.xs))
+        IndentedChips(themes, onOpenPage)
     }
     StudyNotesCredit(links)
+}
+
+/** People or themes, in line with the [SubsectionLabel] above them (#594). */
+@Composable
+private fun IndentedChips(articles: List<StudyArticleSummary>, onOpenPage: (StudyPage) -> Unit) {
+    Column(
+        modifier = Modifier.padding(start = SubsectionIndent),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        StudyArticleChips(articles, onOpen = { onOpenPage(StudyPage.Article(it)) }, limited = true)
+    }
 }
 
 /**
@@ -422,28 +457,55 @@ private fun PassageVideos(bookId: Int, chapter: Int, bookName: (Int) -> String, 
 /** How many chapter videos show before "Show more"; a list just one longer shows whole. */
 private const val PASSAGES_SHOWN = 3
 
-/** "This chapter" / "The whole book" inside the Watch section (#407). */
+/**
+ * The sheet's second heading level: "This chapter" in Watch (#407), "People in this book" in
+ * People and themes. Small and gray, indented after a short rule, so it can't be taken for a
+ * [SectionHeader] right above it (#594).
+ */
 @Composable
 private fun SubsectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.semantics { heading() }
-    )
+    Row(
+        modifier = modifier.padding(start = SubsectionIndent),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        // In the label's color: outlineVariant all but disappears on the dark themes' sheets.
+        HorizontalDivider(modifier = Modifier.width(SubsectionRuleWidth), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
+        )
+    }
 }
 
-/** A section's [label] ("Read", "Watch") on the left and whose content it is, [source], on the right. */
+/**
+ * The sheet's first heading level: a section's [label] ("Read", "Watch") in the bold serif, as the
+ * book picker's Testament headers (#593), and whose content it is, [source], on the right. At the
+ * largest font a long label fills the line, so the source drops under it (#594).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SectionHeader(label: String, modifier: Modifier = Modifier, source: @Composable () -> Unit) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .align(Alignment.CenterVertically)
+                .padding(end = Spacing.sm)
+                .semantics { heading() }
         )
-        source()
+        Box(modifier = Modifier.align(Alignment.CenterVertically)) { source() }
     }
 }
 
