@@ -10,7 +10,7 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.9.3"
 activityCompose = "1.11.0"
-composeBom = "2024.09.00"
+composeBom = "2026.06.01"
 navigationRuntimeAndroid = "2.9.4"
 workManager = "2.9.1"
 # Home screen widget (#245): Compose-style widgets on RemoteViews, Apache 2.0, minSdk 23

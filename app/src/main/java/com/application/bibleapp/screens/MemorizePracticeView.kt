@@ -50,10 +50,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewResponder
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -77,7 +78,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -330,7 +331,7 @@ fun MemorizePracticeView(
                     modifier = Modifier.fillMaxSize(),
                     key = { "$round-$it" }
                 ) { index ->
-                    Box(Modifier.fillMaxSize().bringIntoViewResponder(KeepPageInPlace)) {
+                    Box(Modifier.fillMaxSize().then(KeepPageInPlace)) {
                         when (val page = currentPages[index]) {
                             PracticePage.DailyDone -> {
                                 val today = (currentPages.firstOrNull() as? PracticePage.Game)?.verseLocalId
@@ -451,11 +452,13 @@ fun MemorizePracticeView(
  * game's column, as one asking "Keep going with this verse?" can be, otherwise had the feed scroll
  * on to the next page to show the rest of it. The page's own column still scrolls to it.
  */
-@OptIn(ExperimentalFoundationApi::class)
-private val KeepPageInPlace = object : BringIntoViewResponder {
-    // The page's top corner, which is always in view while the page is.
-    override fun calculateRectForParent(localRect: Rect): Rect = Rect.Zero
-    override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+private data object KeepPageInPlace : ModifierNodeElement<KeepPageInPlaceNode>() {
+    override fun create() = KeepPageInPlaceNode()
+    override fun update(node: KeepPageInPlaceNode) = Unit
+}
+
+private class KeepPageInPlaceNode : Modifier.Node(), BringIntoViewModifierNode {
+    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsInChild: () -> Rect?) = Unit
 }
 
 /** How long the practice summary is on screen before Play's rating card may open over it (#426). */
@@ -849,7 +852,7 @@ private fun GameTabs(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    ScrollableTabRow(
+    SecondaryScrollableTabRow(
         selectedTabIndex = selected,
         modifier = modifier,
         containerColor = colors.background,

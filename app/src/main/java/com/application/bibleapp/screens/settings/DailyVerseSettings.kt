@@ -55,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,7 +118,7 @@ internal fun reminderRow(
     onTimeChange: (Int, Int) -> Unit
 ): SettingsRow {
     // Saveable so recreating the activity doesn't close the picker (#231).
-    var showTimePicker by rememberSaveable(key = key) { mutableStateOf(false) }
+    var showTimePicker by key(key) { rememberSaveable { mutableStateOf(false) } }
     if (showTimePicker) {
         ReminderTimeDialog(hour = hour, minute = minute, onConfirm = onTimeChange, onDismiss = { showTimePicker = false })
     }

@@ -182,6 +182,7 @@ fun <T> GroupedChoiceRow(
                     selected = option == selected,
                     onClick = { onSelect(option) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    colors = appSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(optionLabel(option), maxLines = 1, overflow = TextOverflow.Ellipsis)

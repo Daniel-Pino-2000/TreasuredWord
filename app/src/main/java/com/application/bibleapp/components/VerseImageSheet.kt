@@ -54,7 +54,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -125,7 +124,7 @@ fun VerseImageSheet(
     onDismiss: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = MaterialTheme.shapes.large,
@@ -421,7 +420,8 @@ private fun VerseImageControls(
                 SegmentedButton(
                     selected = options.format == format,
                     onClick = { onOptionsChange(options.copy(format = format)) },
-                    shape = SegmentedButtonDefaults.itemShape(index, VerseImageFormat.entries.size)
+                    shape = SegmentedButtonDefaults.itemShape(index, VerseImageFormat.entries.size),
+                    colors = appSegmentedButtonColors()
                 ) {
                     Text(stringResource(format.labelRes), maxLines = 1)
                 }

@@ -121,8 +121,8 @@ fun MainBottomBar(
                                 // font, as Library's tabs do (#362, #564).
                                 FitOnOneLineText(stringResource(item.titleRes), LocalTextStyle.current)
                             },
-
-                            )
+                            colors = appNavigationBarItemColors()
+                        )
                     }
                 }
             }
@@ -206,7 +206,8 @@ fun MainNavigationRail(
                             LocalTextStyle.current,
                             modifier = Modifier.widthIn(max = RAIL_LABEL_MAX_WIDTH)
                         )
-                    }
+                    },
+                    colors = appNavigationRailItemColors()
                 )
             }
         }

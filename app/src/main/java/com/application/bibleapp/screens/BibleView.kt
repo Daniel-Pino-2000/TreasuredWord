@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -40,6 +39,7 @@ import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.R
+import com.application.bibleapp.components.AppBottomSheet
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -174,7 +174,7 @@ fun BibleView(
     }
 
     selectedFootnote?.let { footnote ->
-        ModalBottomSheet(
+        AppBottomSheet(
             onDismissRequest = { bibleViewModel.dismissFootnote() },
             shape = MaterialTheme.shapes.large
         ) {
