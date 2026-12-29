@@ -1,6 +1,11 @@
 package com.application.bibleapp.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
 import com.application.bibleapp.data.model.BookResources
@@ -94,6 +100,7 @@ import com.application.bibleapp.viewmodel.CommentaryIntro
 import com.application.bibleapp.viewmodel.StudyDownloadState
 import com.application.bibleapp.viewmodel.StudyNotesViewModel
 import com.application.bibleapp.viewmodel.StudyPage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val LeadingWidth = 48.dp
@@ -345,9 +352,15 @@ internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> U
 /** A proper name, so never translated. */
 private fun Commentary?.sourceName(): String = this?.shortName ?: TYNDALE_NAME
 
+/** What [StudyIntro] shows: Tyndale's introduction when [commentary] is null. [content] is null before a commentary's is known. */
+private data class ShownIntro(val commentary: Commentary?, val content: CommentaryIntro? = null)
+
 /**
  * The top of About this book's Study section: [commentary]'s introduction to the book (#595), or
  * Tyndale's when null, with its credit.
+ *
+ * A new source fades through in place while the height moves with it, and the last one stays until
+ * the new one is loaded, so the sections below never snap up and down (#602).
  */
 @Composable
 private fun StudyIntro(
@@ -358,15 +371,47 @@ private fun StudyIntro(
     links: ExternalLinks,
     onLink: (StudyLink) -> Unit
 ) {
-    // Each source its own state: another one opens collapsed, and never shows the last one's text.
-    key(bookId, commentary) {
-        if (commentary == null) {
-            TyndaleIntro(bookId, hub, study, links, onLink)
-        } else {
-            CommentaryIntroduction(bookId, commentary, study, links, onLink)
+    key(bookId) {
+        var attempt by remember(commentary) { mutableIntStateOf(0) }
+        val shown by produceState(
+            ShownIntro(commentary, commentary?.let { study.loadedIntro(it, bookId) }), commentary, attempt
+        ) {
+            if (commentary == null) {
+                value = ShownIntro(null)
+                return@produceState
+            }
+            // Progress only for a slow load, or at once to answer a tap on Retry.
+            val progress = launch {
+                if (attempt == 0) delay(LOADING_DELAY_MS)
+                value = ShownIntro(commentary, CommentaryIntro.Loading)
+            }
+            val loaded = study.commentaryIntro(commentary, bookId)
+            progress.cancel()
+            value = ShownIntro(commentary, loaded)
+        }
+        // Material's fade through, whose size transform moves the height. It only runs while the
+        // source changes, so "Read the full introduction" still opens at once.
+        AnimatedContent(
+            targetState = shown,
+            transitionSpec = {
+                fadeIn(tween(FADE_IN_MS, delayMillis = FADE_OUT_MS)) togetherWith fadeOut(tween(FADE_OUT_MS))
+            },
+            label = "study introduction"
+        ) { intro ->
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (intro.commentary == null) {
+                    TyndaleIntro(bookId, hub, study, links, onLink)
+                } else {
+                    CommentaryIntroduction(bookId, intro.commentary, intro.content, links, onLink, onRetry = { attempt++ })
+                }
+            }
         }
     }
 }
+
+/** Material's fade through: out, then in. */
+private const val FADE_OUT_MS = 90
+private const val FADE_IN_MS = 210
 
 /**
  * Tyndale's introduction (#487): its summary (purpose, author, date, setting), then the whole
@@ -399,23 +444,22 @@ private fun TyndaleIntro(
     }
 }
 
-/** A classic commentary's introduction (#595), fetched the first time and kept on the phone. */
+/** A classic commentary's introduction (#595), fetched the first time and kept on the phone. [content] null draws nothing yet. */
 @Composable
 private fun CommentaryIntroduction(
     bookId: Int,
     commentary: Commentary,
-    study: StudyNotesViewModel,
+    content: CommentaryIntro?,
     links: ExternalLinks,
-    onLink: (StudyLink) -> Unit
+    onLink: (StudyLink) -> Unit,
+    onRetry: () -> Unit
 ) {
-    var attempt by remember { mutableIntStateOf(0) }
-    val content by produceState<CommentaryIntro>(CommentaryIntro.Loading, attempt) {
-        value = CommentaryIntro.Loading
-        value = study.commentaryIntro(commentary, bookId)
-    }
     when (val shown = content) {
-        CommentaryIntro.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is CommentaryIntro.Failed -> CommentaryFailed(shown.error, onRetry = { attempt++ })
+        // As tall as the lines that follow, so little moves when they come.
+        null, CommentaryIntro.Loading -> Box(modifier = Modifier.fillMaxWidth().height(collapsedIntroHeight())) {
+            if (shown != null) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        is CommentaryIntro.Failed -> CommentaryFailed(shown.error, onRetry)
         CommentaryIntro.Missing -> StudyNotice(stringResource(R.string.about_book_commentary_no_intro))
         is CommentaryIntro.Loaded -> {
             StudyEnglishOnlyLine(R.string.commentary_english_only)
@@ -448,13 +492,10 @@ private fun CollapsibleIntro(
         // A few lines, faded out at the cut, so the links below stay in view. The fade is the
         // sheet's own color, so it works in every theme.
         val fade = MaterialTheme.colorScheme.surfaceContainerLow
-        // Landscape has little height: fewer lines, so the links start on the first screen too.
-        val lines = if (isCompactHeight()) SUMMARY_LINES_COMPACT else SUMMARY_LINES
-        val maxHeight = with(LocalDensity.current) { (ReadingStyle.StudyBody.lineHeight * lines).toDp() }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxHeight)
+                .heightIn(max = collapsedIntroHeight())
                 .clipToBounds()
         ) {
             IntroBody(start, onLink)
@@ -528,6 +569,14 @@ internal fun IntroToggle(expanded: Boolean, onExpandedChange: (Boolean) -> Unit,
     ) {
         Text(stringResource(if (expanded) R.string.about_book_intro_show_less else R.string.about_book_intro_read_more))
     }
+}
+
+/** The height of a collapsed introduction's lines. */
+@Composable
+private fun collapsedIntroHeight(): Dp {
+    // Landscape has little height: fewer lines, so the links start on the first screen too.
+    val lines = if (isCompactHeight()) SUMMARY_LINES_COMPACT else SUMMARY_LINES
+    return with(LocalDensity.current) { (ReadingStyle.StudyBody.lineHeight * lines).toDp() }
 }
 
 /** How many lines of the introduction's summary show before "Read the full introduction" (#584). */

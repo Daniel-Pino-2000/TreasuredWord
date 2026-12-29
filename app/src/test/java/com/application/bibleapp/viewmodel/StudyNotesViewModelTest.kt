@@ -206,4 +206,43 @@ class StudyNotesViewModelTest {
         viewModel.close()
         assertEquals(null, viewModel.sheet.value)
     }
+
+    @Test
+    fun `a page that was loaded is there at once when it comes back`() = runTest {
+        val commentaries = FakeCommentaries()
+        val viewModel = main.track(viewModelWith(FakeSource(downloaded = true), commentaries))
+        val passage = StudyPage.Passage(43, 3, listOf(16))
+        assertEquals(null, viewModel.loadedContent(passage))
+        assertEquals(null, viewModel.loadedChapter(Commentary.MATTHEW_HENRY, 43, 3))
+        assertEquals(null, viewModel.loadedIntro(Commentary.MATTHEW_HENRY, 43))
+
+        val content = viewModel.content(passage)
+        val chapter = viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 43, 3)
+        val intro = viewModel.commentaryIntro(Commentary.MATTHEW_HENRY, 43)
+        // Nothing is read again, so a lost connection doesn't matter either.
+        commentaries.failure = NoInternetException()
+        assertEquals(content, viewModel.loadedContent(passage))
+        assertEquals(chapter, viewModel.loadedChapter(Commentary.MATTHEW_HENRY, 43, 3))
+        assertEquals(chapter, viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 43, 3))
+        assertEquals(intro, viewModel.loadedIntro(Commentary.MATTHEW_HENRY, 43))
+        // Another commentary, chapter or selection is its own page.
+        assertEquals(null, viewModel.loadedChapter(Commentary.JAMIESON_FAUSSET_BROWN, 43, 3))
+        assertEquals(null, viewModel.loadedContent(StudyPage.Passage(43, 3, listOf(17))))
+    }
+
+    @Test
+    fun `a failed chapter isn't kept, so it's tried again`() = runTest {
+        val commentaries = FakeCommentaries().apply { failure = NoInternetException() }
+        val viewModel = main.track(viewModelWith(FakeSource(), commentaries))
+        viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 43, 3)
+        assertEquals(null, viewModel.loadedChapter(Commentary.MATTHEW_HENRY, 43, 3))
+        commentaries.failure = null
+        assertTrue(viewModel.commentaryChapter(Commentary.MATTHEW_HENRY, 43, 3) is CommentaryContent.Loaded)
+    }
+
+    @Test
+    fun `before the download, a page is known to need it`() {
+        val viewModel = main.track(viewModelWith(FakeSource()))
+        assertEquals(StudyPageContent.NotDownloaded, viewModel.loadedContent(StudyPage.Passage(43, 3, listOf(16))))
+    }
 }

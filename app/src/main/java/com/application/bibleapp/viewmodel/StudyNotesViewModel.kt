@@ -20,6 +20,7 @@ import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyBookIntro
 import com.application.bibleapp.data.model.StudyNote
 import com.application.bibleapp.data.model.StudyNoteMatching
+import com.application.bibleapp.utils.RecentCache
 import com.application.bibleapp.utils.UiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,8 +85,9 @@ data class BookStudy(val intro: StudyBookIntro?, val articles: List<StudyArticle
 
 /**
  * The Tyndale study notes (#487): the one-time download and what the study sheet and About this
- * book read. Pages are loaded on request ([content]) rather than held here, so a sheet's back
- * stack is just a list of [StudyPage]s in the composable.
+ * book read. Pages are loaded on request ([content]), so a sheet's back stack is just a list of
+ * [StudyPage]s in the composable. The last few are held here too, so a page that comes back (a
+ * tab, a step back) can draw its text at once: [loadedContent], [loadedChapter], [loadedIntro] (#602).
  */
 class StudyNotesViewModel(
     private val source: StudyNotesSource,
@@ -123,9 +125,27 @@ class StudyNotesViewModel(
         sourceChoice.save(commentary)
     }
 
+    // What each page showed last, but never a failure: that's tried again.
+    private val pages = RecentCache<StudyPage, StudyPageContent>(RECENT_PAGES)
+    private val chapters = RecentCache<StudyPage.CommentaryChapter, CommentaryContent>(RECENT_PAGES)
+    private val intros = RecentCache<Pair<Commentary, Int>, CommentaryIntro>(RECENT_PAGES)
+
+    /** What [content] would return, if that's known without reading anything; else null. */
+    fun loadedContent(page: StudyPage): StudyPageContent? =
+        if (_download.value == StudyDownloadState.Ready) pages[page] else StudyPageContent.NotDownloaded
+
+    /** As [loadedContent], for [commentaryChapter]. */
+    fun loadedChapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryContent? =
+        chapters[StudyPage.CommentaryChapter(commentary, bookId, chapter)]
+
+    /** As [loadedContent], for [commentaryIntro]. */
+    fun loadedIntro(commentary: Commentary, bookId: Int): CommentaryIntro? = intros[commentary to bookId]
+
     /** [commentary]'s introduction to [bookId]: from the phone, or fetched once (#595). */
     suspend fun commentaryIntro(commentary: Commentary, bookId: Int): CommentaryIntro = try {
-        commentaries.bookIntroduction(commentary, bookId)?.let { CommentaryIntro.Loaded(it) } ?: CommentaryIntro.Missing
+        loadedIntro(commentary, bookId)
+            ?: (commentaries.bookIntroduction(commentary, bookId)?.let { CommentaryIntro.Loaded(it) } ?: CommentaryIntro.Missing)
+                .also { intros[commentary to bookId] = it }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -134,7 +154,9 @@ class StudyNotesViewModel(
 
     /** [chapter] of [bookId] in [commentary]: from the phone, or fetched once (#503). */
     suspend fun commentaryChapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryContent = try {
-        commentaries.chapter(commentary, bookId, chapter)?.let { CommentaryContent.Loaded(it) } ?: CommentaryContent.Missing
+        loadedChapter(commentary, bookId, chapter)
+            ?: (commentaries.chapter(commentary, bookId, chapter)?.let { CommentaryContent.Loaded(it) } ?: CommentaryContent.Missing)
+                .also { chapters[StudyPage.CommentaryChapter(commentary, bookId, chapter)] = it }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -158,7 +180,11 @@ class StudyNotesViewModel(
     }
 
     suspend fun content(page: StudyPage): StudyPageContent = guarded(StudyPageContent.NotDownloaded) {
-        when (page) {
+        pages[page] ?: read(page).also { pages[page] = it }
+    }
+
+    private suspend fun read(page: StudyPage): StudyPageContent {
+        return when (page) {
             is StudyPage.Passage -> {
                 val notes = source.notesTouching(page.bookId, page.chapter)
                 val articles = source.articlesTouching(page.bookId, page.chapter)
@@ -193,6 +219,11 @@ class StudyNotesViewModel(
 
     override fun onCleared() {
         source.close()
+    }
+
+    private companion object {
+        /** Enough for every tab of a selection and a few links deep; a page is up to ~100 KB of text. */
+        const val RECENT_PAGES = 12
     }
 }
 
