@@ -37,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -519,15 +520,17 @@ private fun VersionRow(
             }
         }
 
+        // Colors go on the buttons, not their icons, so they fade while a download turns the
+        // buttons off (#631).
         if (needsUpdate) {
             IconButton(
                 enabled = downloadingVersionId == null,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 onClick = { bibleViewModel.redownloadVersion(version.id) }
             ) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.version_redownload, version.displayName),
-                    tint = MaterialTheme.colorScheme.primary
+                    contentDescription = stringResource(R.string.version_redownload, version.displayName)
                 )
             }
         } else if (isDownloaded && !isSelected && !isBundled) {
@@ -536,24 +539,24 @@ private fun VersionRow(
             // KJV, which ships with the app (#56).
             IconButton(
                 enabled = downloadingVersionId == null,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                 onClick = { onDeleteClicked(version) }
             ) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.version_remove_downloaded, version.displayName),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    contentDescription = stringResource(R.string.version_remove_downloaded, version.displayName)
                 )
             }
         } else if (!isDownloaded && !isSelected && !isOnline) {
             // Downloads without switching — tapping the row itself still downloads and switches.
             IconButton(
                 enabled = downloadingVersionId == null,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                 onClick = { bibleViewModel.downloadVersion(version.id) }
             ) {
                 Icon(
                     Icons.Default.Download,
-                    contentDescription = stringResource(R.string.version_download, version.displayName),
-                    tint = MaterialTheme.colorScheme.primary
+                    contentDescription = stringResource(R.string.version_download, version.displayName)
                 )
             }
         }
