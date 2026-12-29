@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.ViewHeadline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -61,7 +60,7 @@ fun ReadingSettingsSheet(
     onDismiss: () -> Unit
 ) {
     val title = stringResource(R.string.reading_settings_title)
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = MaterialTheme.shapes.large,
@@ -157,6 +156,7 @@ private fun <T> CompactChoiceRow(
                     selected = option == selected,
                     onClick = { onSelect(option) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    colors = appSegmentedButtonColors(),
                     icon = {}
                 ) {
                     Text(optionLabel(option), maxLines = 1, overflow = TextOverflow.Ellipsis)

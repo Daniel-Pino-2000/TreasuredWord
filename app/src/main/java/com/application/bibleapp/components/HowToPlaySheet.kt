@@ -27,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -87,7 +86,7 @@ fun gameHelp(game: PracticeGame): GameHelp = when (game) {
 fun HowToPlaySheet(game: PracticeGame, gameName: String, onDismiss: () -> Unit) {
     val help = gameHelp(game)
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = MaterialTheme.shapes.large,

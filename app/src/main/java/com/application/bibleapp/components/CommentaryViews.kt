@@ -15,7 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -119,7 +119,7 @@ internal fun StudyPassageTabs(
 @Composable
 private fun StudySourceTabs(selected: Commentary?, onSelect: (Commentary?) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    ScrollableTabRow(
+    SecondaryScrollableTabRow(
         selectedTabIndex = STUDY_SOURCES.indexOf(selected),
         containerColor = BottomSheetDefaults.ContainerColor,
         contentColor = colors.primary,

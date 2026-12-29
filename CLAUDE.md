@@ -55,7 +55,8 @@ scale, with no credit card needed to keep it running.
   `%1$s`/`%1$d` placeholder is. Debug builds include pseudo-locales to catch hard-coded strings.
 - **Messages from outside the UI** use `UiText` (resolved when shown, so they follow a language
   change). Snackbars go through `bibleViewModel.showMessage(...)`.
-- **Bottom sheets** (`ModalBottomSheet`) are their own window, drawn over the screen's snackbar:
+- **Bottom sheets** use `components/AppBottomSheet.kt`, never Material's `ModalBottomSheet`, which
+  loses taps after a scroll (#609). They are their own window, drawn over the screen's snackbar:
   a sheet that can fail (offline, etc.) needs its own `SnackbarHost`, as in
   `components/AboutBookSheet.kt`. Follow the existing sheets' pattern:
   `skipPartiallyExpanded = true`, `statusBarsPadding()`, `navigationBarsPadding()`.

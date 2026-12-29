@@ -119,6 +119,7 @@ import com.application.bibleapp.components.rememberDelayedProgress
 import com.application.bibleapp.components.rememberPlaceholderShimmer
 import com.application.bibleapp.components.rememberWaitingLong
 import com.application.bibleapp.components.versionTagLinkColor
+import com.application.bibleapp.components.appSegmentedButtonColors
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.VerseUI
@@ -416,7 +417,7 @@ private fun SearchModeSwitch(
     )
     // Dimmed the usual Material way when off (a verse reference): the defaults left it looking tappable.
     val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-    val colors = SegmentedButtonDefaults.colors(disabledInactiveContentColor = disabled)
+    val colors = appSegmentedButtonColors().copy(disabledInactiveContentColor = disabled)
     SingleChoiceSegmentedButtonRow(modifier = modifier) {
         options.forEachIndexed { index, (option, label, icon) ->
             val selected = option == mode

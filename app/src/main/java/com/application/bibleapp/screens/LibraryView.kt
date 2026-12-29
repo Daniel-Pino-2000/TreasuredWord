@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.application.bibleapp.components.FitOnOneLineText
+import com.application.bibleapp.components.appSegmentedButtonColors
 import com.application.bibleapp.components.MissingVersionBanners
 import com.application.bibleapp.components.SWATCH_NAMES
 import com.application.bibleapp.components.SWATCH_TOUCH_SIZE
@@ -192,7 +193,8 @@ fun LibraryView(
                 SegmentedButton(
                     selected = selectedTab == tab,
                     onClick = { selectedTab = tab },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = LibraryTab.entries.size)
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = LibraryTab.entries.size),
+                    colors = appSegmentedButtonColors()
                 ) {
                     // Three tabs since Memorize (#362): a long translation shrinks rather than
                     // breaking mid-word ("Markierunge/n").
@@ -536,6 +538,8 @@ internal fun SwipeToDeleteRow(
     // LazyColumn keeps an item's saved state by its key after the item leaves the list. Undo brings
     // the card back with the same localId, so it came back already "dismissed", drawn off-screen,
     // and the effect below deleted it a second time. A card that comes back now starts settled.
+    // confirmValueChange is deprecated with nothing in its place; the delete still depends on it (#334).
+    @Suppress("DEPRECATION")
     val dismissState = remember(density) {
         SwipeToDismissBoxState(
             initialValue = SwipeToDismissBoxValue.Settled,
