@@ -174,3 +174,135 @@ and record it here before adding one.
 - **Privacy:** the requests go to bible.helloao.org, which sees the phone's IP address and which
   commentary and chapter it asked for; nothing else about the reader is sent.
   `docs/privacy-policy.md` names it.
+
+## Other languages: sources found (#585)
+
+Research only; none of this is in the app yet. Checked 2026-12-28 on each source's own page, and
+coverage counted from its files. Accepted means public domain, CC0, CC BY or CC BY-SA, with no fee
+and no ads or AI condition. CC BY-SA and public domain don't bar AI use, but like today's notes none
+of these go to Bible Helper without a new decision.
+
+### Recommendation
+
+1. **Aquifer Open Study Notes first** (#613): Spanish, Portuguese, French, Indonesian, Simplified
+   Chinese and Swahili from one source. They're the Tyndale notes the app already shows, translated,
+   so the study sheet, book introductions and download can mostly be reused.
+2. **Biblica Study Notes second** (#614): the whole Bible in the same six languages. Shorter, but
+   they fill the books Aquifer's Spanish and Swahili notes don't have yet.
+3. **Rieger's commentary for German third** (#615): the only usable German source, and only 28
+   books. Its API is already in the app.
+4. **Filipino and Korean stay in English for now.** What exists is either written for Bible
+   translators (Filipino) or has an open copyright question and old Catholic wording (Korean). The
+   developer decides whether either is good enough, or whether to try translating Tyndale's notes.
+
+### Per language
+
+| Language | Source | License | Coverage | Accepted? |
+| --- | --- | --- | --- | --- |
+| Spanish | [Aquifer Open Study Notes](#aquifer-open-study-notes) | CC BY-SA 4.0 | 13,403 of 16,923 notes: all of the NT; OT Genesis–2 Kings, part of 1 Chronicles, Job, Psalms, Proverbs, Isaiah | **Yes, build first** |
+| | [Biblica Study Notes](#biblica-study-notes) | CC BY-SA 4.0 | Whole Bible, 751 section notes | **Yes, second** (fills the OT gaps) |
+| Portuguese | Aquifer Open Study Notes | CC BY-SA 4.0 | Whole Bible, 16,921 notes | **Yes, build first** |
+| | Biblica Study Notes | CC BY-SA 4.0 | Whole Bible, 751 | Yes, second |
+| French | Aquifer Open Study Notes | CC BY-SA 4.0 | Whole Bible, 16,922 notes (8 of them empty) | **Yes, build first** |
+| | Biblica Study Notes | CC BY-SA 4.0 | Whole Bible, 751 | Yes, second |
+| | Augustine, Chrysostom and Jerome (CrossWire `FreAug`, `FreChry`, `FreJer`) | Public domain, says each module | Not counted | License yes; not needed, Aquifer is complete |
+| Indonesian | Aquifer Open Study Notes | CC BY-SA 4.0 | Whole Bible, 16,923 notes | **Yes, build first** |
+| | Biblica Study Notes | CC BY-SA 4.0 | Whole Bible, 751 | Yes, second |
+| Simplified Chinese | Aquifer Open Study Notes | CC BY-SA 4.0 | Whole Bible, 16,923 notes, but in **Traditional** characters | **Yes, build first**, converted to Simplified |
+| | Biblica Study Notes | CC BY-SA 4.0 | Whole Bible, 751, also Traditional | Yes, second |
+| Swahili | Aquifer Open Study Notes | CC BY-SA 4.0 | 5,063 notes, 16 books: Genesis, Exodus, Leviticus, Deuteronomy, Job, the Gospels, Titus, 1–2 Peter, 1–3 John, Jude | **Yes, build first** |
+| | Biblica Study Notes | CC BY-SA 4.0 | Whole Bible, 750 | **Yes, second** (needed for the other 50 books) |
+| | [Door43 translation notes](https://git.door43.org/Door43-Catalog/sw_tn) | CC BY-SA 4.0 | Has all 66 books; notes not counted | License yes; not needed (written for translators) |
+| German | [Rieger](#rieger-german) | Public domain | 28 books, 740 notes: Psalms, the twelve minor prophets, Acts, Romans, 1 Corinthians, Galatians–Philemon, 1 Peter, one note on John | **Yes, third** |
+| | [Matthias Ansorg](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=MAK) (`mak` on bible.helloao.org) | Public domain | 705 notes scattered over 44 books | License yes; not recommended: one person's dated study notes |
+| | [Offene Bibel](https://offene-bibel.de/) | CC BY-SA 3.0 | About 30 commentary pages, mostly Mark | License yes; too little |
+| Filipino | [Door43 translation notes](#filipino-door43-translation-notes) | CC BY-SA 4.0 | 66 books, 13,437 verse files | License yes; not recommended as it is |
+| Korean | [1941 New Testament with notes](#korean-the-19411948-new-testament) | Marked public domain on Wikisource; US status unsettled | Epistles and Revelation; the Gospels and Acts are a separate, less clear book | **Not yet** |
+
+### Aquifer Open Study Notes
+
+- **What:** Mission Mutual's adaptation of Tyndale Open Study Notes, in ten languages. The English
+  has 16,923 notes, the same number as Tyndale's file.
+- **License:** the [README](https://github.com/BibleAquifer/AquiferOpenStudyNotes#license) and each
+  language's `metadata.json`: "© 2026 Mission Mutual", CC BY-SA 4.0, "an adaptation of Tyndale Open
+  Study Notes © 2023 Tyndale House Publishers". The credit must name both, link the license, and say
+  what the app changed.
+- **Format:** JSON, one file per book, with simple HTML. Each note has its start and end verse as
+  codes (`43001001`) and as `JHN 1:1`; Bible references are tagged the same way. English verse
+  numbering.
+- **Also there,** each in its own repository under the same license: book introductions and their
+  summaries (all six languages, 66 books), profiles of people (all six), and themes (not Spanish;
+  partial in French and Indonesian).
+- **How to get it free:** the source's
+  [releases](https://github.com/BibleAquifer/AquiferOpenStudyNotes/releases) (v2026-12-17) have one
+  JSON zip per language, 1.6–5.4 MB. Suggested: a script turns each into the same SQLite format as
+  Tyndale's file, put on this repo's Releases, as today. GitHub Releases cost nothing, have no
+  bandwidth charge and allow files up to 2 GB. The [Aquifer API](https://github.com/BibleAquifer/docs)
+  needs a key and allows 1,000 requests a minute, so the app shouldn't depend on it.
+- **Quality:** each note has a `review_level`. "Professional" means Aquifer's editors worked on it;
+  "None" means it's as the provider supplied it. Indonesian has 11,502 Professional notes of 16,923;
+  Spanish, Portuguese, French, Chinese and Swahili have none. Nothing found says how they were
+  translated. **A native reader should sample each language before release.**
+- **Chinese:** the README says Simplified, but the only files are `zht`, and the text is Traditional.
+  [OpenCC](https://github.com/BYVoid/OpenCC) (free, Apache 2.0) can convert it in the script. That's
+  a change to say in the credit, and it leaves some wording as used in Taiwan.
+- **Still growing:** the notes were last updated 2026-12-17, so a later release may complete Spanish
+  and Swahili.
+
+### Biblica Study Notes
+
+- **License:** [README](https://github.com/BibleAquifer/BiblicaStudyNotes#license): "© 2023 Biblica
+  Inc.", CC BY-SA 4.0, translated by Mission Mutual under the same license.
+- **Format and fetching:** as above; about 0.5 MB zipped per language (release v2026-11-02). The
+  notes cover sections, not single verses: 751 for the whole Bible, 527 of them in the NT.
+- **Book introductions** in a second repository: Spanish, Portuguese, French, Swahili and Chinese,
+  not Indonesian.
+- All notes are `review_level` "None", and the Chinese is Traditional here too.
+
+### Rieger (German)
+
+- **What:** Carl Heinrich Rieger's devotional reflections, from editions printed in 1833 and 1835.
+- **License:** the [CrossWire module page](https://www.crosswire.org/sword/modules/ModInfo.jsp?modName=Rieger):
+  "Public Domain -- copy freely".
+- **How to get it free:** `https://bible.helloao.org/api/c/rieger/<BOOK>/<chapter>.json`, the API
+  already used for Matthew Henry: no key, no published limit, nothing to host.
+- **Limits:** nothing on most of the OT, the Gospels (but one note), 2 Corinthians, Hebrews, James,
+  2 Peter, 1–3 John, Jude or Revelation. The German is old ("GOtt", "HErr"), and umlauts arrive as
+  HTML entities (`&auml;`) that the app must decode.
+
+### Filipino: Door43 translation notes
+
+- [`Door43-Catalog/tl_tn`](https://git.door43.org/Door43-Catalog/tl_tn),
+  [CC BY-SA 4.0](https://git.door43.org/Door43-Catalog/tl_tn/src/branch/master/LICENSE.md), Markdown,
+  one file per verse, about 4 MB zipped.
+- They're for people **translating** the Bible: short glosses, and advice such as "this can be
+  translated with an active verb", with over 37,000 links to a translation manual. Some notes do
+  explain the verse, but a reader would find most of it odd. No other open Filipino source was found.
+
+### Korean: the 1941/1948 New Testament
+
+- [Epistles and Revelation](https://ko.wikisource.org/wiki/신약성서_서간·묵시편), translated by Fr.
+  Arnulf Schleicher (died 1952), printed 1941: a Bible text with introductions
+  and notes after each passage, about 106,000 characters of notes in 22 books.
+- [Gospels and Acts](https://ko.wikisource.org/wiki/신약성서_상편): about 114,000 characters of notes.
+  Wikisource dates it 1948, but this printing carries a 1964 church approval and doesn't clearly say
+  who wrote the notes or when.
+- **Why not yet:** Wikisource marks both "PD-old-50" (author dead over 50 years). That doesn't settle
+  the United States, where older foreign works can still be protected, or the 1964 printing. The text
+  is also Catholic, in 1940s Korean, with book and person names today's readers may not know.
+- No Korean study notes were found on Aquifer, Door43, CrossWire or bible.helloao.org.
+
+### Not accepted
+
+| Source | Languages | Why |
+| --- | --- | --- |
+| [Kingcomments](https://www.kingcomments.com/) | German, Portuguese and others | "All rights reserved"; its CrossWire modules allow only non-commercial use |
+| *Chaque jour les Écritures* (CrossWire `FreCJE`) | French | Copyrighted; permission was given to CrossWire only |
+| [Enduring Word](https://enduringword.com/permissions/) | Several | Needs permission to reuse |
+| [Free Bible Commentary](https://www.freebiblecommentary.org/) (Bob Utley) | Several | Its own terms (free copies only, with credit), not an open license. Seen in search results; the page itself wouldn't load |
+| `wilochoa/comentarios-biblicos` (a lead in #585) | Spanish | The GitHub repository no longer exists |
+| Matthew Henry in Spanish, Korean and so on | | The original is public domain, but no openly licensed translation was found; those on sale are modern works |
+| unfoldingWord translation notes, Fia guides (Aquifer, Door43) | Several | License fine (CC BY-SA 4.0), but written for Bible translators |
+
+[bible.helloao.org](https://bible.helloao.org/api/available_commentaries.json) has no commentary in any
+of the nine languages except the two German ones above.
