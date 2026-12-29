@@ -8,16 +8,17 @@ import com.application.bibleapp.data.model.StudyArticle
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyBookIntro
+import com.application.bibleapp.data.model.StudyEdition
+import com.application.bibleapp.data.model.StudyFile
 import com.application.bibleapp.data.model.StudyNote
 import com.application.bibleapp.data.model.StudyRange
 import com.application.bibleapp.data.remote.HttpClientProvider
 import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.utils.NetworkUtils
 import io.ktor.client.plugins.timeout
-import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentLength
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -30,7 +31,7 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import kotlin.coroutines.coroutineContext
 
-/** What the study notes sheet and About this book read (#487); a fake stands in for it in tests. */
+/** One language's notes, for the study notes sheet and About this book (#487, #613); a fake stands in for it in tests. */
 interface StudyNotesSource {
     fun isDownloaded(): Boolean
 
@@ -57,15 +58,19 @@ interface StudyNotesSource {
 class StudyNotesUnreadableException(cause: Throwable) : IOException("Study notes file can't be read", cause)
 
 /**
- * The downloaded study notes (#487): one read-only SQLite file in the app's own storage, fetched
- * once from this repo's GitHub Release `study-notes-v1` (free for a public repo; no account, no
- * key, nothing about the reader sent) and checked against its SHA-256 before it's used.
+ * One language's downloaded study notes: one read-only SQLite file in the app's own storage,
+ * fetched once from GitHub (free; no account, no key, nothing about the reader sent), each file
+ * checked against its SHA-256 before it's used.
+ *
+ * English is the app's own file of Tyndale's notes (#487). The others come from Aquifer's releases
+ * as they published them (#613), and are turned into the same kind of database here on the phone,
+ * so the app never hosts a copy.
  */
-class StudyNotesStore(context: Context) : StudyNotesSource {
+class StudyNotesStore(context: Context, private val edition: StudyEdition) : StudyNotesSource {
 
     private val appContext = context.applicationContext
     private val folder = File(appContext.filesDir, "study_notes")
-    private val file = File(folder, DATABASE_NAME)
+    private val file = File(folder, databaseName(edition))
     private val lock = Mutex()
     private var database: SQLiteDatabase? = null
 
@@ -76,16 +81,33 @@ class StudyNotesStore(context: Context) : StudyNotesSource {
             if (file.isFile) return@withLock
             if (!NetworkUtils.isOnline(appContext)) throw NoInternetException()
             folder.mkdirs()
-            val gz = File(folder, "$DATABASE_NAME.gz.part")
-            val unpacked = File(folder, "$DATABASE_NAME.part")
+            val unpacked = File(folder, "${file.name}.part")
+            val fetched = edition.files.associateWith { File(folder, "${file.name}.${it.kind.name.lowercase()}.part") }
+            // Unpacking a database is quick; building one from Aquifer's files takes a while longer.
+            val downloadShare = if (edition == StudyEdition.ENGLISH) 0.95f else 0.6f
             try {
                 try {
-                    fetch(gz, onProgress)
+                    var before = 0L
+                    fetched.forEach { (source, target) ->
+                        fetch(source, target) { bytes ->
+                            onProgress(((before + bytes).toFloat() / edition.downloadBytes).coerceIn(0f, 1f) * downloadShare)
+                        }
+                        before += source.bytes
+                    }
                 } catch (e: Exception) {
                     throw offlineOr(e, NetworkUtils.connection(appContext)) // a network Android couldn't confirm (#586)
                 }
-                GZIPInputStream(gz.inputStream().buffered()).use { input ->
-                    unpacked.outputStream().use { output -> input.copyTo(output) }
+                unpacked.delete()
+                if (edition == StudyEdition.ENGLISH) {
+                    GZIPInputStream(fetched.values.single().inputStream().buffered()).use { input ->
+                        unpacked.outputStream().use { output -> input.copyTo(output) }
+                    }
+                } else {
+                    val job = coroutineContext
+                    AquiferDatabaseBuilder(appContext, edition).build(fetched.mapKeys { it.key.kind }, unpacked) { done ->
+                        job.ensureActive()
+                        onProgress(downloadShare + done * (1f - downloadShare))
+                    }
                 }
                 // A file that opens and names its format is one this version of the app can read.
                 SQLiteDatabase.openDatabase(unpacked.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
@@ -97,41 +119,43 @@ class StudyNotesStore(context: Context) : StudyNotesSource {
                 if (!unpacked.renameTo(file)) throw IOException("Couldn't save the study notes")
                 onProgress(1f)
             } finally {
-                gz.delete()
+                fetched.values.forEach { it.delete() }
                 unpacked.delete()
+                File("${unpacked.path}-journal").delete() // SQLite's own, left empty beside it
             }
         }
     }
 
-    private suspend fun fetch(target: File, onProgress: (Float) -> Unit) {
-        val response = HttpClientProvider.client.get(DOWNLOAD_URL) {
+    /** Fetches [source] into [target]; [onBytes] gets how much has come so far. */
+    private suspend fun fetch(source: StudyFile, target: File, onBytes: (Long) -> Unit) {
+        // Streamed: a plain get() would hold the whole file in memory first, and the bar would jump.
+        HttpClientProvider.client.prepareGet(source.url) {
             timeout {
                 requestTimeoutMillis = DOWNLOAD_TIMEOUT_MS
                 socketTimeoutMillis = 30_000
             }
-        }
-        if (response.status != HttpStatusCode.OK) throw IOException("Study notes download returned ${response.status}")
-        val expected = response.contentLength()?.takeIf { it > 0 } ?: DOWNLOAD_BYTES
-        val digest = MessageDigest.getInstance("SHA-256")
-        val channel = response.bodyAsChannel()
-        val chunk = ByteArray(32 * 1024)
-        var total = 0L
-        target.outputStream().buffered().use { output ->
-            while (!channel.isClosedForRead) {
-                coroutineContext.ensureActive()
-                val read = channel.readAvailable(chunk)
-                if (read == -1) break
-                if (read > 0) {
-                    output.write(chunk, 0, read)
-                    digest.update(chunk, 0, read)
-                    total += read
-                    // Unpacking still follows, so the bar stops short of full until it's done.
-                    onProgress((total.toFloat() / expected).coerceIn(0f, 0.95f))
+        }.execute { response ->
+            if (response.status != HttpStatusCode.OK) throw IOException("Study notes download returned ${response.status}")
+            val digest = MessageDigest.getInstance("SHA-256")
+            val channel = response.bodyAsChannel()
+            val chunk = ByteArray(32 * 1024)
+            var total = 0L
+            target.outputStream().buffered().use { output ->
+                while (!channel.isClosedForRead) {
+                    coroutineContext.ensureActive()
+                    val read = channel.readAvailable(chunk)
+                    if (read == -1) break
+                    if (read > 0) {
+                        output.write(chunk, 0, read)
+                        digest.update(chunk, 0, read)
+                        total += read
+                        onBytes(total)
+                    }
                 }
             }
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (sha256 != source.sha256) throw IOException("Study notes download didn't match its checksum")
         }
-        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-        if (sha256 != DOWNLOAD_SHA256) throw IOException("Study notes download didn't match its checksum")
     }
 
     private suspend fun <T> read(block: (SQLiteDatabase) -> T): T = withContext(Dispatchers.IO) {
@@ -210,20 +234,12 @@ class StudyNotesStore(context: Context) : StudyNotesSource {
         private const val TAG = "StudyNotesStore"
         private const val NOTE_COLUMNS = "id, book, start_chapter, start_verse, end_chapter, end_verse, body"
         private const val ARTICLE_COLUMNS = "id, kind, title, book, start_chapter, start_verse, end_chapter, end_verse, body"
-        private const val DATABASE_NAME = "study-notes-v1.sqlite"
-        private const val FORMAT = "1"
+        /** The tables this version reads: what both build_study_notes.py and [AquiferDatabaseBuilder] write. */
+        const val FORMAT = "1"
         private const val DOWNLOAD_TIMEOUT_MS = 5 * 60_000L
 
-        /**
-         * The file .github/scripts/build_study_notes.py built from Tyndale's release 1.25 zip,
-         * uploaded to this repo's `study-notes-v1` release (docs/study-notes.md). A new build gets
-         * a new tag and file name, so a phone never mixes two.
-         */
-        const val DOWNLOAD_URL =
-            "https://github.com/Daniel-Pino-2000/TreasuredWord/releases/download/study-notes-v1/study-notes-v1.sqlite.gz"
-        const val DOWNLOAD_SHA256 = "105ffd785c3a06a6d6d591fc9330a4245829778c82e01b7caef8a895d45431fb"
-
-        /** What the download costs, shown before it starts. */
-        const val DOWNLOAD_BYTES = 3_092_552L
+        /** A new build or release of the notes gets a new name, so a phone never mixes two. */
+        private fun databaseName(edition: StudyEdition) =
+            if (edition == StudyEdition.ENGLISH) "study-notes-v1.sqlite" else "aquifer-${edition.tag}-v1.sqlite"
     }
 }

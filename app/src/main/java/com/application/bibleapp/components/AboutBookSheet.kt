@@ -88,6 +88,7 @@ import com.application.bibleapp.data.model.Commentary
 import com.application.bibleapp.data.model.CommentaryText
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
+import com.application.bibleapp.data.model.StudyEdition
 import com.application.bibleapp.data.model.StudyLink
 import com.application.bibleapp.ui.theme.ReadingStyle
 import com.application.bibleapp.ui.theme.Spacing
@@ -165,9 +166,10 @@ fun AboutBookSheet(
             if (stack.isEmpty()) {
                 val hub = rememberBookStudy(bookId, study)
                 val commentary by study.commentary.collectAsState()
+                val edition by study.edition.collectAsState()
                 AboutBookContent(
                     bookId, chapter, bookName, spanish, links,
-                    studySource = { StudySourceMenu(commentary, study::selectCommentary) },
+                    studySource = { StudySourceMenu(commentary, edition, study::selectCommentary) },
                     studyIntro = { StudyIntro(bookId, commentary, hub, study, links, onLink) },
                     studyMore = { StudyPeopleAndThemes(hub, links, onOpenPage = { stack.add(it) }) }
                 )
@@ -293,16 +295,18 @@ private fun AboutBookContent(
 }
 
 @Composable
-private fun TyndaleName() {
-    Text(text = TYNDALE_NAME, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+private fun StudySourceName(editions: Set<StudyEdition>) {
+    Text(text = editions.joinToString(" · ") { it.sourceName }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
 }
 
 /** This book's introduction and articles, once the notes are on the phone; null until then. */
 @Composable
 private fun rememberBookStudy(bookId: Int, study: StudyNotesViewModel): State<BookStudy?> {
-    val download by study.download.collectAsState()
-    return produceState<BookStudy?>(null, bookId, download) {
-        value = if (download == StudyDownloadState.Ready) study.bookStudy(bookId) else null
+    val downloads by study.downloads.collectAsState()
+    val edition by study.edition.collectAsState()
+    val ready = downloads.filterValues { it == StudyDownloadState.Ready }.keys
+    return produceState<BookStudy?>(null, bookId, edition, ready) {
+        value = study.bookStudy(bookId)
     }
 }
 
@@ -312,7 +316,7 @@ private fun rememberBookStudy(bookId: Int, study: StudyNotesViewModel): State<Bo
  * and shared with the study sheet's tabs.
  */
 @Composable
-internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> Unit) {
+internal fun StudySourceMenu(selected: Commentary?, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
@@ -321,7 +325,7 @@ internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> U
             contentPadding = PaddingValues(start = Spacing.md, end = Spacing.sm)
         ) {
             // A long name at the largest font wraps instead of pushing the arrow out.
-            Text(text = selected.sourceName(), modifier = Modifier.weight(1f, fill = false))
+            Text(text = selected.sourceName(edition), modifier = Modifier.weight(1f, fill = false))
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowDown,
                 contentDescription = stringResource(R.string.about_book_change_source),
@@ -334,7 +338,7 @@ internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> U
             (listOf<Commentary?>(null) + Commentary.entries).forEach { source ->
                 val current = source == selected
                 DropdownMenuItem(
-                    text = { Text(source.sourceName()) },
+                    text = { Text(source.sourceName(edition)) },
                     // The check is for the eye; TalkBack hears "selected".
                     trailingIcon = if (current) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
                     onClick = {
@@ -349,14 +353,14 @@ internal fun StudySourceMenu(selected: Commentary?, onSelect: (Commentary?) -> U
 }
 
 /** A proper name, so never translated. */
-private fun Commentary?.sourceName(): String = this?.shortName ?: TYNDALE_NAME
+private fun Commentary?.sourceName(edition: StudyEdition): String = this?.shortName ?: edition.sourceName
 
-/** What [StudyIntro] shows: Tyndale's introduction when [commentary] is null. [content] is null before a commentary's is known. */
+/** What [StudyIntro] shows: the study notes' introduction when [commentary] is null. [content] is null before a commentary's is known. */
 private data class ShownIntro(val commentary: Commentary?, val content: CommentaryIntro? = null)
 
 /**
  * The top of About this book's Study section: [commentary]'s introduction to the book (#595), or
- * Tyndale's when null, with its credit.
+ * the study notes' when null, with its credit.
  *
  * A new source fades through in place while the height moves with it, and the last one stays until
  * the new one is loaded, so the sections below never snap up and down (#602).
@@ -399,7 +403,7 @@ private fun StudyIntro(
         ) { intro ->
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (intro.commentary == null) {
-                    TyndaleIntro(bookId, hub, study, links, onLink)
+                    StudyNotesIntro(bookId, hub, study, links, onLink)
                 } else {
                     CommentaryIntroduction(bookId, intro.commentary, intro.content, links, onLink, onRetry = { attempt++ })
                 }
@@ -413,31 +417,40 @@ private const val FADE_OUT_MS = 90
 private const val FADE_IN_MS = 210
 
 /**
- * Tyndale's introduction (#487): its summary (purpose, author, date, setting), then the whole
+ * The study notes' introduction (#487): its summary (purpose, author, date, setting), then the whole
  * introduction. Before the notes are downloaded, it offers that.
  */
 @Composable
-private fun TyndaleIntro(
+private fun StudyNotesIntro(
     bookId: Int,
     hub: State<BookStudy?>,
     study: StudyNotesViewModel,
     links: ExternalLinks,
     onLink: (StudyLink) -> Unit
 ) {
-    val download by study.download.collectAsState()
-    if (download != StudyDownloadState.Ready) {
+    val downloads by study.downloads.collectAsState()
+    val edition by study.edition.collectAsState()
+    val onPhone = listOf(edition, StudyEdition.ENGLISH).any { downloads[it] == StudyDownloadState.Ready }
+    if (!onPhone) {
         Text(
-            text = stringResource(R.string.about_book_study_download),
+            text = stringResource(
+                if (edition == StudyEdition.ENGLISH) R.string.about_book_study_download else R.string.about_book_study_download_aquifer
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
-        StudyDownloadPrompt(download, study::startDownload, describe = false)
+        StudyDownloadPrompt(
+            edition,
+            downloads[edition] ?: StudyDownloadState.NotDownloaded(),
+            onDownload = { study.startDownload(edition) },
+            describe = false
+        )
         return
     }
     val shown = hub.value ?: return
-    StudyEnglishOnlyLine()
+    StudyLanguageLine(shown.introEdition, study)
     val intro = shown.intro ?: return
-    CollapsibleIntro(bookId, intro.summary, onLink, credit = { StudyNotesCredit(links, divider = false) }) {
+    CollapsibleIntro(bookId, intro.summary, onLink, credit = { StudyNotesCredit(links, setOf(shown.introEdition), divider = false) }) {
         IntroBody(intro.summary, onLink)
         IntroBody(intro.body, onLink, Modifier.padding(top = Spacing.sm))
     }
@@ -583,7 +596,7 @@ private const val SUMMARY_LINES = 4
 private const val SUMMARY_LINES_COMPACT = 3
 
 /**
- * The book's people and themes from Tyndale's notes, as chips that open in this sheet
+ * The book's people and themes from the study notes, as chips that open in this sheet
  * ([onOpenPage]), then the notes' credit. Below the GotQuestions and BibleProject links (#584).
  */
 @Composable
@@ -594,7 +607,7 @@ private fun StudyPeopleAndThemes(hub: State<BookStudy?>, links: ExternalLinks, o
     // The introduction has its own credit under it (#595).
     if (people.isEmpty() && themes.isEmpty()) return
     SectionHeader(stringResource(R.string.study_notes_people_and_themes), Modifier.padding(top = SectionGap)) {
-        TyndaleName()
+        StudySourceName(shown.credits)
     }
     if (people.isNotEmpty()) {
         SubsectionLabel(stringResource(R.string.about_book_people))
@@ -604,7 +617,7 @@ private fun StudyPeopleAndThemes(hub: State<BookStudy?>, links: ExternalLinks, o
         SubsectionLabel(stringResource(R.string.about_book_themes), Modifier.padding(top = Spacing.xs))
         IndentedChips(themes, onOpenPage)
     }
-    StudyNotesCredit(links)
+    StudyNotesCredit(links, shown.credits)
 }
 
 /** People or themes, in line with the [SubsectionLabel] above them (#594). */

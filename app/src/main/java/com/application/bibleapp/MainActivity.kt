@@ -1,5 +1,8 @@
 package com.application.bibleapp
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.SideEffect
+import com.application.bibleapp.data.model.StudyEdition
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
@@ -249,10 +252,13 @@ class MainActivity : AppCompatActivity() {
             )
             // Listening to a chapter (#367): the mini player and the top bar's Listen button.
             val audioViewModel: ChapterAudioViewModel = viewModel()
-            // Tyndale's study notes (#487): activity-scoped, so a download carries on when its sheet closes.
+            // The study notes (#487): activity-scoped, so a download carries on when its sheet closes.
             val studyViewModel: StudyNotesViewModel = viewModel(
                 factory = StudyNotesViewModelFactory(context = this)
             )
+            // In the app's language where there are notes in it (#613); it can change without a restart.
+            val studyEdition = StudyEdition.forLocale(LocalConfiguration.current.locales[0])
+            SideEffect { studyViewModel.useEdition(studyEdition) }
 
             val navController = rememberNavController()
             val currentBackStackEntry by navController.currentBackStackEntryAsState()

@@ -972,8 +972,20 @@
     <string name="study_notes_none_in_chapter">Tidak ada catatan studi untuk pasal ini.</string>
     <string name="study_notes_people_and_themes">Tokoh dan tema</string>
     <string name="study_notes_english_only">Catatan studi hanya tersedia dalam bahasa Inggris.</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">Catatan studi gratis dalam bahasamu tentang makna setiap ayat, latar belakangnya, serta tokoh dan tema di sekitarnya. Ini adalah catatan Tyndale House Publishers yang diadaptasi oleh Mission Mutual (Aquifer). Unduh sekali untuk membacanya di mana saja, bahkan saat offline.</string>
+    <string name="study_notes_some_books_english">Beberapa kitab belum memiliki catatan dalam bahasamu. Kitab itu ditampilkan dalam bahasa Inggris.</string>
+    <string name="study_notes_not_in_language">Belum ada catatan studi dalam bahasamu di sini, jadi catatan ini dalam bahasa Inggris.</string>
+    <string name="study_notes_not_in_language_download">Belum ada catatan studi dalam bahasamu di sini. Kamu bisa mengunduh yang berbahasa Inggris.</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">Catatan ini juga tersedia dalam bahasamu.</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">Diadaptasi dari %1$s.</string>
+    <string name="study_notes_credit_changes">TreasuredWord hanya mengubah tata letaknya.</string>
+    <string name="study_notes_credit_changes_chinese">TreasuredWord mengubah teks dari aksara Mandarin Tradisional ke Sederhana serta tata letaknya.</string>
     <!-- Classic commentaries in the study sheet (#503) -->
-    <string name="study_notes_tab_tyndale">Catatan studi (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">Catatan studi (%1$s)</string>
     <string name="commentary_english_only">Tafsiran ini hanya tersedia dalam bahasa Inggris.</string>
     <string name="commentary_none_in_chapter">Tafsiran ini tidak memiliki catatan untuk pasal ini.</string>
     <string name="commentary_whole_chapter">Baca catatan seluruh pasal</string>
@@ -991,6 +1003,7 @@
     <string name="commentary_via">melalui %1$s</string>
     <string name="about_book_study">Pelajari</string>
     <string name="about_book_study_download">Baca pengantar Tyndale untuk kitab ini, beserta tokoh dan temanya. Semua itu ada dalam catatan studi gratis.</string>
+    <string name="about_book_study_download_aquifer">Baca pengantar kitab ini dalam bahasamu, beserta tokoh dan temanya. Semua itu ada dalam catatan studi gratis.</string>
     <string name="about_book_change_source">Ganti sumber</string>
     <string name="about_book_commentary_no_intro">Tafsiran ini tidak memiliki pengantar untuk kitab ini.</string>
     <string name="about_book_intro_read_more">Baca pengantar lengkap</string>

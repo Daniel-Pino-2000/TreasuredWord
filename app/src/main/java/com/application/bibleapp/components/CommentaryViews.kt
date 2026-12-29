@@ -20,6 +20,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,7 @@ import com.application.bibleapp.data.model.Commentary
 import com.application.bibleapp.data.model.CommentaryChapter
 import com.application.bibleapp.data.model.CommentaryMatching
 import com.application.bibleapp.data.model.CommentaryText
+import com.application.bibleapp.data.model.StudyEdition
 import com.application.bibleapp.data.model.StudyLink
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.ui.theme.Spacing
@@ -64,11 +66,11 @@ private const val SOURCE_SITE_NAME = "bible.helloao.org"
 private const val SOURCE_URL = "https://bible.helloao.org"
 private const val PUBLIC_DOMAIN_URL = "https://creativecommons.org/publicdomain/mark/1.0/"
 
-/** Whose notes each tab shows: Tyndale's (null) first. */
+/** Whose notes each tab shows: the study notes (null) first. */
 private val STUDY_SOURCES: List<Commentary?> = listOf<Commentary?>(null) + Commentary.entries
 
 /**
- * The selection's study sheet: "Study notes (Tyndale)" first, then each commentary, as tabs over
+ * The selection's study sheet: "Study notes (Tyndale)", or (Aquifer), first, then each commentary, as tabs over
  * pages that slide, by tab or by swipe (#602). Without motion when the phone's "Remove animations"
  * is on: Compose follows that setting itself. The open tab is kept in [viewModel] for the next
  * selection.
@@ -82,6 +84,7 @@ internal fun StudyPassageTabs(
     onLink: (StudyLink) -> Unit,
     onWholeChapter: (Commentary) -> Unit
 ) {
+    val edition by viewModel.edition.collectAsState()
     val pager = rememberPagerState(
         initialPage = remember { STUDY_SOURCES.indexOf(viewModel.commentary.value).coerceAtLeast(0) }
     ) { STUDY_SOURCES.size }
@@ -95,7 +98,7 @@ internal fun StudyPassageTabs(
     }
     Column {
         // The page being moved to, so the tab answers the tap at once.
-        StudySourceTabs(STUDY_SOURCES[pager.targetPage]) { source ->
+        StudySourceTabs(STUDY_SOURCES[pager.targetPage], edition) { source ->
             scope.launch { pager.animateScrollToPage(STUDY_SOURCES.indexOf(source)) }
         }
         // Opening the sheet fetches only the open tab; sliding to another also readies the one after it.
@@ -117,7 +120,7 @@ internal fun StudyPassageTabs(
 /** Scrollable, since "Study notes (Tyndale)" is long in some languages; like Memorize's game tabs (#416). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudySourceTabs(selected: Commentary?, onSelect: (Commentary?) -> Unit) {
+private fun StudySourceTabs(selected: Commentary?, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
     val colors = MaterialTheme.colorScheme
     SecondaryScrollableTabRow(
         selectedTabIndex = STUDY_SOURCES.indexOf(selected),
@@ -134,7 +137,7 @@ private fun StudySourceTabs(selected: Commentary?, onSelect: (Commentary?) -> Un
                 unselectedContentColor = colors.onSurfaceVariant,
                 text = {
                     Text(
-                        text = source?.shortName ?: stringResource(R.string.study_notes_tab_tyndale),
+                        text = source?.shortName ?: stringResource(R.string.study_notes_tab, edition.sourceName),
                         maxLines = 1
                     )
                 }

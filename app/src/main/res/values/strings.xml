@@ -1137,8 +1137,20 @@
     <string name="study_notes_none_in_chapter">There are no study notes for this chapter.</string>
     <string name="study_notes_people_and_themes">People and themes</string>
     <string name="study_notes_english_only">Study notes are only available in English.</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">Free study notes in your language on what each verse means, its background, and the people and themes around it. They\'re Tyndale House Publishers\' notes, adapted by Mission Mutual (Aquifer). Download them once to read them anywhere, even offline.</string>
+    <string name="study_notes_some_books_english">Some books don\'t have notes in your language yet. Those show in English.</string>
+    <string name="study_notes_not_in_language">There are no study notes in your language here yet, so these are in English.</string>
+    <string name="study_notes_not_in_language_download">There are no study notes in your language here yet. You can download the English ones.</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">These notes are also available in your language.</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">Adapted from %1$s.</string>
+    <string name="study_notes_credit_changes">TreasuredWord only changed the layout.</string>
+    <string name="study_notes_credit_changes_chinese">TreasuredWord converted the text from Traditional to Simplified Chinese and changed the layout.</string>
     <!-- Classic commentaries in the study sheet (#503); the commentaries' names aren't translated -->
-    <string name="study_notes_tab_tyndale">Study notes (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">Study notes (%1$s)</string>
     <string name="commentary_english_only">This commentary is only available in English.</string>
     <string name="commentary_none_in_chapter">This commentary has no notes on this chapter.</string>
     <string name="commentary_whole_chapter">Read the whole chapter\'s notes</string>
@@ -1156,6 +1168,7 @@
     <string name="commentary_via">via %1$s</string>
     <string name="about_book_study">Study</string>
     <string name="about_book_study_download">Read Tyndale\'s introduction to this book, with its people and themes. They come with the free study notes.</string>
+    <string name="about_book_study_download_aquifer">Read an introduction to this book in your language, with its people and themes. They come with the free study notes.</string>
     <!-- TalkBack, on the arrow of the button that names whose introduction is shown (Tyndale, Matthew Henry…) -->
     <string name="about_book_change_source">Change source</string>
     <string name="about_book_commentary_no_intro">This commentary has no introduction to this book.</string>

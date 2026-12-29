@@ -3,7 +3,8 @@
 The record for the study notes in the reader and in About this book (#487), and for the classic
 commentaries beside them in the study sheet (#503) and About this book (#595, [below](#classic-commentaries)): where they come
 from, their license, what the app must show, and how the app gets them. Read it before changing the
-notes, their credit, or how they're downloaded. Bible text and its licenses are in
+notes, their credit, or how they're downloaded. In six other languages the notes are
+[Aquifer's](#aquifer-notes-in-six-languages-613). Bible text and its licenses are in
 [bible-licensing.md](bible-licensing.md).
 
 Last checked: 2026-12-23 (the commentaries' book introductions: 2026-12-28).
@@ -60,7 +61,7 @@ Nothing in the license costs money, limits a free app, or reaches the app's own 
 - The app downloads it once, when the reader taps Download in the study sheet or About this book,
   checks the SHA-256 and the file's format, and keeps it in its own storage
   (`files/study_notes/`). After that everything works offline. Offline or failed downloads say so,
-  with Retry; a damaged file is removed and offered again. `StudyNotesStore` holds the URL, size
+  with Retry; a damaged file is removed and offered again. `StudyEdition` holds the URL, size
   and checksum.
 - **Free:** GitHub Releases on a public repo cost nothing, allow files up to 2 GB, and have no
   bandwidth charge. If GitHub were unreachable, the download fails with the usual message and the
@@ -75,17 +76,86 @@ Nothing in the license costs money, limits a free app, or reaches the app's own 
 3. Make a new release (`study-notes-v2`), never replace an old file: phones check the SHA-256, and
    an old app version keeps downloading the file it knows. Put the credit and license in the
    release notes, as in `study-notes-v1`.
-4. Update `DOWNLOAD_URL`, `DOWNLOAD_SHA256`, `DOWNLOAD_BYTES` and the file name in
-   `StudyNotesStore`, and this page. If the tables change, raise the script's `FORMAT` and the
+4. Update `StudyEdition.ENGLISH`, the file name in `StudyNotesStore`, and this page. If the tables change, raise the script's `FORMAT` and the
    app's with it.
 
 ## Known limits
 
-- English only. In other app languages the notes show in English, with a line saying so.
+- English only. German, Filipino and Korean show them in English, with a line saying so; six other
+  languages have [Aquifer's notes](#aquifer-notes-in-six-languages-613).
 - Next to the KJV, BSB or another version, the NLT phrases a note quotes won't always match the
   words above it.
 - Notes use English verse numbering. Versions that number a few places differently (some Psalm
   titles, Malachi 4, Joel 2–3) can show the note for a neighbouring verse there.
+
+## Aquifer notes in six languages (#613)
+
+In Spanish, Portuguese, French, Indonesian, Simplified Chinese and Swahili, the study sheet and About
+this book use Aquifer Open Study Notes: Mission Mutual's adaptation of Tyndale's notes, © 2026 Mission
+Mutual, CC BY-SA 4.0 ([license and research](#aquifer-open-study-notes)). Checked 2026-12-29.
+
+### How the app gets them
+
+- **From Aquifer's own releases, never from a copy of ours.** When the reader taps Download, the app
+  fetches that language's JSON zips from `https://github.com/BibleAquifer/<repository>/releases/download/<release>/<language>-json.zip`,
+  checks each one's SHA-256, and turns them into the same SQLite tables as Tyndale's file on the
+  phone (`AquiferDatabaseBuilder`, `AquiferNotes`), at `files/study_notes/aquifer-<language>-v1.sqlite`.
+  Nothing from Aquifer is in this repo or on its releases; unit tests use made-up notes.
+- `StudyEdition` holds every URL, size and checksum. Releases: notes `v2026-12-17`, book
+  introductions, summaries and themes `v2026-09-18`, profiles `v2026-10-23`.
+- After that everything works offline. Offline or failed downloads say so, with Retry, as for Tyndale's.
+- **Free:** GitHub Releases on a public repository need no key or account and have no bandwidth charge.
+  If Aquifer ever removes a release, new downloads fail with the usual message; notes already on a
+  phone keep working.
+
+| Language | Download | Verse notes | Introductions | People (of 124) | Themes (of 299) |
+| --- | --- | --- | --- | --- | --- |
+| Spanish | 4.8 MB | 13,403: no 2 Chronicles–Esther, Ecclesiastes, Song of Songs or Jeremiah–Malachi, part of 1 Chronicles | 66 | 124 | none |
+| Portuguese | 6.4 MB | 16,921 | 66 | 124 | 299 |
+| French | 6.3 MB | 16,914 (8 more are empty and left out) | 66 | 124 | 138 |
+| Indonesian | 5.5 MB | 16,923 | 66 | 124 | 9 |
+| Chinese | 6.7 MB | 16,923 | 66 | 124 | 299 |
+| Swahili | 2.8 MB | 5,063, in 16 books | 66 | 124 | 299 |
+
+### Where a language has nothing
+
+- A chapter with no notes in the language shows Tyndale's English ones, with a line saying so. If the
+  English notes aren't on the phone, the sheet says there are none yet and offers them.
+- People and themes with no translation are listed in English too, once the English notes are on the
+  phone. Aquifer's files don't say where an article belongs, so
+  `app/src/main/assets/study/aquifer_articles.tsv` maps each to the same article in Tyndale's file:
+  numbers only, built by `.github/scripts/build_study_article_table.py`.
+- A reader who already had the English notes keeps seeing them, with a line offering their language's.
+
+### What the app must do
+
+- **Credit** under every page: "Aquifer Open Study Notes · © 2026 Mission Mutual · CC BY-SA 4.0 ·
+  github.com/BibleAquifer · Adapted from Tyndale Open Study Notes © 2023 Tyndale House Publishers",
+  and what the app changed (`StudyNotesCredit`). The tab and menu name the source: "Aquifer".
+- **Changes:** the layout only. Aquifer's HTML becomes paragraphs, subheads, list items, bold,
+  italics and links that open in the app; each note starts with its verses in bold, as Tyndale's do.
+- **Chinese is converted from Traditional to Simplified** on the phone, with
+  [OpenCC](https://github.com/BYVoid/OpenCC)'s character table (Apache 2.0, already in the app for
+  search) and a short list of words (`ChineseSimplifier`). CC BY-SA allows changes when they're named,
+  and the credit names this one. Compared with OpenCC's own `tw2s` on the whole text (2.2 million
+  characters), only a few rare phrases differ. Wording stays as used in Taiwan.
+- **Share alike:** the converted text stays under CC BY-SA 4.0. The app shows it and doesn't publish it.
+- **Bible Helper:** the license allows it, but these notes don't go to Bible Helper or any AI feature,
+  like Tyndale's.
+
+### Known limits
+
+- Aquifer marks all of these except most of the Indonesian as not reviewed by its editors, and
+  doesn't say how they were translated. **No native reader has sampled them yet.**
+- Links to Aquifer's Bible dictionary, and to a few English-only notes, show as plain text.
+- Notes use English verse numbering, as Tyndale's do.
+
+### Updating to a newer release
+
+1. Check the repository's README still gives the same license.
+2. Put the new release, sizes and SHA-256s (`gh release view -R BibleAquifer/<repository> --json assets`)
+   in `StudyEdition`, raise the `-v1` in `StudyNotesStore.databaseName`, and update this page.
+3. If articles were added, run `build_study_article_table.py` again.
 
 ## Classic commentaries
 
@@ -177,7 +247,8 @@ and record it here before adding one.
 
 ## Other languages: sources found (#585)
 
-Research only; none of this is in the app yet. Checked 2026-12-28 on each source's own page, and
+Aquifer Open Study Notes are now in the app
+([above](#aquifer-notes-in-six-languages-613)); the rest is research only. Checked 2026-12-28 on each source's own page, and
 coverage counted from its files. Accepted means public domain, CC0, CC BY or CC BY-SA, with no fee
 and no ads or AI condition. CC BY-SA and public domain don't bar AI use, but like today's notes none
 of these go to Bible Helper without a new decision.

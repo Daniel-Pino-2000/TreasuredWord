@@ -971,8 +971,20 @@
     <string name="study_notes_none_in_chapter">本章没有研读注释。</string>
     <string name="study_notes_people_and_themes">人物和主题</string>
     <string name="study_notes_english_only">研读注释仅提供英文版。</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">用你的语言写成的免费研读注释：每节经文的含义、背景，以及相关的人物和主题。内容来自 Tyndale House Publishers 的注释，由 Mission Mutual (Aquifer) 改编。下载一次，随时随地都能阅读，离线也可以。</string>
+    <string name="study_notes_some_books_english">有些书卷还没有你的语言的注释，会以英文显示。</string>
+    <string name="study_notes_not_in_language">这里还没有你的语言的研读注释，因此显示英文版。</string>
+    <string name="study_notes_not_in_language_download">这里还没有你的语言的研读注释。你可以下载英文版。</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">这些注释也有你的语言版本。</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">改编自 %1$s。</string>
+    <string name="study_notes_credit_changes">TreasuredWord 仅更改了排版。</string>
+    <string name="study_notes_credit_changes_chinese">TreasuredWord 将文字从繁体转换为简体，并更改了排版。</string>
     <!-- Classic commentaries in the study sheet (#503) -->
-    <string name="study_notes_tab_tyndale">研读注释 (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">研读注释 (%1$s)</string>
     <string name="commentary_english_only">此注释书只有英文版。</string>
     <string name="commentary_none_in_chapter">此注释书没有关于本章的注释。</string>
     <string name="commentary_whole_chapter">阅读整章的注释</string>
@@ -990,6 +1002,7 @@
     <string name="commentary_via">来源：%1$s</string>
     <string name="about_book_study">研读</string>
     <string name="about_book_study_download">阅读 Tyndale 对本书的简介，以及书中的人物和主题。它们包含在免费的研读注释中。</string>
+    <string name="about_book_study_download_aquifer">用你的语言阅读本书的简介，以及书中的人物和主题。它们包含在免费的研读注释中。</string>
     <string name="about_book_change_source">更换来源</string>
     <string name="about_book_commentary_no_intro">此注释书没有本书的简介。</string>
     <string name="about_book_intro_read_more">阅读完整简介</string>

@@ -1024,8 +1024,20 @@
     <string name="study_notes_none_in_chapter">Não há notas de estudo para este capítulo.</string>
     <string name="study_notes_people_and_themes">Pessoas e temas</string>
     <string name="study_notes_english_only">As notas de estudo estão disponíveis apenas em inglês.</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">Notas de estudo gratuitas no seu idioma sobre o que cada versículo significa, seu contexto e as pessoas e temas ao seu redor. São as notas da Tyndale House Publishers, adaptadas pela Mission Mutual (Aquifer). Baixe-as uma vez e leia em qualquer lugar, mesmo offline.</string>
+    <string name="study_notes_some_books_english">Alguns livros ainda não têm notas no seu idioma. Eles aparecem em inglês.</string>
+    <string name="study_notes_not_in_language">Ainda não há notas de estudo no seu idioma aqui, por isso estas estão em inglês.</string>
+    <string name="study_notes_not_in_language_download">Ainda não há notas de estudo no seu idioma aqui. Você pode baixar as notas em inglês.</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">Estas notas também estão disponíveis no seu idioma.</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">Adaptado de %1$s.</string>
+    <string name="study_notes_credit_changes">O TreasuredWord mudou apenas o layout.</string>
+    <string name="study_notes_credit_changes_chinese">O TreasuredWord converteu o texto do chinês tradicional para o simplificado e mudou o layout.</string>
     <!-- Classic commentaries in the study sheet (#503) -->
-    <string name="study_notes_tab_tyndale">Notas de estudo (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">Notas de estudo (%1$s)</string>
     <string name="commentary_english_only">Este comentário só está disponível em inglês.</string>
     <string name="commentary_none_in_chapter">Este comentário não tem notas sobre este capítulo.</string>
     <string name="commentary_whole_chapter">Ler as notas do capítulo inteiro</string>
@@ -1043,6 +1055,7 @@
     <string name="commentary_via">via %1$s</string>
     <string name="about_book_study">Estudo</string>
     <string name="about_book_study_download">Leia a introdução da Tyndale a este livro, com suas pessoas e temas. Elas vêm com as notas de estudo gratuitas.</string>
+    <string name="about_book_study_download_aquifer">Leia uma introdução a este livro no seu idioma, com suas pessoas e temas. Ela vem com as notas de estudo gratuitas.</string>
     <string name="about_book_change_source">Mudar a fonte</string>
     <string name="about_book_commentary_no_intro">Este comentário não tem introdução a este livro.</string>
     <string name="about_book_intro_read_more">Ler a introdução completa</string>

@@ -13,6 +13,7 @@ import com.application.bibleapp.data.model.StudyArticle
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyBookIntro
+import com.application.bibleapp.data.model.StudyEdition
 import com.application.bibleapp.data.model.StudyNote
 import com.application.bibleapp.data.model.StudyRange
 import com.application.bibleapp.utils.UiText
@@ -76,7 +77,26 @@ class StudyNotesViewModelTest {
         source: StudyNotesSource,
         commentaries: CommentarySource = FakeCommentaries(),
         choice: StudySourceChoice = FakeChoice()
-    ) = StudyNotesViewModel(source, commentaries, choice)
+    ) = StudyNotesViewModel({ source }, commentaries, choice)
+
+    /** The app in Spanish (#613), with its own notes and Tyndale's. */
+    private fun spanishViewModel(spanish: StudyNotesSource, english: StudyNotesSource) = StudyNotesViewModel(
+        { if (it == StudyEdition.SPANISH) spanish else english }, FakeCommentaries(), FakeChoice()
+    ).also { it.useEdition(StudyEdition.SPANISH) }
+
+    /** Made-up Spanish notes: on John 3 only, and no translation of the English theme. */
+    private class SpanishSource(downloaded: Boolean = false, private val english: FakeSource = FakeSource(downloaded)) :
+        StudyNotesSource by english {
+        var failure: Exception? by english::failure
+        val own = StudyNote(StudyEdition.SPANISH.noteIdBase + 1, 43, StudyRange(3, 16, 3, 16), "<p>Un versículo</p>")
+        val profile = StudyArticle(5, StudyArticleKind.PROFILE, "Nicodemo", 43, StudyRange(3, 1, 3, 21), "<p>Perfil</p>")
+        override suspend fun notesTouching(bookId: Int, chapter: Int) = if (bookId == 43 && chapter == 3) listOf(own) else emptyList()
+        override suspend fun note(id: Long) = own.takeIf { it.id == id }
+        override suspend fun article(id: Long) = profile.takeIf { it.id == id }
+        override suspend fun articlesTouching(bookId: Int, chapter: Int) = listOf(profile).filter { bookId == 43 }
+        override suspend fun articlesForBook(bookId: Int) = listOf(StudyArticleSummary(5, StudyArticleKind.PROFILE, "Nicodemo", false))
+        override suspend fun intro(bookId: Int) = StudyBookIntro(bookId, "<p>Resumen</p>", "<p>Texto</p>")
+    }
 
     @get:Rule
     val main = MainDispatcherRule()
@@ -137,16 +157,16 @@ class StudyNotesViewModelTest {
     @Test
     fun `before the download, pages and the book hub offer it instead`() = runTest {
         val viewModel = main.track(viewModelWith(FakeSource()))
-        assertEquals(StudyDownloadState.NotDownloaded(), viewModel.download.value)
-        assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
+        assertEquals(StudyDownloadState.NotDownloaded(), viewModel.downloads.value[StudyEdition.ENGLISH])
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
         assertEquals(null, viewModel.bookStudy(43))
     }
 
     @Test
     fun `after the download, a passage shows its notes and articles`() = runTest {
         val viewModel = main.track(viewModelWith(FakeSource()))
-        viewModel.startDownload()
-        assertEquals(StudyDownloadState.Ready, viewModel.download.value)
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        assertEquals(StudyDownloadState.Ready, viewModel.downloads.value[StudyEdition.ENGLISH])
 
         val page = viewModel.content(StudyPage.Passage(43, 3, listOf(16))) as StudyPageContent.Passage
         assertEquals(listOf(1L, 2L), page.notes.notes.map { it.id })
@@ -170,20 +190,20 @@ class StudyNotesViewModelTest {
     fun `offline, the download says so and can be tried again`() = runTest {
         val source = FakeSource().apply { failure = NoInternetException() }
         val viewModel = main.track(viewModelWith(source))
-        viewModel.startDownload()
-        val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        val failed = viewModel.downloads.value[StudyEdition.ENGLISH] as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
 
         source.failure = null
-        viewModel.startDownload()
-        assertEquals(StudyDownloadState.Ready, viewModel.download.value)
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        assertEquals(StudyDownloadState.Ready, viewModel.downloads.value[StudyEdition.ENGLISH])
     }
 
     @Test
     fun `a failed download gets the generic message, never the exception's text`() = runTest {
         val viewModel = main.track(viewModelWith(FakeSource().apply { failure = IOException("Study notes download returned 404") }))
-        viewModel.startDownload()
-        val failed = viewModel.download.value as StudyDownloadState.NotDownloaded
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        val failed = viewModel.downloads.value[StudyEdition.ENGLISH] as StudyDownloadState.NotDownloaded
         assertEquals(R.string.download_error_unknown, (failed.error as UiText.Res).id)
     }
 
@@ -191,8 +211,8 @@ class StudyNotesViewModelTest {
     fun `a damaged file is offered for download again`() = runTest {
         val source = FakeSource(downloaded = true).apply { unreadable = true }
         val viewModel = main.track(viewModelWith(source))
-        assertEquals(StudyPageContent.NotDownloaded, viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
-        val state = viewModel.download.value as StudyDownloadState.NotDownloaded
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(StudyPage.Passage(43, 3, listOf(16))))
+        val state = viewModel.downloads.value[StudyEdition.ENGLISH] as StudyDownloadState.NotDownloaded
         assertEquals(R.string.study_notes_damaged, (state.error as UiText.Res).id)
     }
 
@@ -243,6 +263,96 @@ class StudyNotesViewModelTest {
     @Test
     fun `before the download, a page is known to need it`() {
         val viewModel = main.track(viewModelWith(FakeSource()))
-        assertEquals(StudyPageContent.NotDownloaded, viewModel.loadedContent(StudyPage.Passage(43, 3, listOf(16))))
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.loadedContent(StudyPage.Passage(43, 3, listOf(16))))
+    }
+
+    private val john316 = StudyPage.Passage(43, 3, listOf(16))
+    private val isaiah1 = StudyPage.Passage(23, 1, listOf(1))
+
+    @Test
+    fun `in Spanish with nothing downloaded, the Spanish notes are offered`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(), FakeSource()))
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.SPANISH), viewModel.content(john316))
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.SPANISH), viewModel.loadedContent(john316))
+        assertEquals(null, viewModel.bookStudy(43))
+    }
+
+    @Test
+    fun `English notes already on the phone show until the Spanish ones are downloaded`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(), FakeSource(downloaded = true)))
+        assertEquals(StudyEdition.ENGLISH, (viewModel.content(john316) as StudyPageContent.Passage).edition)
+
+        viewModel.startDownload(StudyEdition.SPANISH)
+        // The English page isn't kept.
+        assertEquals(null, viewModel.loadedContent(john316))
+        val page = viewModel.content(john316) as StudyPageContent.Passage
+        assertEquals(StudyEdition.SPANISH, page.edition)
+        assertEquals(listOf("<p>Un versículo</p>"), page.notes.notes.map { it.body })
+    }
+
+    @Test
+    fun `a chapter with no Spanish notes shows the English ones, or offers them`() = runTest {
+        val english = FakeSource()
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), english))
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(isaiah1))
+        // The Spanish chapters don't need it.
+        assertEquals(StudyEdition.SPANISH, (viewModel.content(john316) as StudyPageContent.Passage).edition)
+
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        assertEquals(StudyEdition.ENGLISH, (viewModel.content(isaiah1) as StudyPageContent.Passage).edition)
+    }
+
+    @Test
+    fun `an article with no translation opens in English, and both sources are credited`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource(downloaded = true)))
+        val both = setOf(StudyEdition.SPANISH, StudyEdition.ENGLISH)
+        val page = viewModel.content(john316) as StudyPageContent.Passage
+        assertEquals(listOf(5L, 9L), page.articles.map { it.id })
+        assertEquals(both, page.credits)
+        assertEquals(StudyEdition.ENGLISH, (viewModel.content(StudyPage.Article(9)) as StudyPageContent.Article).edition)
+        assertEquals(StudyEdition.SPANISH, (viewModel.content(StudyPage.Article(5)) as StudyPageContent.Article).edition)
+
+        val hub = viewModel.bookStudy(43)!!
+        assertEquals("<p>Resumen</p>", hub.intro?.summary)
+        assertEquals(StudyEdition.SPANISH, hub.introEdition)
+        assertEquals(both, hub.credits)
+        // Set in the book itself first.
+        assertEquals(listOf(9L, 5L), hub.articles.map { it.id })
+    }
+
+    @Test
+    fun `an untranslated article offers the English notes when they aren't on the phone`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource()))
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(StudyPage.Article(9)))
+    }
+
+    @Test
+    fun `a note's link stays in its own language`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource(downloaded = true)))
+        val spanish = StudyEdition.SPANISH.noteIdBase + 1
+        assertEquals(StudyEdition.SPANISH, (viewModel.content(StudyPage.Note(spanish)) as StudyPageContent.Note).edition)
+        assertEquals(StudyEdition.ENGLISH, (viewModel.content(StudyPage.Note(2)) as StudyPageContent.Note).edition)
+    }
+
+    @Test
+    fun `offline, the Spanish download says so and the English notes stay`() = runTest {
+        val spanish = SpanishSource().apply { failure = NoInternetException() }
+        val viewModel = main.track(spanishViewModel(spanish, FakeSource(downloaded = true)))
+        viewModel.startDownload(StudyEdition.SPANISH)
+        val failed = viewModel.downloads.value[StudyEdition.SPANISH] as StudyDownloadState.NotDownloaded
+        assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
+        assertEquals(StudyDownloadState.Ready, viewModel.downloads.value[StudyEdition.ENGLISH])
+        assertTrue(viewModel.content(john316) is StudyPageContent.Passage)
+    }
+
+    @Test
+    fun `changing the app's language changes the notes`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource(downloaded = true)))
+        viewModel.content(john316)
+        viewModel.useEdition(StudyEdition.ENGLISH)
+        assertEquals(null, viewModel.loadedContent(john316))
+        val page = viewModel.content(john316) as StudyPageContent.Passage
+        assertEquals(StudyEdition.ENGLISH, page.edition)
+        assertEquals(setOf(StudyEdition.ENGLISH), page.credits)
     }
 }
