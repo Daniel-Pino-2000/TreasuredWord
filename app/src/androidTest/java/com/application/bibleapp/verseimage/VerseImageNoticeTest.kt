@@ -3,6 +3,7 @@ package com.application.bibleapp.verseimage
 import android.text.StaticLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.application.bibleapp.data.model.EsvBible
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.YouVersionBibles
 import com.application.bibleapp.ui.theme.VerseImageDecoration
 import com.application.bibleapp.ui.theme.VerseImageStyle
@@ -20,15 +21,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VerseImageNoticeTest {
 
-    /** Every licensed version's notice, and the NET Bible's, which comes from the catalog rather
-     *  than the app (wording from netbible.com/copyright, checked 2026-12-28). */
+    /** Every licensed version's notice, and the NET Bible's (#608). */
     private val notices: Map<String, String> =
         YouVersionBibles.all.associate { it.abbreviation to it.notice!! } +
             (EsvBible.ABBREVIATION to EsvBible.NOTICE) +
-            (
-                "NET" to "The Scriptures quoted are from the NET Bible® http://netbible.com copyright ©1996, 2019 " +
-                    "used with permission from Biblical Studies Press, L.L.C. All rights reserved"
-                )
+            ("NET" to NetBible.NOTICE)
 
     private val short = listOf(VerseImageLine(1, "Placeholder words stand here in place of a verse."))
 

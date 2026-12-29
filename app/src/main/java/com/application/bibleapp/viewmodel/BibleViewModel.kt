@@ -2,6 +2,7 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.BuildConfig
 import com.application.bibleapp.data.model.LicensedBibles
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.repository.ChapterProblem
 import com.application.bibleapp.data.remote.YouVersionBusyException
 import com.application.bibleapp.data.remote.YouVersionNotLicensedException
@@ -211,6 +212,7 @@ data class TranslationCredit(
  * The credit for [versionId]. The license saved with the download wins over the catalog's, since
  * it describes the text actually on the device; the catalog fills in older downloads and is the
  * only source of a title until those have been backfilled (see BibleRepository.getAllVersions).
+ * The NET Bible's notice is the app's own when neither has it (#608).
  */
 fun translationCreditFor(
     versionId: String,
@@ -230,7 +232,7 @@ fun translationCreditFor(
     val fullName = listed?.nativeName?.takeIf { it.isNotBlank() } ?: saved?.fullName.orEmpty()
     return TranslationCredit(
         title = if (fullName.isBlank() || fullName == label) label else "$fullName ($label)",
-        license = saved?.license ?: listed?.license,
+        license = NetBible.withNotice(versionId, saved?.license ?: listed?.license),
         isLicensed = LicensedBibles.isLicensed(versionId)
     )
 }

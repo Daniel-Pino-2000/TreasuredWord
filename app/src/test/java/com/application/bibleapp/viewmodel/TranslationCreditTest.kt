@@ -2,8 +2,11 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DownloadedVersionInfo
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.TextDirection
 import com.application.bibleapp.data.model.TranslationLicense
+import com.application.bibleapp.data.remote.HelloAoTranslationDto
+import com.application.bibleapp.data.remote.toBibleTranslation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -74,5 +77,43 @@ class TranslationCreditTest {
         val downloaded = mapOf("twi_asa" to DownloadedVersionInfo("twi_asa", schemaVersion = 5, name = "ASA", fullName = "ASA"))
 
         assertEquals("ASA", translationCreditFor("twi_asa", emptyList(), downloaded).title)
+    }
+
+    /** The NET Bible's catalog entry as it is since 2026-12-28: no `license`, and no notice unless given. */
+    private fun netEntry(licenseNotice: String? = null, id: String = NetBible.ID) = HelloAoTranslationDto(
+        id = id, name = "NET Bible", englishName = "NET Bible", shortName = "NETB", language = "eng",
+        numberOfBooks = 66, licenseUrl = "https://ebible.org/Scriptures/details.php?id=engnet",
+        licenseNotice = licenseNotice
+    ).toBibleTranslation()
+
+    @Test
+    fun `the NET Bible keeps its notice when the catalog sends none`() {
+        val license = translationCreditFor(NetBible.ID, listOf(netEntry()), emptyMap()).license!!
+
+        assertEquals(NetBible.NOTICE, license.notice)
+        assertEquals("https://ebible.org/Scriptures/details.php?id=engnet", license.url)
+    }
+
+    @Test
+    fun `a NET Bible already downloaded gets the notice, with or without a saved license`() {
+        listOf(netEntry().license, null).forEach { saved ->
+            val downloaded = mapOf(NetBible.ID to DownloadedVersionInfo(NetBible.ID, schemaVersion = 5, name = "NETB", license = saved))
+
+            assertEquals(NetBible.NOTICE, translationCreditFor(NetBible.ID, emptyList(), downloaded).license?.notice)
+        }
+    }
+
+    @Test
+    fun `a notice the catalog does send is used`() {
+        val net = listOf(netEntry(licenseNotice = "The catalog's own notice"))
+        val other = listOf(netEntry(licenseNotice = "Another Bible's notice", id = "eng_other"))
+
+        assertEquals("The catalog's own notice", translationCreditFor(NetBible.ID, net, emptyMap()).license?.notice)
+        assertEquals("Another Bible's notice", translationCreditFor("eng_other", other, emptyMap()).license?.notice)
+    }
+
+    @Test
+    fun `another translation without a notice gets none`() {
+        assertNull(translationCreditFor("eng_other", listOf(netEntry(id = "eng_other")), emptyMap()).license?.notice)
     }
 }
