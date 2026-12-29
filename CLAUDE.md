@@ -73,9 +73,12 @@ scale, with no credit card needed to keep it running.
   portrait and landscape. That means color roles only (no `Color(0x…)`, `Color.White`/`Black`
   outside `ui/theme`, except third-party branding like the Google button), a
   `ThemePaletteContrastTest` pair for every new text/icon-on-color combination, and a look at it
-  on the emulator in each theme. To switch quickly there, stop the app and write `theme_palette`
-  (`PARCHMENT`, `INK`, `GRAPHITE`, `SAGE`, `SLATE`, `ROSE`) and `theme_mode` (`LIGHT`, `DARK`)
-  into `shared_prefs/bible_prefs.xml` with `adb shell run-as com.treasuredword.app`. Ink is the
+  on the emulator in each theme. To switch there, use the debug build's command (#612), which
+  changes the open screen or sheet in place and prints the theme now set:
+  `adb -s emulator-5554 shell content call --uri content://com.treasuredword.app.debugtheme --method set --arg INK,DARK`
+  (`PARCHMENT`, `INK`, `GRAPHITE`, `SAGE`, `SLATE`, `ROSE`; `LIGHT`, `DARK`, `SYSTEM`; either part
+  can be left out). Never edit `shared_prefs/bible_prefs.xml` by hand: that has damaged the file
+  and lost the sign-in. Ink is the
   usual trouble spot: its primary and selection colors are solid black/white.
 - **Keyboard:** the activity is `adjustResize` (manifest), so the keyboard never pans the window.
   Every screen with a text field gets `keyboardScreenModifier` in `Navigation.kt` and
