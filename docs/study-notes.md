@@ -184,7 +184,7 @@ of these go to Bible Helper without a new decision.
 
 ### Recommendation
 
-1. **Aquifer Open Study Notes first** (#615): Spanish, Portuguese, French, Indonesian, Simplified
+1. **Aquifer Open Study Notes first** (#613): Spanish, Portuguese, French, Indonesian, Simplified
    Chinese and Swahili from one source. They're the Tyndale notes the app already shows, translated,
    so the study sheet, book introductions and download can mostly be reused.
 2. **Biblica Study Notes second** (#614): the whole Bible in the same six languages. Shorter, but
