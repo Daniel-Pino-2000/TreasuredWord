@@ -1020,6 +1020,10 @@
     <string name="study_notes_tab">Mga tala sa pag-aaral (%1$s)</string>
     <string name="commentary_english_only">Sa Ingles lang available ang komentaryong ito.</string>
     <string name="commentary_none_in_chapter">Walang tala ang komentaryong ito sa kabanatang ito.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">Saklaw nito ang Mga Awit, Hosea hanggang Malakias, Juan 3, Mga Gawa, Roma, 1 Corinto, Galacia hanggang Filemon, at 1 Pedro.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Basahin ang mga tala sa pag-aaral sa Ingles</string>
     <string name="commentary_whole_chapter">Basahin ang mga tala sa buong kabanata</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">Hindi ma-load ang komentaryo. %1$s</string>

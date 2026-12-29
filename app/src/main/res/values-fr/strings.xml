@@ -1043,6 +1043,10 @@
     <string name="study_notes_tab">Notes d\'étude (%1$s)</string>
     <string name="commentary_english_only">Ce commentaire n\'est disponible qu\'en anglais.</string>
     <string name="commentary_none_in_chapter">Ce commentaire n\'a pas de notes sur ce chapitre.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">Il couvre les Psaumes, d\'Osée à Malachie, Jean 3, les Actes, Romains, 1 Corinthiens, de Galates à Philémon et 1 Pierre.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Lire les notes d\'étude en anglais</string>
     <string name="commentary_whole_chapter">Lire les notes de tout le chapitre</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">Impossible de charger le commentaire. %1$s</string>

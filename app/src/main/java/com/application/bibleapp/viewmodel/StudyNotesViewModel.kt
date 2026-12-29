@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** One page of the study notes sheet (#487); links inside a page push another on top. */
 sealed interface StudyPage {
@@ -170,14 +171,31 @@ class StudyNotesViewModel(
         _sheet.value = null
     }
 
-    private val _commentary = MutableStateFlow(sourceChoice.load())
+    /** The remembered choice, kept while the app is in a language that doesn't offer it (#615). */
+    private var chosen: Commentary? = sourceChoice.load()
+
+    private val _commentaries = MutableStateFlow(Commentary.forLocale(Locale.ENGLISH))
+    /** The commentaries the app's language offers, in tab order ([useCommentaries]). */
+    val offeredCommentaries: StateFlow<List<Commentary>> = _commentaries.asStateFlow()
+
+    private val _commentary = MutableStateFlow(chosen?.takeIf { it in _commentaries.value })
     /**
      * Whose notes to show: a commentary, or null for the study notes. One remembered choice for the
      * study sheet's tabs (#503) and About this book's menu (#595).
      */
     val commentary: StateFlow<Commentary?> = _commentary.asStateFlow()
 
+    /** As [useEdition], for the commentaries: Rieger's is only offered in German (#615). */
+    fun useCommentaries(offered: List<Commentary>) {
+        if (offered == _commentaries.value) return
+        _commentaries.value = offered
+        _commentary.value = chosen?.takeIf { it in offered }
+    }
+
     fun selectCommentary(commentary: Commentary?) {
+        // Already shown: a page coming to rest isn't a new choice, and must not replace the remembered one.
+        if (commentary == _commentary.value) return
+        chosen = commentary
         _commentary.value = commentary
         sourceChoice.save(commentary)
     }

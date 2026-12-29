@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /**
  * The classic commentaries (#503): bible.helloao.org's chapter JSON, which notes a selection
@@ -218,5 +219,100 @@ class CommentariesTest {
         Commentary.entries.forEach { assertEquals(it, Commentary.fromApiId(it.apiId)) }
         assertNull(Commentary.fromApiId(null))
         assertNull(Commentary.fromApiId("no-longer-offered"))
+    }
+
+    @Test
+    fun `umlauts sent as HTML entities are read as letters, and anything else stays as written`() {
+        val chapter = CommentaryJson.parse(
+            """{"chapter": {"number": 3, "content": [{"type": "verse", "number": 1,
+                "content": ["&Uuml;ber gro&szlig;e B&auml;ume, sch&ouml;ne &Auml;pfel, &Ouml;l f&uuml;r &lsquo;alle&#39; &#x2013; &c. & Co; &unknown; &#0; &#xD800;"]}]}}"""
+        )
+        assertEquals(
+            "Über große Bäume, schöne Äpfel, Öl für ‘alle' – &c. & Co; &unknown; &#0; &#xD800;",
+            chapter.sections.single().text
+        )
+    }
+
+    @Test
+    fun `an entity can't bring markup in`() {
+        val text = HtmlEntities.decode("&lt;b&gt;nicht fett&lt;/b&gt;")
+        val block = StudyMarkup.parse(CommentaryText.toMarkup(text, lemmaDashes = false, german = true)).single()
+        assertEquals("<b>nicht fett</b>", block.text)
+        assertTrue(block.spans.none { it.bold })
+    }
+
+    private fun germanLinks(text: String): List<Pair<String, StudyLink>> =
+        StudyMarkup.parse(CommentaryText.toMarkup(text, lemmaDashes = false, german = true))
+            .flatMap { it.spans }.mapNotNull { span -> span.link?.let { span.text to it } }
+
+    @Test
+    fun `German references become reader links, with a comma or a colon`() {
+        assertEquals(
+            listOf(
+                "Römer 3,1-8" to StudyLink.Verse(45, 3, 1),
+                "1.Korinther 13,4" to StudyLink.Verse(46, 13, 4),
+                "1. Joh. 2:4" to StudyLink.Verse(62, 2, 4),
+                "Joh. 17, 3" to StudyLink.Verse(43, 17, 3),
+                "Offenb. 6:16-17" to StudyLink.Verse(66, 6, 16),
+                "5.Mo. 6, 5" to StudyLink.Verse(5, 6, 5),
+                "2. Könige 11:14" to StudyLink.Verse(12, 11, 14),
+                "1Kor. 15:27" to StudyLink.Verse(46, 15, 27),
+                "Zec 14:14" to StudyLink.Verse(38, 14, 14)
+            ),
+            germanLinks(
+                "Text: Römer 3,1-8\nSiehe 1.Korinther 13,4; 1. Joh. 2:4. und (Joh. 17, 3), Offenb. 6:16-17, " +
+                    "5.Mo. 6, 5, 2. Könige 11:14, 1Kor. 15:27 und Zec 14:14."
+            )
+        )
+    }
+
+    @Test
+    fun `a number that isn't part of the book's name stays outside the link`() {
+        assertEquals(
+            listOf("Röm. 8, 3" to StudyLink.Verse(45, 8, 3), "Joh. 5,3" to StudyLink.Verse(43, 5, 3), "Hosea 4,1" to StudyLink.Verse(28, 4, 1)),
+            germanLinks("Röm. 8, 3. Joh. 5,3 und im 2. Hosea 4,1")
+        )
+    }
+
+    @Test
+    fun `German text that names no known book stays text`() {
+        val text = "Kap. 4, 10 und V.8, Mose 9:23, Weisheit 1:6-12, Joh. 15, Römer 0,3 und um 3, 4 Uhr"
+        assertTrue(germanLinks(text).isEmpty())
+        assertEquals(text, StudyMarkup.parse(CommentaryText.toMarkup(text, lemmaDashes = false, german = true)).single().text)
+    }
+
+    @Test
+    fun `the old print's double hyphen is a hyphen, in German only`() {
+        fun shown(german: Boolean) =
+            StudyMarkup.parse(CommentaryText.toMarkup("Buß=Gebet, Not= und Trostwort, 1 = 1", lemmaDashes = false, german = german)).single().text
+        assertEquals("Buß-Gebet, Not- und Trostwort, 1 = 1", shown(german = true))
+        assertEquals("Buß=Gebet, Not= und Trostwort, 1 = 1", shown(german = false))
+    }
+
+    @Test
+    fun `a German sentence broken over two lines is one paragraph, a new sentence is its own`() {
+        val text = "Der Psalm gibt \nmit seiner Aufschrift zu erkennen,\n\nüber wen er ist.\nNeuer Absatz."
+        assertEquals(
+            listOf("Der Psalm gibt mit seiner Aufschrift zu erkennen, über wen er ist.", "Neuer Absatz."),
+            StudyMarkup.parse(CommentaryText.toMarkup(text, lemmaDashes = false, german = true)).map { it.text }
+        )
+        assertEquals(4, StudyMarkup.parse(CommentaryText.toMarkup(text, lemmaDashes = false)).size)
+    }
+
+    @Test
+    fun `Rieger is offered in German only, before the English commentaries`() {
+        val english = listOf(Commentary.MATTHEW_HENRY, Commentary.JAMIESON_FAUSSET_BROWN)
+        assertEquals(listOf(Commentary.RIEGER) + english, Commentary.forLocale(Locale.GERMANY))
+        listOf("en", "es", "fr", "pt-BR", "id", "fil", "sw", "ko", "zh-Hans").forEach {
+            assertEquals(it, english, Commentary.forLocale(Locale.forLanguageTag(it)))
+        }
+    }
+
+    @Test
+    fun `Rieger covers 28 books, the English commentaries may cover any`() {
+        assertEquals(28, (1..66).count(Commentary.RIEGER::covers))
+        assertTrue(listOf(19, 28, 39, 43, 46, 48, 57, 60).all(Commentary.RIEGER::covers))
+        assertTrue(listOf(1, 27, 40, 47, 58, 59, 61, 66).none(Commentary.RIEGER::covers))
+        assertTrue((1..66).all(Commentary.MATTHEW_HENRY::covers))
     }
 }

@@ -991,6 +991,10 @@
     <string name="study_notes_tab">Catatan studi (%1$s)</string>
     <string name="commentary_english_only">Tafsiran ini hanya tersedia dalam bahasa Inggris.</string>
     <string name="commentary_none_in_chapter">Tafsiran ini tidak memiliki catatan untuk pasal ini.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">Tafsiran ini mencakup Mazmur, Hosea sampai Maleakhi, Yohanes 3, Kisah Para Rasul, Roma, 1 Korintus, Galatia sampai Filemon, dan 1 Petrus.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Baca catatan studi berbahasa Inggris</string>
     <string name="commentary_whole_chapter">Baca catatan seluruh pasal</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">Tafsiran tidak dapat dimuat. %1$s</string>

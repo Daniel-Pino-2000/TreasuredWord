@@ -5,7 +5,7 @@ commentaries beside them in the study sheet (#503) and About this book (#595, [b
 from, their license, what the app must show, and how the app gets them. Read it before changing the
 notes, their credit, or how they're downloaded. In six other languages the notes are
 [Aquifer's](#aquifer-notes-in-six-languages-613), with [Biblica's](#biblica-notes-in-the-gaps-614) where
-those aren't finished. Bible text and its licenses are in
+those aren't finished, and in German there's [Rieger's commentary](#riegers-commentary-in-german-615). Bible text and its licenses are in
 [bible-licensing.md](bible-licensing.md).
 
 Last checked: 2026-12-23 (the commentaries' book introductions: 2026-12-28).
@@ -82,7 +82,8 @@ Nothing in the license costs money, limits a free app, or reaches the app's own 
 
 ## Known limits
 
-- English only. German, Filipino and Korean show them in English, with a line saying so; six other
+- English only. German (which also has [Rieger's commentary](#riegers-commentary-in-german-615)),
+  Filipino and Korean show them in English, with a line saying so; six other
   languages have [Aquifer's notes](#aquifer-notes-in-six-languages-613).
 - Next to the KJV, BSB or another version, the NLT phrases a note quotes won't always match the
   words above it.
@@ -224,7 +225,8 @@ and record it here before adding one.
 - **Credit** under every commentary page: "<catalog name> · Public domain · via bible.helloao.org",
   with "Public domain" linked to the Public Domain Mark and the site linked to bible.helloao.org,
   through `ExternalLinks` (`CommentaryCredit` in `components/CommentaryViews.kt`).
-- **English only**, like Tyndale's notes: in other app languages a line says so.
+- **English only**, like Tyndale's notes, except [Rieger's](#riegers-commentary-in-german-615): in other
+  app languages a line says so.
 - **The text isn't changed.** It's plain text in the API; the app only lays it out: a paragraph
   per line, a line in capitals as a heading, the words a Jamieson-Fausset-Brown note is on in bold
   with its "--" shown as a dash, and Bible references (e-Sword style, "Joh 3:16", "Co1 13:4") as
@@ -280,10 +282,40 @@ and record it here before adding one.
   commentary and chapter it asked for; nothing else about the reader is sent.
   `docs/privacy-policy.md` names it.
 
+## Rieger's commentary in German (#615)
+
+Carl Heinrich Rieger's devotional reflections, printed in Stuttgart in 1833 and 1835, public domain
+([license and research](#rieger-german)). Catalog id `rieger`, "Carl Heinrich Riegers Kommentar".
+Checked 2026-12-29 on its whole text: 740 notes in 324 chapters.
+
+- **Offered only when the app is in German**, as the tab right after the study notes
+  (`Commentary.forLocale`). The study notes stay the default, since Rieger covers under half of the
+  books. If the app's language changes, the choice is put aside, and comes back with German.
+- **28 books:** Psalms, Hosea to Malachi, John (chapter 3 only), Acts, Romans, 1 Corinthians,
+  Galatians to Philemon and 1 Peter. Nahum 2 is missing too. Anywhere else the tab says there are no
+  notes, lists what it covers, and has a button to the English study notes. The app knows the books
+  (`Commentary.books`), so for the others it asks the site nothing and says so offline too.
+- **Not in About this book:** it has no book introductions in the API (some stand inside a book's first
+  note, and show there). With Rieger chosen in the study sheet, About this book shows the study notes'.
+- **Credit:** "Carl Heinrich Riegers Kommentar · Public domain · via bible.helloao.org", with "Public
+  domain" linked to CrossWire's module page, which the catalog gives as its license.
+- **The words aren't changed.** The app decodes the HTML entities (`&uuml;` → ü, `HtmlEntities`), sets
+  the old print's double hyphen as a hyphen ("Buß=Gebet" → "Buß-Gebet"), joins sentences the file breaks over two lines, and links references written
+  the German way ("Römer 3,1-8", "1. Joh. 2:4", `GermanReferences`). "Kap. 4, 10" and "V.8" name no
+  book and stay text. The old spelling ("GOtt", "HErr") stays.
+- **Bible Helper:** public domain would allow it, but it doesn't go to Bible Helper or any AI feature,
+  like the other notes.
+- **Same delivery and privacy** as the other commentaries (the same
+  host, a chapter at a time, kept for offline), so no new service or kind of data.
+- **Known limits in the source:** some references follow Luther's verse numbering, which differs by a
+  few verses from the app's in the Psalms and the minor prophets. The file puts its note on Hosea 14,10
+  at Joel 1:1 and the one on Jonah 2,11 at Jonah 3:1; each note's first line says what it's really on.
+
 ## Other languages: sources found (#585)
 
-Aquifer Open Study Notes ([above](#aquifer-notes-in-six-languages-613)) and Biblica's
-([above](#biblica-notes-in-the-gaps-614)) are now in the app; the rest is research only. Checked 2026-12-28 on each source's own page, and
+Aquifer Open Study Notes ([above](#aquifer-notes-in-six-languages-613)), Biblica's
+([above](#biblica-notes-in-the-gaps-614)) and Rieger's ([above](#riegers-commentary-in-german-615)) are now
+in the app; the rest is research only. Checked 2026-12-28 on each source's own page, and
 coverage counted from its files. Accepted means public domain, CC0, CC BY or CC BY-SA, with no fee
 and no ads or AI condition. CC BY-SA and public domain don't bar AI use, but like today's notes none
 of these go to Bible Helper without a new decision.

@@ -1019,6 +1019,10 @@
     <string name="study_notes_tab">Maelezo ya kujifunza (%1$s)</string>
     <string name="commentary_english_only">Ufafanuzi huu unapatikana kwa Kiingereza tu.</string>
     <string name="commentary_none_in_chapter">Ufafanuzi huu hauna maelezo kuhusu sura hii.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">Unahusu Zaburi, Hosea hadi Malaki, Yohana 3, Matendo, Warumi, 1 Wakorintho, Wagalatia hadi Filemoni, na 1 Petro.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Soma maelezo ya kujifunza ya Kiingereza</string>
     <string name="commentary_whole_chapter">Soma maelezo ya sura nzima</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">Ufafanuzi haukuweza kupakiwa. %1$s</string>
