@@ -1001,13 +1001,16 @@
     <string name="study_notes_english_only">Die Studienanmerkungen gibt es nur auf Englisch.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">Kostenlose Studienanmerkungen in deiner Sprache: was jeder Vers bedeutet, sein Hintergrund und die Personen und Themen darum herum. Es sind die Anmerkungen von Tyndale House Publishers, bearbeitet von Mission Mutual (Aquifer). Lade sie einmal herunter und lies sie überall, auch offline.</string>
-    <string name="study_notes_some_books_english">Für einige Bücher gibt es noch keine Anmerkungen in deiner Sprache. Sie erscheinen auf Englisch.</string>
+    <string name="study_notes_gaps_biblica">Für einige Bücher gibt es diese Anmerkungen noch nicht in deiner Sprache. Dort liest du kürzere von Biblica zu ganzen Abschnitten.</string>
+    <string name="study_notes_psalms_english">Für die meisten Psalmen gibt es noch keine Anmerkungen in deiner Sprache. Sie erscheinen auf Englisch.</string>
+    <string name="study_notes_biblica">Die ausführlicheren Anmerkungen gibt es für dieses Kapitel noch nicht in deiner Sprache. Diese kürzeren zu ganzen Abschnitten sind von Biblica.</string>
     <string name="study_notes_not_in_language">Hier gibt es noch keine Studienanmerkungen in deiner Sprache, deshalb sind diese auf Englisch.</string>
     <string name="study_notes_not_in_language_download">Hier gibt es noch keine Studienanmerkungen in deiner Sprache. Du kannst die englischen herunterladen.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">Diese Anmerkungen gibt es auch in deiner Sprache.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">Bearbeitet nach %1$s.</string>
+    <string name="study_notes_credit_translated">Übersetzt von %1$s.</string>
     <string name="study_notes_credit_changes">TreasuredWord hat nur das Layout geändert.</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord hat den Text von traditionellem in vereinfachtes Chinesisch umgewandelt und das Layout geändert.</string>
     <!-- Classic commentaries in the study sheet (#503) -->

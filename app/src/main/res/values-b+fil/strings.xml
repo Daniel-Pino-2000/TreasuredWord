@@ -1003,13 +1003,16 @@
     <string name="study_notes_english_only">Sa Ingles lang available ang mga tala sa pag-aaral.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">Libreng mga tala sa pag-aaral sa iyong wika tungkol sa kahulugan ng bawat talata, ang pinagmulan nito, at ang mga tao at tema sa paligid nito. Mga tala ito ng Tyndale House Publishers na inangkop ng Mission Mutual (Aquifer). I-download nang isang beses para mabasa kahit saan, kahit offline.</string>
-    <string name="study_notes_some_books_english">Wala pang mga tala sa iyong wika ang ilang aklat. Sa Ingles ipinapakita ang mga iyon.</string>
+    <string name="study_notes_gaps_biblica">Wala pa ang mga talang ito sa iyong wika para sa ilang aklat. Doon, mas maiikling tala ng Biblica tungkol sa buong mga sipi ang mababasa mo.</string>
+    <string name="study_notes_psalms_english">Wala pang mga tala sa iyong wika ang karamihan sa mga Awit. Sa Ingles ipinapakita ang mga iyon.</string>
+    <string name="study_notes_biblica">Hindi pa saklaw ng mas kumpletong mga tala ang kabanatang ito sa iyong wika. Mula sa Biblica ang mas maiikling talang ito tungkol sa buong mga sipi.</string>
     <string name="study_notes_not_in_language">Wala pang mga tala sa pag-aaral sa iyong wika dito, kaya nasa Ingles ang mga ito.</string>
     <string name="study_notes_not_in_language_download">Wala pang mga tala sa pag-aaral sa iyong wika dito. Puwede mong i-download ang nasa Ingles.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">Available din ang mga talang ito sa iyong wika.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">Inangkop mula sa %1$s.</string>
+    <string name="study_notes_credit_translated">Isinalin ng %1$s.</string>
     <string name="study_notes_credit_changes">Ang layout lang ang binago ng TreasuredWord.</string>
     <string name="study_notes_credit_changes_chinese">Ginawang Simplified Chinese ng TreasuredWord ang tekstong Traditional Chinese at binago ang layout.</string>
     <!-- Classic commentaries in the study sheet (#503) -->

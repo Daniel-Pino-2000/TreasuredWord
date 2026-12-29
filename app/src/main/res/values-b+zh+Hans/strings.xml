@@ -973,13 +973,16 @@
     <string name="study_notes_english_only">研读注释仅提供英文版。</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">用你的语言写成的免费研读注释：每节经文的含义、背景，以及相关的人物和主题。内容来自 Tyndale House Publishers 的注释，由 Mission Mutual (Aquifer) 改编。下载一次，随时随地都能阅读，离线也可以。</string>
-    <string name="study_notes_some_books_english">有些书卷还没有你的语言的注释，会以英文显示。</string>
+    <string name="study_notes_gaps_biblica">有些书卷还没有你的语言的这类注释，你会读到 Biblica 针对整段经文的较短注释。</string>
+    <string name="study_notes_psalms_english">大部分诗篇还没有你的语言的注释，会以英文显示。</string>
+    <string name="study_notes_biblica">更详细的注释还没有涵盖你的语言的这一章。这些针对整段经文的较短注释来自 Biblica。</string>
     <string name="study_notes_not_in_language">这里还没有你的语言的研读注释，因此显示英文版。</string>
     <string name="study_notes_not_in_language_download">这里还没有你的语言的研读注释。你可以下载英文版。</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">这些注释也有你的语言版本。</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">改编自 %1$s。</string>
+    <string name="study_notes_credit_translated">由 %1$s 翻译。</string>
     <string name="study_notes_credit_changes">TreasuredWord 仅更改了排版。</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord 将文字从繁体转换为简体，并更改了排版。</string>
     <!-- Classic commentaries in the study sheet (#503) -->

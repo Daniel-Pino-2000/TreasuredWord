@@ -91,6 +91,33 @@ class AquiferDatabaseBuilderTest {
         }
     }
 
+    /** Biblica's notes (#614) go in only where they reach a chapter Aquifer's don't, with ids of their own. */
+    @Test
+    fun biblicaFillsOnlyTheGaps() {
+        val files = mapOf(
+            StudyFile.Kind.NOTES to zip("notes", item("1", 1, "43003016", "43003016", "<p>Amor</p>")),
+            StudyFile.Kind.BIBLICA_NOTES to zip(
+                "biblica",
+                item("7", 7, "43003001", "43003036", "<p>Cubierto</p>"),
+                item("9", 9, "43005001", "43005047", "<p>Betesda</p>"),
+                item("8", 8, "43003022", "43004054", "<p>Una <data class=\"resource-ref\" data-content-id=\"99\">mujer</data></p>")
+            )
+        )
+        val target = File(folder, "gaps.sqlite")
+        AquiferDatabaseBuilder(context, StudyEdition.SPANISH).build(files, target) {}
+        val base = StudyEdition.SPANISH.biblicaIdBase
+        SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            assertEquals(
+                listOf(
+                    "${StudyEdition.SPANISH.noteIdBase + 1}|<p><b><a href=\"ref:43.3.16\">3:16</a></b> Amor</p>",
+                    "${base + 1}|<p><b><a href=\"ref:43.3.22\">3:22–4:54</a></b> Una mujer</p>",
+                    "${base + 2}|<p><b><a href=\"ref:43.5.1\">5:1-47</a></b> Betesda</p>"
+                ),
+                db.strings("SELECT id, body FROM notes ORDER BY id")
+            )
+        }
+    }
+
     @Test
     fun aDownloadWithNoNotesIsRefused() {
         val files = mapOf(StudyFile.Kind.NOTES to zip("notes"))

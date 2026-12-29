@@ -20,6 +20,7 @@ import com.application.bibleapp.utils.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,8 +91,14 @@ class StudyNotesViewModelTest {
         var failure: Exception? by english::failure
         val own = StudyNote(StudyEdition.SPANISH.noteIdBase + 1, 43, StudyRange(3, 16, 3, 16), "<p>Un versículo</p>")
         val profile = StudyArticle(5, StudyArticleKind.PROFILE, "Nicodemo", 43, StudyRange(3, 1, 3, 21), "<p>Perfil</p>")
-        override suspend fun notesTouching(bookId: Int, chapter: Int) = if (bookId == 43 && chapter == 3) listOf(own) else emptyList()
-        override suspend fun note(id: Long) = own.takeIf { it.id == id }
+        /** Biblica's (#614), on a passage that runs into John 3, which has its own. */
+        val biblica = StudyNote(StudyEdition.SPANISH.biblicaIdBase + 1, 43, StudyRange(3, 1, 4, 54), "<p>Un pasaje</p>")
+        override suspend fun notesTouching(bookId: Int, chapter: Int) = when {
+            bookId == 43 && chapter == 3 -> listOf(own, biblica)
+            bookId == 43 && chapter == 4 -> listOf(biblica)
+            else -> emptyList()
+        }
+        override suspend fun note(id: Long) = listOf(own, biblica).find { it.id == id }
         override suspend fun article(id: Long) = profile.takeIf { it.id == id }
         override suspend fun articlesTouching(bookId: Int, chapter: Int) = listOf(profile).filter { bookId == 43 }
         override suspend fun articlesForBook(bookId: Int) = listOf(StudyArticleSummary(5, StudyArticleKind.PROFILE, "Nicodemo", false))
@@ -300,6 +307,23 @@ class StudyNotesViewModelTest {
 
         viewModel.startDownload(StudyEdition.ENGLISH)
         assertEquals(StudyEdition.ENGLISH, (viewModel.content(isaiah1) as StudyPageContent.Passage).edition)
+    }
+
+    @Test
+    fun `Biblica's notes show, and are credited, only where the Spanish ones have none`() = runTest {
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource()))
+        val john3 = viewModel.content(john316) as StudyPageContent.Passage
+        assertEquals(listOf("<p>Un versículo</p>"), john3.notes.notes.map { it.body })
+        assertFalse(john3.biblica)
+
+        val john4 = viewModel.content(StudyPage.Passage(43, 4, listOf(10))) as StudyPageContent.Passage
+        assertEquals(listOf("<p>Un pasaje</p>"), john4.notes.notes.map { it.body })
+        assertTrue(john4.biblica)
+        assertEquals(StudyEdition.SPANISH, john4.edition) // in the app's language, so no line about English
+        assertTrue(john4.credits.isEmpty())
+
+        val note = viewModel.content(StudyPage.Note(StudyEdition.SPANISH.biblicaIdBase + 1)) as StudyPageContent.Note
+        assertEquals(StudyEdition.SPANISH, note.edition)
     }
 
     @Test

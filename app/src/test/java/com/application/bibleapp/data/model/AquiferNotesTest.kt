@@ -1,6 +1,7 @@
 package com.application.bibleapp.data.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -111,5 +112,16 @@ class AquiferNotesTest {
             assertTrue(edition.files.all { it.url.startsWith("https://github.com/") && it.sha256.length == 64 && it.bytes > 0 })
         }
         assertNull(StudyEdition.ofNote(99_999_999))
+    }
+
+    @Test
+    fun `Biblica's note ids are told from the edition's own`() {
+        StudyEdition.entries.forEach { edition ->
+            assertEquals(edition, StudyEdition.ofNote(edition.biblicaIdBase + 751))
+            assertTrue(StudyEdition.isBiblica(edition.biblicaIdBase + 1))
+            assertFalse(StudyEdition.isBiblica(edition.noteIdBase + 16_923))
+        }
+        // Only where Aquifer's aren't finished.
+        assertEquals(listOf(StudyEdition.SPANISH, StudyEdition.SWAHILI), StudyEdition.entries.filter { it.hasBiblica })
     }
 }

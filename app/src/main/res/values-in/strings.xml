@@ -974,13 +974,16 @@
     <string name="study_notes_english_only">Catatan studi hanya tersedia dalam bahasa Inggris.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">Catatan studi gratis dalam bahasamu tentang makna setiap ayat, latar belakangnya, serta tokoh dan tema di sekitarnya. Ini adalah catatan Tyndale House Publishers yang diadaptasi oleh Mission Mutual (Aquifer). Unduh sekali untuk membacanya di mana saja, bahkan saat offline.</string>
-    <string name="study_notes_some_books_english">Beberapa kitab belum memiliki catatan dalam bahasamu. Kitab itu ditampilkan dalam bahasa Inggris.</string>
+    <string name="study_notes_gaps_biblica">Beberapa kitab belum memiliki catatan ini dalam bahasamu. Di sana kamu akan membaca catatan yang lebih singkat dari Biblica, tentang satu bagian utuh.</string>
+    <string name="study_notes_psalms_english">Sebagian besar Mazmur belum memiliki catatan dalam bahasamu. Mazmur itu ditampilkan dalam bahasa Inggris.</string>
+    <string name="study_notes_biblica">Catatan yang lebih lengkap belum mencakup pasal ini dalam bahasamu. Catatan yang lebih singkat ini, tentang satu bagian utuh, berasal dari Biblica.</string>
     <string name="study_notes_not_in_language">Belum ada catatan studi dalam bahasamu di sini, jadi catatan ini dalam bahasa Inggris.</string>
     <string name="study_notes_not_in_language_download">Belum ada catatan studi dalam bahasamu di sini. Kamu bisa mengunduh yang berbahasa Inggris.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">Catatan ini juga tersedia dalam bahasamu.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">Diadaptasi dari %1$s.</string>
+    <string name="study_notes_credit_translated">Diterjemahkan oleh %1$s.</string>
     <string name="study_notes_credit_changes">TreasuredWord hanya mengubah tata letaknya.</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord mengubah teks dari aksara Mandarin Tradisional ke Sederhana serta tata letaknya.</string>
     <!-- Classic commentaries in the study sheet (#503) -->

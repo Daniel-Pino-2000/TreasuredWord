@@ -974,13 +974,16 @@
     <string name="study_notes_english_only">연구 노트는 영어로만 제공돼요.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">각 구절의 의미와 배경, 관련된 인물과 주제를 내 언어로 설명하는 무료 연구 노트예요. Tyndale House Publishers의 노트를 Mission Mutual(Aquifer)이 각색했어요. 한 번만 다운로드하면 오프라인에서도 어디서나 읽을 수 있어요.</string>
-    <string name="study_notes_some_books_english">일부 책은 아직 내 언어로 된 노트가 없어서 영어로 표시돼요.</string>
+    <string name="study_notes_gaps_biblica">일부 책에는 아직 내 언어로 된 이 노트가 없어요. 그런 곳에서는 단락 전체를 다루는 Biblica의 더 짧은 노트를 볼 수 있어요.</string>
+    <string name="study_notes_psalms_english">시편 대부분은 아직 내 언어로 된 노트가 없어서 영어로 표시돼요.</string>
+    <string name="study_notes_biblica">더 자세한 노트는 아직 내 언어로 이 장을 다루지 않아요. 단락 전체를 다루는 이 짧은 노트는 Biblica의 것이에요.</string>
     <string name="study_notes_not_in_language">여기에는 아직 내 언어로 된 연구 노트가 없어서 영어로 표시돼요.</string>
     <string name="study_notes_not_in_language_download">여기에는 아직 내 언어로 된 연구 노트가 없어요. 영어 노트를 다운로드할 수 있어요.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">이 노트는 내 언어로도 볼 수 있어요.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">%1$s에서 각색.</string>
+    <string name="study_notes_credit_translated">%1$s 번역.</string>
     <string name="study_notes_credit_changes">TreasuredWord는 레이아웃만 바꿨어요.</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord가 번체 중국어를 간체로 변환하고 레이아웃을 바꿨어요.</string>
     <!-- Classic commentaries in the study sheet (#503) -->

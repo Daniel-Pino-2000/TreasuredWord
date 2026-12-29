@@ -1043,13 +1043,16 @@
     <string name="study_notes_english_only">Las notas de estudio solo están disponibles en inglés.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">Notas de estudio gratuitas en tu idioma sobre lo que significa cada versículo, su contexto y las personas y temas que lo rodean. Son las notas de Tyndale House Publishers, adaptadas por Mission Mutual (Aquifer). Descárgalas una vez y léelas donde quieras, incluso sin conexión.</string>
-    <string name="study_notes_some_books_english">Algunos libros aún no tienen notas en tu idioma. Esos se muestran en inglés.</string>
+    <string name="study_notes_gaps_biblica">Algunos libros aún no tienen estas notas en tu idioma. Ahí leerás otras más breves de Biblica, sobre pasajes completos.</string>
+    <string name="study_notes_psalms_english">La mayoría de los Salmos aún no tienen notas en tu idioma. Esos se muestran en inglés.</string>
+    <string name="study_notes_biblica">Las notas más completas aún no cubren este capítulo en tu idioma. Estas, más breves y sobre pasajes completos, son de Biblica.</string>
     <string name="study_notes_not_in_language">Aquí aún no hay notas de estudio en tu idioma, así que estas están en inglés.</string>
     <string name="study_notes_not_in_language_download">Aquí aún no hay notas de estudio en tu idioma. Puedes descargar las notas en inglés.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">Estas notas también están disponibles en tu idioma.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">Adaptado de %1$s.</string>
+    <string name="study_notes_credit_translated">Traducido por %1$s.</string>
     <string name="study_notes_credit_changes">TreasuredWord solo cambió el formato.</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord convirtió el texto de chino tradicional a simplificado y cambió el formato.</string>
     <!-- Classic commentaries in the study sheet (#503) -->

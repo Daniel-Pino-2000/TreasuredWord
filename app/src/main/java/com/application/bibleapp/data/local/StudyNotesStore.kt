@@ -117,6 +117,9 @@ class StudyNotesStore(context: Context, private val edition: StudyEdition) : Stu
                     if (format != FORMAT) throw IOException("Unexpected study notes format $format")
                 }
                 if (!unpacked.renameTo(file)) throw IOException("Couldn't save the study notes")
+                // An earlier release's notes in this language are no use any more.
+                folder.listFiles { old -> old.name.startsWith("aquifer-${edition.tag}-v") && old.name != file.name && old.name.endsWith(".sqlite") }
+                    ?.forEach { SQLiteDatabase.deleteDatabase(it) }
                 onProgress(1f)
             } finally {
                 fetched.values.forEach { it.delete() }
@@ -239,7 +242,10 @@ class StudyNotesStore(context: Context, private val edition: StudyEdition) : Stu
         private const val DOWNLOAD_TIMEOUT_MS = 5 * 60_000L
 
         /** A new build or release of the notes gets a new name, so a phone never mixes two. */
-        private fun databaseName(edition: StudyEdition) =
-            if (edition == StudyEdition.ENGLISH) "study-notes-v1.sqlite" else "aquifer-${edition.tag}-v1.sqlite"
+        private fun databaseName(edition: StudyEdition) = when {
+            edition == StudyEdition.ENGLISH -> "study-notes-v1.sqlite"
+            edition.hasBiblica -> "aquifer-${edition.tag}-v2.sqlite" // v1 had only Aquifer's (#614)
+            else -> "aquifer-${edition.tag}-v1.sqlite"
+        }
     }
 }
