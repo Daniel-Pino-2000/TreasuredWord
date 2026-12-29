@@ -70,8 +70,12 @@ sealed interface StudyPageContent {
         val notes: PassageNotes,
         val articles: List<StudyArticle>,
         val edition: StudyEdition,
+        /** Whose notes and articles these are; Biblica's notes are credited by [biblica] instead. */
         val credits: Set<StudyEdition> = setOf(edition)
-    ) : StudyPageContent
+    ) : StudyPageContent {
+        /** The notes are Biblica's, where Aquifer has none on the chapter yet (#614). */
+        val biblica: Boolean get() = (notes.notes.firstOrNull() ?: notes.nearest)?.let { StudyEdition.isBiblica(it.id) } == true
+    }
     data class Note(val note: StudyNote, val edition: StudyEdition) : StudyPageContent
     data class Article(val article: StudyArticle, val edition: StudyEdition) : StudyPageContent
     data class Intro(val intro: StudyBookIntro, val edition: StudyEdition) : StudyPageContent
@@ -257,7 +261,7 @@ class StudyNotesViewModel(
 
     /** The first edition on the phone that has something on the chapter, so a chapter never mixes languages. */
     private suspend fun passage(page: StudyPage.Passage): StudyPageContent {
-        val (edition, notes) = firstWith { notesTouching(page.bookId, page.chapter).ifEmpty { null } }
+        val (edition, notes) = firstWith { StudyNoteMatching.oneSource(notesTouching(page.bookId, page.chapter)).ifEmpty { null } }
             ?: when (val missing = missing()) {
                 is StudyPageContent.NotDownloaded -> return missing
                 else -> _edition.value to emptyList<StudyNote>()
@@ -265,11 +269,12 @@ class StudyNotesViewModel(
         val articles = articles({ articlesTouching(page.bookId, page.chapter) }, StudyArticle::id)
             .map { (from, all) -> from to StudyNoteMatching.articlesOn(all, page.chapter, page.verses) }
             .filter { it.second.isNotEmpty() }
+        val own = if (notes.any { StudyEdition.isBiblica(it.id) }) emptySet() else setOf(edition)
         return StudyPageContent.Passage(
             StudyNoteMatching.passage(notes, page.chapter, page.verses),
             articles.flatMap { it.second },
             edition,
-            setOf(edition) + articles.map { it.first }
+            own + articles.map { it.first }
         )
     }
 

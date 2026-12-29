@@ -100,6 +100,10 @@ private const val AQUIFER_URL = "https://github.com/BibleAquifer/AquiferOpenStud
 private const val AQUIFER_SITE_NAME = "github.com/BibleAquifer"
 /** What Aquifer's are adapted from, in the words of its own notice (#613). */
 private const val TYNDALE_ORIGINAL = "Tyndale Open Study Notes © 2023 Tyndale House Publishers"
+private const val BIBLICA_CREDIT = "Biblica Study Notes · © 2023 Biblica Inc."
+private const val BIBLICA_URL = "https://github.com/BibleAquifer/BiblicaStudyNotes"
+/** Who put Biblica's notes into the app's languages, as its notice says (#614). */
+private const val BIBLICA_TRANSLATOR = "Mission Mutual"
 private const val LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 private const val LICENSE_NAME = "CC BY-SA 4.0"
 
@@ -259,6 +263,7 @@ internal fun StudyPageView(
                 )
                 is StudyPageContent.Passage -> {
                     StudyLanguageLine(shown.edition, viewModel)
+                    if (shown.biblica) StudyNotice(stringResource(R.string.study_notes_biblica))
                     val nearest = shown.notes.nearest
                     when {
                         shown.notes.notes.isNotEmpty() -> shown.notes.notes.forEach { note ->
@@ -277,9 +282,9 @@ internal fun StudyPageView(
                             onOpen = { onLink(StudyLink.Article(it)) }
                         )
                     }
-                    StudyNotesCredit(links, shown.credits)
+                    StudyNotesCredit(links, shown.credits, biblica = shown.biblica)
                 }
-                is StudyPageContent.Note -> StudyPageBody(shown.note.body, shown.edition, viewModel, onLink, links)
+                is StudyPageContent.Note -> StudyPageBody(shown.note.body, shown.edition, viewModel, onLink, links, StudyEdition.isBiblica(shown.note.id))
                 is StudyPageContent.Article -> StudyPageBody(shown.article.body, shown.edition, viewModel, onLink, links)
                 is StudyPageContent.Intro -> StudyPageBody(shown.intro.body, shown.edition, viewModel, onLink, links)
             }
@@ -310,11 +315,12 @@ private fun StudyPageBody(
     edition: StudyEdition,
     viewModel: StudyNotesViewModel,
     onLink: (StudyLink) -> Unit,
-    links: ExternalLinks
+    links: ExternalLinks,
+    biblica: Boolean = false
 ) {
     StudyLanguageLine(edition, viewModel)
     StudyBody(body, onLink)
-    StudyNotesCredit(links, setOf(edition))
+    StudyNotesCredit(links, if (biblica) emptySet() else setOf(edition), biblica = biblica)
 }
 
 @Composable
@@ -518,7 +524,8 @@ internal fun StudyDownloadPrompt(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        if (edition.partial) StudyNotice(stringResource(R.string.study_notes_some_books_english))
+        if (edition.hasBiblica) StudyNotice(stringResource(R.string.study_notes_gaps_biblica))
+        if (edition.psalmsInEnglish) StudyNotice(stringResource(R.string.study_notes_psalms_english))
         when (state) {
             is StudyDownloadState.Downloading -> {
                 LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
@@ -549,16 +556,22 @@ internal fun StudyDownloadPrompt(
  * Who the notes on a page are by, a line per edition in [editions]:
  * "Tyndale Open Study Notes · © 2022 Tyndale House Publishers · CC BY-SA 4.0 · tyndaleopenresources.com", or
  * "Aquifer Open Study Notes · © 2026 Mission Mutual · CC BY-SA 4.0 · github.com/BibleAquifer · Adapted from Tyndale…"
- * and what the app changed (#613). [divider] off for About this book's introduction, where it sits
+ * and what the app changed (#613). [biblica] adds Biblica's, first, when the notes are theirs (#614).
+ * [divider] off for About this book's introduction, where it sits
  * between sections, not at the end of a page (#595).
  */
 @Composable
-internal fun StudyNotesCredit(links: ExternalLinks, editions: Set<StudyEdition>, divider: Boolean = true) {
+internal fun StudyNotesCredit(links: ExternalLinks, editions: Set<StudyEdition>, divider: Boolean = true, biblica: Boolean = false) {
     Column(
         modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         if (divider) CreditDivider()
+        if (biblica) {
+            val translated = stringResource(R.string.study_notes_credit_translated, BIBLICA_TRANSLATOR)
+            val changes = stringResource(R.string.study_notes_credit_changes)
+            StudyCreditLine(BIBLICA_CREDIT, BIBLICA_URL, AQUIFER_SITE_NAME, "$translated $changes", links)
+        }
         editions.sorted().asReversed().forEach { edition ->
             if (edition == StudyEdition.ENGLISH) {
                 StudyCreditLine(TYNDALE_CREDIT, TYNDALE_URL, TYNDALE_SITE_NAME, adaptation = null, links)

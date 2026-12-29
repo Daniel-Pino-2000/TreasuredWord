@@ -4,7 +4,8 @@ The record for the study notes in the reader and in About this book (#487), and 
 commentaries beside them in the study sheet (#503) and About this book (#595, [below](#classic-commentaries)): where they come
 from, their license, what the app must show, and how the app gets them. Read it before changing the
 notes, their credit, or how they're downloaded. In six other languages the notes are
-[Aquifer's](#aquifer-notes-in-six-languages-613). Bible text and its licenses are in
+[Aquifer's](#aquifer-notes-in-six-languages-613), with [Biblica's](#biblica-notes-in-the-gaps-614) where
+those aren't finished. Bible text and its licenses are in
 [bible-licensing.md](bible-licensing.md).
 
 Last checked: 2026-12-23 (the commentaries' book introductions: 2026-12-28).
@@ -99,7 +100,8 @@ Mutual, CC BY-SA 4.0 ([license and research](#aquifer-open-study-notes)). Checke
 - **From Aquifer's own releases, never from a copy of ours.** When the reader taps Download, the app
   fetches that language's JSON zips from `https://github.com/BibleAquifer/<repository>/releases/download/<release>/<language>-json.zip`,
   checks each one's SHA-256, and turns them into the same SQLite tables as Tyndale's file on the
-  phone (`AquiferDatabaseBuilder`, `AquiferNotes`), at `files/study_notes/aquifer-<language>-v1.sqlite`.
+  phone (`AquiferDatabaseBuilder`, `AquiferNotes`), at `files/study_notes/aquifer-<language>-v1.sqlite`
+  (`-v2` in Spanish and Swahili, which have Biblica's too).
   Nothing from Aquifer is in this repo or on its releases; unit tests use made-up notes.
 - `StudyEdition` holds every URL, size and checksum. Releases: notes `v2026-12-17`, book
   introductions, summaries and themes `v2026-09-18`, profiles `v2026-10-23`.
@@ -110,16 +112,17 @@ Mutual, CC BY-SA 4.0 ([license and research](#aquifer-open-study-notes)). Checke
 
 | Language | Download | Verse notes | Introductions | People (of 124) | Themes (of 299) |
 | --- | --- | --- | --- | --- | --- |
-| Spanish | 4.8 MB | 13,403: no 2 Chronicles–Esther, Ecclesiastes, Song of Songs or Jeremiah–Malachi, part of 1 Chronicles | 66 | 124 | none |
+| Spanish | 5.3 MB with Biblica's | 13,403: no 2 Chronicles–Esther, Ecclesiastes, Song of Songs or Jeremiah–Malachi, part of 1 Chronicles | 66 | 124 | none |
 | Portuguese | 6.4 MB | 16,921 | 66 | 124 | 299 |
 | French | 6.3 MB | 16,914 (8 more are empty and left out) | 66 | 124 | 138 |
 | Indonesian | 5.5 MB | 16,923 | 66 | 124 | 9 |
 | Chinese | 6.7 MB | 16,923 | 66 | 124 | 299 |
-| Swahili | 2.8 MB | 5,063, in 16 books | 66 | 124 | 299 |
+| Swahili | 3.3 MB with Biblica's | 5,063, in 16 books | 66 | 124 | 299 |
 
 ### Where a language has nothing
 
-- A chapter with no notes in the language shows Tyndale's English ones, with a line saying so. If the
+- In Spanish and Swahili, a chapter Aquifer doesn't reach shows [Biblica's](#biblica-notes-in-the-gaps-614).
+- A chapter with no notes in the language at all shows Tyndale's English ones, with a line saying so. If the
   English notes aren't on the phone, the sheet says there are none yet and offers them.
 - People and themes with no translation are listed in English too, once the English notes are on the
   phone. Aquifer's files don't say where an article belongs, so
@@ -154,8 +157,40 @@ Mutual, CC BY-SA 4.0 ([license and research](#aquifer-open-study-notes)). Checke
 
 1. Check the repository's README still gives the same license.
 2. Put the new release, sizes and SHA-256s (`gh release view -R BibleAquifer/<repository> --json assets`)
-   in `StudyEdition`, raise the `-v1` in `StudyNotesStore.databaseName`, and update this page.
+   in `StudyEdition`, raise the version in `StudyNotesStore.databaseName`, and update this page. If
+   Spanish or Swahili is complete by then, its Biblica file can go.
 3. If articles were added, run `build_study_article_table.py` again.
+
+## Biblica notes in the gaps (#614)
+
+Aquifer's Spanish notes miss 287 chapters and its Swahili ones 888. There the app shows Biblica Study
+Notes, © 2023 Biblica Inc., translated by Mission Mutual, CC BY-SA 4.0
+([license and research](#biblica-study-notes)). Checked 2026-12-29.
+
+| Language | Chapters Aquifer misses | Filled by Biblica | Still English |
+| --- | --- | --- | --- |
+| Spanish | 287: 22 whole books and part of 1 Chronicles | 287, with 91 notes | none |
+| Swahili | 888: 50 whole books | 756, with 426 notes | 132 Psalms |
+
+- **Why only the gaps, and not a source of its own in the menu:** where Aquifer has notes, they're
+  verse by verse and Biblica's one note for several chapters adds little, so a second source would be
+  another tab and download for text most readers would skip. In a gap it's the only one in their
+  language. For the same reason the four languages Aquifer covers whole don't get it.
+- **One download.** `<language>-json.zip` from
+  [BiblicaStudyNotes](https://github.com/BibleAquifer/BiblicaStudyNotes/releases/tag/v2026-11-02)
+  v2026-11-02 comes with the language's Aquifer files, about 0.5 MB more, checked and converted the
+  same way. Nothing from it is in this repo or on its releases.
+- **Never mixed in a chapter:** only notes that reach a chapter Aquifer misses are kept, and where one
+  also runs into a chapter Aquifer has, it's left out there (`StudyNoteMatching.oneSource`). Their
+  numbers start at `StudyEdition.biblicaIdBase`, which is how the app knows whose a note is.
+- **Credit** under them: "Biblica Study Notes · © 2023 Biblica Inc. · CC BY-SA 4.0 ·
+  github.com/BibleAquifer · Translated by Mission Mutual. TreasuredWord only changed the layout.", and
+  a line above says they're Biblica's and on whole passages. The tab still says "Aquifer", whose
+  project publishes both.
+- **Not used:** Biblica's book introductions, since Aquifer has all 66 in both languages. Its links
+  to a list of key terms show as plain text.
+- **Limits:** marked as not reviewed by Aquifer's editors, and no native reader has sampled them yet.
+  They don't go to Bible Helper or any AI feature.
 
 ## Classic commentaries
 
@@ -247,8 +282,8 @@ and record it here before adding one.
 
 ## Other languages: sources found (#585)
 
-Aquifer Open Study Notes are now in the app
-([above](#aquifer-notes-in-six-languages-613)); the rest is research only. Checked 2026-12-28 on each source's own page, and
+Aquifer Open Study Notes ([above](#aquifer-notes-in-six-languages-613)) and Biblica's
+([above](#biblica-notes-in-the-gaps-614)) are now in the app; the rest is research only. Checked 2026-12-28 on each source's own page, and
 coverage counted from its files. Accepted means public domain, CC0, CC BY or CC BY-SA, with no fee
 and no ads or AI condition. CC BY-SA and public domain don't bar AI use, but like today's notes none
 of these go to Bible Helper without a new decision.

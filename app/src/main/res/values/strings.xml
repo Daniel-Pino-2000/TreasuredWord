@@ -1139,13 +1139,19 @@
     <string name="study_notes_english_only">Study notes are only available in English.</string>
     <!-- Aquifer's study notes in the app's own language (#613) -->
     <string name="study_notes_download_body_aquifer">Free study notes in your language on what each verse means, its background, and the people and themes around it. They\'re Tyndale House Publishers\' notes, adapted by Mission Mutual (Aquifer). Download them once to read them anywhere, even offline.</string>
-    <string name="study_notes_some_books_english">Some books don\'t have notes in your language yet. Those show in English.</string>
+    <!-- Under the download offer in Spanish and Swahili, whose notes are not finished: Biblica is a publisher (#614) -->
+    <string name="study_notes_gaps_biblica">Some books don\'t have these notes in your language yet. There you\'ll read shorter ones from Biblica, on whole passages.</string>
+    <string name="study_notes_psalms_english">Most of the Psalms have no notes in your language yet. Those show in English.</string>
+    <!-- Above notes by Biblica, a publisher, on a chapter the usual notes do not reach -->
+    <string name="study_notes_biblica">The fuller notes don\'t cover this chapter in your language yet. These shorter ones, on whole passages, are from Biblica.</string>
     <string name="study_notes_not_in_language">There are no study notes in your language here yet, so these are in English.</string>
     <string name="study_notes_not_in_language_download">There are no study notes in your language here yet. You can download the English ones.</string>
     <!-- Over notes shown in English, with a Download button -->
     <string name="study_notes_language_offer">These notes are also available in your language.</string>
     <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
     <string name="study_notes_credit_adapted">Adapted from %1$s.</string>
+    <!-- %1$s is an organization: "Mission Mutual" -->
+    <string name="study_notes_credit_translated">Translated by %1$s.</string>
     <string name="study_notes_credit_changes">TreasuredWord only changed the layout.</string>
     <string name="study_notes_credit_changes_chinese">TreasuredWord converted the text from Traditional to Simplified Chinese and changed the layout.</string>
     <!-- Classic commentaries in the study sheet (#503); the commentaries' names aren't translated -->

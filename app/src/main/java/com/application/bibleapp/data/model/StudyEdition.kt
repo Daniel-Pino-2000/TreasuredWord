@@ -5,7 +5,11 @@ import java.util.Locale
 
 /** One file of a study edition, as its publisher released it: always the same bytes, checked by [sha256]. */
 data class StudyFile(val kind: Kind, val url: String, val sha256: String, val bytes: Long) {
-    enum class Kind { TYNDALE_DATABASE, NOTES, INTROS, SUMMARIES, PROFILES, THEMES }
+    enum class Kind {
+        TYNDALE_DATABASE, NOTES, INTROS, SUMMARIES, PROFILES, THEMES,
+        /** Biblica Study Notes (#614), for the chapters [NOTES] doesn't reach. */
+        BIBLICA_NOTES
+    }
 }
 
 /**
@@ -13,10 +17,13 @@ data class StudyFile(val kind: Kind, val url: String, val sha256: String, val by
  * Aquifer Open Study Notes (#613), Mission Mutual's adaptation of the same notes, © 2026 Mission
  * Mutual, CC BY-SA 4.0. Sources, coverage and duties: docs/study-notes.md.
  *
- * [tag] is the app language, as in [AppLanguage.supportedTags]. [partial] when whole books have no
- * notes yet: those show in English, and the download says so.
+ * Where Aquifer hasn't finished a language, Biblica Study Notes (#614), © 2023 Biblica Inc., CC BY-SA
+ * 4.0, fill the chapters it doesn't reach: they come in the same download.
+ *
+ * [tag] is the app language, as in [AppLanguage.supportedTags]. [psalmsInEnglish] when most of the
+ * Psalms have no notes from either: those show in English, and the download says so.
  */
-enum class StudyEdition(val tag: String, val files: List<StudyFile>, val partial: Boolean = false) {
+enum class StudyEdition(val tag: String, val files: List<StudyFile>, val psalmsInEnglish: Boolean = false) {
     /** The app's Tyndale file, built by .github/scripts/build_study_notes.py. */
     ENGLISH(
         "en",
@@ -37,9 +44,9 @@ enum class StudyEdition(val tag: String, val files: List<StudyFile>, val partial
             intros = "3bfca52741e6f4fe8c117cf353a228439fd1352f36a04f5c647e3c97951e7702" to 340_610,
             summaries = "9b7da275d8408fb2d3999b6f33561baf6636f650c6839461befcea871d42c019" to 52_400,
             profiles = "5c72ea77b2bc4d7dbf32744948b4f03e022ff3730aa28a3e470d04268c70e5f3" to 241_503,
-            themes = null // none in Spanish yet
-        ),
-        partial = true
+            themes = null, // none in Spanish yet
+            biblica = "45c719900878509772259d1a872778549a40ee4632b290c41f19163931165a6d" to 535_544
+        )
     ),
     PORTUGUESE(
         "pt-BR",
@@ -94,9 +101,10 @@ enum class StudyEdition(val tag: String, val files: List<StudyFile>, val partial
             intros = "84d73d191d0ed7c625f2eae46f744b6cddc4c096a702246bd0e8a0434c6a6d0f" to 314_686,
             summaries = "d3041fdd510496020313fd1cbcae54027cf3eb3a9356de48795cf03ddc8fe215" to 49_819,
             profiles = "8cb9c57b8afee3aaf98975997a7e2d29900c2d73822c4e8281e3570511f2a260" to 227_674,
-            themes = "ae615b4d4e9ce30d07a545c4de079a6b9c520a25cf166cccacb9129157738a5b" to 566_865
+            themes = "ae615b4d4e9ce30d07a545c4de079a6b9c520a25cf166cccacb9129157738a5b" to 566_865,
+            biblica = "45e934db67d727ee80a8b759e070ffc8d0774063fb7c85b01fa966ae8dd7934b" to 509_808
         ),
-        partial = true
+        psalmsInEnglish = true
     );
 
     /** What the download costs, shown before it starts. */
@@ -111,9 +119,19 @@ enum class StudyEdition(val tag: String, val files: List<StudyFile>, val partial
      */
     val noteIdBase: Long get() = ordinal * NOTE_IDS_PER_EDITION
 
+    /** As [noteIdBase], for the edition's Biblica notes: after all of its own. */
+    val biblicaIdBase: Long get() = noteIdBase + BIBLICA_IDS
+
+    /** Biblica's notes fill this edition's gaps (#614). */
+    val hasBiblica: Boolean get() = files.any { it.kind == StudyFile.Kind.BIBLICA_NOTES }
+
     companion object {
         /** Well over the 16,923 notes an edition has. */
         private const val NOTE_IDS_PER_EDITION = 100_000L
+        private const val BIBLICA_IDS = 50_000L
+
+        /** Whether the note is Biblica's, not the edition's own: it has its own credit. */
+        fun isBiblica(noteId: Long): Boolean = noteId % NOTE_IDS_PER_EDITION > BIBLICA_IDS
 
         fun ofNote(id: Long): StudyEdition? = entries.getOrNull((id / NOTE_IDS_PER_EDITION).toInt())
 
@@ -132,7 +150,8 @@ private fun aquifer(
     intros: Pair<String, Int>,
     summaries: Pair<String, Int>,
     profiles: Pair<String, Int>,
-    themes: Pair<String, Int>?
+    themes: Pair<String, Int>?,
+    biblica: Pair<String, Int>? = null
 ): List<StudyFile> {
     fun file(kind: StudyFile.Kind, repository: String, release: String, checked: Pair<String, Int>) = StudyFile(
         kind,
@@ -145,6 +164,7 @@ private fun aquifer(
         file(StudyFile.Kind.INTROS, "AquiferOpenStudyNotesBookIntros", "v2026-09-18", intros),
         file(StudyFile.Kind.SUMMARIES, "AquiferOpenStudyNotesBookIntroSummaries", "v2026-09-18", summaries),
         file(StudyFile.Kind.PROFILES, "AquiferOpenStudyNotesProfiles", "v2026-10-23", profiles),
-        themes?.let { file(StudyFile.Kind.THEMES, "AquiferOpenStudyNotesThemes", "v2026-09-18", it) }
+        themes?.let { file(StudyFile.Kind.THEMES, "AquiferOpenStudyNotesThemes", "v2026-09-18", it) },
+        biblica?.let { file(StudyFile.Kind.BIBLICA_NOTES, "BiblicaStudyNotes", "v2026-11-02", it) }
     )
 }

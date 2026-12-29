@@ -66,6 +66,10 @@ data class PassageNotes(val notes: List<StudyNote>, val nearest: StudyNote?)
 
 object StudyNoteMatching {
 
+    /** A chapter's notes from one source: Biblica's (#614) only where the edition has none of its own. */
+    fun oneSource(candidates: List<StudyNote>): List<StudyNote> =
+        candidates.filterNot { StudyEdition.isBiblica(it.id) }.ifEmpty { candidates }
+
     /**
      * Of [candidates] (the notes that touch [chapter]), those whose range holds any of [verses], in
      * the study Bible's own order (by id): a note on a whole section comes before the notes on its

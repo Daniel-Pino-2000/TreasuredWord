@@ -51,18 +51,31 @@ class AquiferDatabaseBuilder(private val context: Context, private val edition: 
                     }
                 }
 
-                read(StudyFile.Kind.NOTES) { items ->
+                fun readNotes(kind: StudyFile.Kind, use: (AquiferItem, book: Int, StudyRange, markup: String) -> Unit) = read(kind) { items ->
                     items.mapNotNull { item -> item.range()?.let { (book, range) -> book to (item to range) } }
                         .groupBy({ it.first }, { it.second })
                         .forEach { (book, notes) ->
-                            notes.sortedWith(AquiferNotes.studyOrder).forEach inner@{ (item, range) ->
+                            notes.sortedWith(AquiferNotes.studyOrder).forEach { (item, range) ->
                                 // A few of the French notes are empty.
-                                val markup = AquiferNotes.noteMarkup(item, book, range) ?: return@inner
-                                note++
-                                links[item.contentId] = "note:$note"
-                                db.insertRow("notes", note, book, *range.columns(), body(markup))
+                                AquiferNotes.noteMarkup(item, book, range)?.let { use(item, book, range, it) }
                             }
                         }
+                }
+
+                val covered = HashSet<Pair<Int, Int>>()
+                readNotes(StudyFile.Kind.NOTES) { item, book, range, markup ->
+                    note++
+                    links[item.contentId] = "note:$note"
+                    db.insertRow("notes", note, book, *range.columns(), body(markup))
+                    range.chapters().forEach { covered += book to it }
+                }
+                // Biblica's (#614) only where they fill a gap. One can also run into a chapter that
+                // has Aquifer's: StudyNoteMatching.oneSource leaves it out there.
+                var biblica = edition.biblicaIdBase
+                readNotes(StudyFile.Kind.BIBLICA_NOTES) { _, book, range, markup ->
+                    if (range.chapters().any { (book to it) !in covered }) {
+                        db.insertRow("notes", ++biblica, book, *range.columns(), body(markup))
+                    }
                 }
                 read(StudyFile.Kind.SUMMARIES) { items ->
                     items.forEach { item -> item.range()?.let { (book, _) -> summaries[book] = body(AquiferNotes.markup(item.content)) } }
@@ -88,11 +101,16 @@ class AquiferDatabaseBuilder(private val context: Context, private val edition: 
                 }
                 followLinks(db)
                 // A release that no longer looks like this one must not pass for an empty set of notes.
-                if (note == edition.noteIdBase) throw IOException("No study notes in the download")
+                if (note == edition.noteIdBase || edition.hasBiblica && biblica == edition.biblicaIdBase) {
+                    throw IOException("No study notes in the download")
+                }
                 db.insertRow("meta", "format", StudyNotesStore.FORMAT)
                 db.insertRow("meta", "source", "Aquifer Open Study Notes")
                 db.insertRow("meta", "copyright", "© 2026 Mission Mutual; adapted from Tyndale Open Study Notes © 2023 Tyndale House Publishers")
                 db.insertRow("meta", "license", "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/")
+                if (edition.hasBiblica) {
+                    db.insertRow("meta", "gaps", "Biblica Study Notes, © 2023 Biblica Inc., translated by Mission Mutual, CC BY-SA 4.0")
+                }
                 db.setTransactionSuccessful()
             } finally {
                 inserts.values.forEach { it.close() }
@@ -118,6 +136,8 @@ class AquiferDatabaseBuilder(private val context: Context, private val edition: 
 
     /** The markup's tags and links are plain ASCII, so converting the characters leaves them be. */
     private fun body(markup: String) = words(markup)
+
+    private fun StudyRange.chapters() = startChapter..endChapter
 
     private fun StudyRange.columns(): Array<Any> = arrayOf(startChapter, startVerse, endChapter, endVerse)
 
