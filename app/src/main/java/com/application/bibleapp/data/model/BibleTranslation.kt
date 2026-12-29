@@ -64,7 +64,7 @@ data class TranslationLicense(
     val attributionRequired: Boolean = true,
     val publicDomain: Boolean = false,
     val commercialUseAllowed: Boolean = false,
-    /** Wording the license asks to be shown with the text (only the NET Bible has one so far). */
+    /** Wording the license asks to be shown with the text (the NET Bible's is in [NetBible], #608). */
     val notice: String? = null
 )
 
