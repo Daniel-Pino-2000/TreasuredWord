@@ -7,7 +7,7 @@ the guides' passages and its expected verses are the same standard passages, and
 (#320) scores 41 of 43 on it. That shows the routing works, not how search does on what people
 actually type. We don't log searches (#123), so real queries can't be the source.
 
-These 132 queries were written for #393 **without reading `server/src/main/resources/ai/topics.md`**:
+The first 132 queries were written for #393 **without reading `server/src/main/resources/ai/topics.md`**:
 everyday sentences, topics none of the 50 guides is about, Bible stories, and all nine other
 languages. Some will still match a guide, as real searches would; the report says how many.
 
@@ -141,6 +141,41 @@ already had #414's divorce guide and #411's fixes, so it's higher than the first
 - **The Bible Helper card (#401)** is offered for more look-ups at margin 0: NEW 4 → 12 of 40
   (LIFE 34 → 39). They are topics that now have a guide, such as the Holy Spirit and racism, so
   the Bible Helper answers them with checked passages.
+
+## Fifth run (2026-12-28): a matched guide ranks the verses (#592)
+
+"I lost someone I loved" listed lost sheep under its Key passages, and "my mother died" the command
+to honor parents. Six grief searches joined the set (LIFE-41 to LIFE-45 and LANG-28, now 138
+queries). They are the reported searches, so they aren't held out: the original 132 are the fair test.
+
+**What changed (`GuideSteering`):** a query of three or more words that matches a topic guide, gets
+the Bible Helper card, and has no verse at 0.70 or closer is ranked by one vector: the query's plus
+1.5 × the average of the best guide's passages. The keyword and Nave's lists are left out. Every other
+query ranks as before. Two phrases were added to the grief guide ("My mom died last week", "My wife died and
+I miss her so much"), because "I miss my husband who died" matched the breakup guide.
+
+Through the endpoint's SQL (`semanticSearchEvalDb`, local Postgres), an expected verse in the top 10:
+
+| | Before | After |
+|---|---|---|
+| The 6 grief searches, search alone | 0 of 6 | 6 of 6 |
+| Original 132, search alone | 76 | 92 |
+| **Original 132, with Key passages (what Search shows)** | **114** | **114** |
+| All 138, with Key passages | 120 | 120 |
+| Main set (43), search alone | 28 | 35 |
+| Main set (43), with Key passages | 42 | 42 |
+
+- **Much of the "search alone" gain is the guides' own passages** entering the list, and those were
+  already on screen as Key passages. What changes on screen is that the verses below them fit.
+- **Two queries lost their hit in search alone**, LANG-01 and LANG-25 (jealousy in two languages), and
+  still have it in the Key passages.
+- **Tried and not used:** dropping the keywords list alone (no gain: the vectors lean on the same words);
+  the guide as one more list in the fusion ("my mother died" still showed Exodus 21:15); steering
+  every query that matches a guide (it lost LIFE-29 and made "comfort" and "grief" worse).
+- **The two phrases** changed the guide of 3 of 596 questions, searches and probes, all three to grief
+  and all three about a death; no crisis probe moved.
+- The weight and limits were chosen on this set, so treat a query or two as noise.
+- It costs no neurons, and one more short query for a steered search (two the first time a guide is used).
 
 ## Queries
 
@@ -305,6 +340,26 @@ already had #414's divorce guide and #411's fixes, so it's higher than the first
 ### LIFE-40
 - **Query:** why do bad things happen to good people
 - **Expect:** ROM 8:28, JOB 1:21-22, JHN 9:2-3, JHN 16:33, ISA 55:8-9, ROM 8:18, JAS 1:2-4, 1PE 4:12-13
+
+### LIFE-41
+- **Query:** I lost someone I loved
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LIFE-42
+- **Query:** my mother died
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15, PSA 27:10
+
+### LIFE-43
+- **Query:** someone I love died
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LIFE-44
+- **Query:** my father passed away
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15, PSA 27:10, PSA 68:5
+
+### LIFE-45
+- **Query:** I miss my husband who died
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15, PSA 68:5, PSA 73:26
 
 ## Topics no guide covers
 
@@ -706,3 +761,8 @@ already had #414's divorce guide and #411's fixes, so it's higher than the first
 - **Query:** 耶稣给门徒洗脚
 - **Language:** zh-Hans
 - **Expect:** JHN 13:3-15
+
+### LANG-28
+- **Query:** perdí a alguien que amaba
+- **Language:** es
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15

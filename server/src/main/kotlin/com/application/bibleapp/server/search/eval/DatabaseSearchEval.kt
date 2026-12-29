@@ -1,6 +1,7 @@
 package com.application.bibleapp.server.search.eval
 
 import com.application.bibleapp.server.ai.TopicRouter
+import com.application.bibleapp.server.search.GuideSteering
 import com.application.bibleapp.server.search.KeyPassages
 import com.application.bibleapp.server.search.VerseSearch
 import com.application.bibleapp.server.search.describeDatabase
@@ -10,7 +11,7 @@ import kotlin.system.exitProcess
 
 /**
  * `./gradlew :server:semanticSearchEvalDb` (#287, phase 3): the evaluation's queries through the
- * search endpoint's own SQL ([VerseSearch.rankVerses]) in whatever DATABASE_URL points at, after
+ * search endpoint's own SQL ([VerseSearch.rank], then [GuideSteering], #592) in whatever DATABASE_URL points at, after
  * `loadVerseSearch`. Phase 1 measured the ranking in memory with its own BM25; this checks that
  * Postgres's full-text ranking does as well, and times each query. It reads only, and uses the
  * evaluation's cached query vectors, so it spends no neurons. Prints ids, counts and times, never
@@ -35,6 +36,7 @@ fun main(args: Array<String>) {
     // What the Search screen shows besides the ranking: Key passages first (#320), and the Bible
     // Helper card (#401). Both from the same query vector, as the endpoint does.
     val keyPassages = KeyPassages(TopicRouter.fromResources(model))
+    val steering = GuideSteering(model, VerseSearch.TRANSLATION)
     DriverManager.getConnection(jdbcUrl, user, password).use { connection ->
         connection.isReadOnly = true
         val millis = mutableListOf<Long>()
@@ -43,10 +45,11 @@ fun main(args: Array<String>) {
             val vector = cached.getValue(query.query)
             val started = System.nanoTime()
             val ranked = VerseSearch.rank(connection, model, VerseSearch.TRANSLATION, vector, query.query, TOP_K)
-            millis += (System.nanoTime() - started) / 1_000_000
-            val refs = ranked.hits.map { VerseRef(it.book, it.chapter, it.verse) }
-            val rank = refs.indexOfFirst { it in query.expected }.takeIf { it >= 0 }?.plus(1)
             val match = keyPassages.match(vector)
+            val hits = steering.apply(connection, vector, query.query, match, ranked, TOP_K)
+            millis += (System.nanoTime() - started) / 1_000_000
+            val refs = hits.map { VerseRef(it.book, it.chapter, it.verse) }
+            val rank = refs.indexOfFirst { it in query.expected }.takeIf { it >= 0 }?.plus(1)
             val onScreen = match.passages.any { p -> query.expected.any { passageCovers(p, it) } } ||
                 refs.take((TOP_K - match.passages.size).coerceAtLeast(0)).any { it in query.expected }
             screen += query to (onScreen to VerseSearch.suggestsAsk(match, ranked.closestTopic))

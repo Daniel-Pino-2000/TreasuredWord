@@ -26,8 +26,11 @@ data class SearchFound(
     val suggestAsk: Boolean = false
 )
 
-/** [rankVerses]'s hits, and how close the query's nearest Nave's entry is (cosine; null with no index loaded). */
-class Ranked(val hits: List<VerseHit>, val closestTopic: Double?)
+/**
+ * [rankVerses]'s hits, and how close the query's nearest Nave's entry (null with no index loaded)
+ * and nearest verse are (cosine).
+ */
+class Ranked(val hits: List<VerseHit>, val closestTopic: Double?, val closestVerse: Double? = null)
 
 /**
  * Search by meaning (#287, phase 3), ranked the way phase 1's evaluation chose: the query's
@@ -40,7 +43,10 @@ class Ranked(val hits: List<VerseHit>, val closestTopic: Double?)
  * Nave's says teach the topic, join the fusion. The vectors find verses that *sound like* a query;
  * this list brings the ones that are *about* it. While V11's tables are empty it adds nothing.
  *
- * One embedding call per search (~0.01 neurons), then one query. Only references come back; the
+ * A life situation that matches a topic guide ("my mother died") is ranked by [GuideSteering]
+ * instead (#592): there the shared words mislead.
+ *
+ * One embedding call per search (~0.01 neurons), then one query (two when steered). Only references come back; the
  * app shows each verse in the reader's own translation. The query is never logged
  * ([WorkersAiEmbeddingProvider] logs only status, time and neurons).
  *
@@ -63,18 +69,21 @@ class VerseSearch(
 ) {
     private val day = AtomicReference(LocalDate.now(clock))
     private val searchesToday = AtomicInteger(0)
+    private val steering = GuideSteering(provider.model, translation)
 
     /** @throws com.application.bibleapp.server.ai.AiProviderException when the query can't be embedded. */
     suspend fun search(query: String, limit: Int = RESULTS): SearchFound {
         val vector = embedQuery(query)
         val started = System.nanoTime()
-        val ranked = newSuspendedTransaction(Dispatchers.IO) {
-            rank(TransactionManager.current().connection.connection as Connection, provider.model, translation, vector, query, limit, topicSource)
-        }
-        log.info("Search: ${ranked.hits.size} results in ${(System.nanoTime() - started) / 1_000_000} ms")
         // Not logged, not even as a count: which guide matched would hint at what was asked.
         val match = keyPassagesFor(vector)
-        return SearchFound(ranked.hits, match.passages, match.crisis, suggestAsk(match, ranked.closestTopic))
+        val (ranked, hits) = newSuspendedTransaction(Dispatchers.IO) {
+            val connection = TransactionManager.current().connection.connection as Connection
+            val ranked = rank(connection, provider.model, translation, vector, query, limit, topicSource)
+            ranked to steering.apply(connection, vector, query, match, ranked, limit)
+        }
+        log.info("Search: ${hits.size} results in ${(System.nanoTime() - started) / 1_000_000} ms")
+        return SearchFound(hits, match.passages, match.crisis, suggestAsk(match, ranked.closestTopic))
     }
 
     /**
@@ -123,7 +132,7 @@ class VerseSearch(
         const val TRANSLATION = "bsb"
         const val RESULTS = 20
         private const val CANDIDATES = 200
-        private const val RRF_K = 60
+        internal const val RRF_K = 60
         /** Which topical index the third list reads (topic_entries.source). */
         const val TOPIC_SOURCE = "naves"
         /**
@@ -177,8 +186,9 @@ class VerseSearch(
         ): List<VerseHit> = rank(connection, model, translation, vector, query, limit, topicSource).hits
 
         /**
-         * [rankVerses], plus how close the nearest Nave's entry is (#401), which the same query
-         * already finds for the topical list: the Bible Helper card needs it, at no extra cost.
+         * [rankVerses], plus how close the nearest Nave's entry (#401) and the nearest verse (#592) are,
+         * which the same query already finds: the Bible Helper card and [GuideSteering] need them,
+         * at no extra cost.
          */
         fun rank(
             connection: Connection,
@@ -192,7 +202,7 @@ class VerseSearch(
             connection.prepareStatement(
                 """
                 WITH by_meaning AS (
-                    SELECT book, chapter, verse, row_number() OVER (ORDER BY distance) AS rank
+                    SELECT book, chapter, verse, distance, row_number() OVER (ORDER BY distance) AS rank
                     FROM (
                         SELECT book, chapter, verse, embedding <=> ?::halfvec AS distance
                         FROM verse_embeddings WHERE model = ? AND translation = ?
@@ -259,8 +269,9 @@ class VerseSearch(
                     ) closest
                 )
                 SELECT book, chapter, verse, SUM(1.0 / ($RRF_K + rank)) AS score,
-                       (SELECT min(distance) FROM nearest_entries) AS topic_distance
-                FROM (SELECT * FROM by_meaning UNION ALL SELECT * FROM by_words UNION ALL SELECT * FROM by_topic) ranked
+                       (SELECT min(distance) FROM nearest_entries) AS topic_distance,
+                       (SELECT min(distance) FROM by_meaning) AS verse_distance
+                FROM (SELECT book, chapter, verse, rank FROM by_meaning UNION ALL SELECT * FROM by_words UNION ALL SELECT * FROM by_topic) ranked
                 GROUP BY book, chapter, verse
                 ORDER BY score DESC, book, chapter, verse
                 LIMIT ?
@@ -286,14 +297,16 @@ class VerseSearch(
                 statement.setInt(15, limit)
                 statement.executeQuery().use { rows ->
                     var topicDistance: Double? = null
+                    var verseDistance: Double? = null
                     val hits = buildList {
                         while (rows.next()) {
                             add(VerseHit(rows.getInt(1), rows.getInt(2), rows.getInt(3), rows.getDouble(4)))
                             topicDistance = rows.getDouble(5).takeUnless { rows.wasNull() }
+                            verseDistance = rows.getDouble(6).takeUnless { rows.wasNull() }
                         }
                     }
                     // pgvector's cosine distance is 1 − similarity.
-                    Ranked(hits, topicDistance?.let { 1.0 - it })
+                    Ranked(hits, topicDistance?.let { 1.0 - it }, verseDistance?.let { 1.0 - it })
                 }
             }
     }

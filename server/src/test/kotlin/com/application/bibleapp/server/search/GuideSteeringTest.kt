@@ -1,0 +1,53 @@
+package com.application.bibleapp.server.search
+
+import com.application.bibleapp.server.ai.TopicGuides
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Which searches a topic guide ranks (#592), and how its passages and vector are read. No database. */
+class GuideSteeringTest {
+
+    private val grief = KeyPassages.Match(listOf("PSA 34:18"), crisis = false, closestAsk = 0.86, bestGuidePassages = listOf("PSA 34:18"))
+    private fun ranked(topic: Double? = 0.66, verse: Double? = 0.60) = Ranked(emptyList(), topic, verse)
+
+    @Test
+    fun aLifeSituationOnAGuideIsSteered() {
+        assertTrue(GuideSteering.steers("my mother died", grief, ranked()))
+        assertTrue(GuideSteering.steers("我很嫉妒别人", grief, ranked()))
+    }
+
+    @Test
+    fun aLookUpKeepsTheOrdinaryRanking() {
+        assertFalse(GuideSteering.steers("grief", grief, ranked()), "one word")
+        assertFalse(GuideSteering.steers("resisting temptation", grief, ranked()), "two words")
+        assertFalse(GuideSteering.steers("智慧", grief, ranked()), "one Chinese word")
+        assertFalse(GuideSteering.steers("my mother died", grief, ranked(topic = 0.90)), "closer to a Nave's entry")
+        assertFalse(GuideSteering.steers("honor your father and mother", grief, ranked(verse = 0.76)), "a verse says it")
+    }
+
+    @Test
+    fun withoutAGuideOrWithTheCrisisGuideNothingIsSteered() {
+        assertFalse(GuideSteering.steers("my mother died", KeyPassages.Match(emptyList(), false, 0.65), ranked(topic = 0.5)))
+        assertFalse(GuideSteering.steers("I want to die", KeyPassages.Match(listOf("PSA 34:18"), true, 0.95), ranked()))
+        assertFalse(GuideSteering.steers("my mother died", grief, ranked(topic = null)))
+        assertFalse(GuideSteering.steers("my mother died", grief, ranked(verse = null)))
+    }
+
+    @Test
+    fun passagesAreReadAsVerseRanges() {
+        assertEquals(listOf(40, 11, 28, 30), GuideSteering.range("MAT 11:28-30"))
+        assertEquals(listOf(43, 11, 35, 35), GuideSteering.range("JHN 11:35"))
+        assertEquals(listOf(19, 73, 1, 32767), GuideSteering.range("PSA 73"))
+        assertNull(GuideSteering.range("Psalm 73"))
+        for (guide in TopicGuides.load()) for ((passage, _) in guide.passages) assertNotNull(GuideSteering.range(passage), passage)
+    }
+
+    @Test
+    fun theQueryIsScaledBeforeTheGuideIsAdded() {
+        assertEquals(listOf(1f, GuideSteering.GUIDE_WEIGHT), GuideSteering.blend(floatArrayOf(5f, 0f), floatArrayOf(0f, 1f)).toList())
+    }
+}

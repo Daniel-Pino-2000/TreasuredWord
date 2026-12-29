@@ -171,6 +171,29 @@ class VerseSearchTest {
         assertEquals(false, VerseSearch(fake, translation, topicSource = topicSource).search("I'm so stressed").suggestAsk)
     }
 
+    @Test
+    fun `a life situation is ranked by its guide's passages, not by the words it shares (#592)`() = runBlocking {
+        val grief = com.application.bibleapp.server.ai.TopicGuide(
+            "grief", "Grief", listOf("someone I loved has died"), listOf("A point."), listOf("PSA 34:18" to "near the brokenhearted")
+        )
+        val router = com.application.bibleapp.server.ai.TopicRouter.embedding(listOf(grief), FakeEmbeddingProvider(maxBatch = 32, dimensions = 1024))
+        loadTopics(
+            com.application.bibleapp.server.search.eval.TopicEntry(
+                "ENVY", "Envy", listOf(com.application.bibleapp.server.search.eval.TopicPassage(19, 23, 1, 1))
+            )
+        )
+        // "Jesus" is the misleading word: by it, John 11:35 comes first.
+        val query = "someone I loved has died Jesus"
+        val plain = refs(VerseSearch(fake, translation, topicSource = topicSource).search(query))
+        val found = VerseSearch(fake, translation, keyPassages = KeyPassages(router), topicSource = topicSource).search(query)
+
+        assertEquals(VerseRef(43, 11, 35), plain.first())
+        assertEquals(VerseRef(19, 34, 18), refs(found).first())
+        assertEquals(verses.size, found.verses.size)
+        assertTrue(found.verses.zipWithNext().all { (a, b) -> a.score > b.score })
+        assertTrue(found.suggestAsk)
+    }
+
     private fun deleteTopics() {
         for (table in listOf("topic_entry_verses", "topic_entries")) {
             connection.prepareStatement("DELETE FROM $table WHERE source = ?").use { it.setString(1, topicSource); it.executeUpdate() }

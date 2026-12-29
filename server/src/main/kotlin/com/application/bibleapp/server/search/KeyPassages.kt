@@ -22,9 +22,15 @@ class KeyPassages(private val router: TopicRouter) {
      * and [crisis] when the guide is an `Alone` one (the crisis guide), so the app shows its help
      * card above them, as the Bible Helper does (#324). [closestAsk] is the query's closeness to
      * the nearest "Asks" phrase of any guide, matched or not: how much it sounds like something
-     * people ask the Bible Helper (#401).
+     * people ask the Bible Helper (#401). [bestGuidePassages] are the best guide's alone, never the
+     * crisis guide's: what a life situation's verses are ranked by ([GuideSteering], #592).
      */
-    data class Match(val passages: List<String>, val crisis: Boolean, val closestAsk: Double? = null) {
+    data class Match(
+        val passages: List<String>,
+        val crisis: Boolean,
+        val closestAsk: Double? = null,
+        val bestGuidePassages: List<String> = emptyList()
+    ) {
         companion object {
             val NONE = Match(emptyList(), crisis = false)
         }
@@ -37,7 +43,8 @@ class KeyPassages(private val router: TopicRouter) {
             passages = routed.flatMap { it.guide.passages.map { passage -> passage.first } }.distinct(),
             // pick() sends an alone guide by itself, so any() is that one guide.
             crisis = routed.any { it.guide.alone },
-            closestAsk = scored.firstOrNull()?.score
+            closestAsk = scored.firstOrNull()?.score,
+            bestGuidePassages = routed.firstOrNull()?.guide?.takeUnless { it.alone }?.passages.orEmpty().map { it.first }
         )
     }
 
