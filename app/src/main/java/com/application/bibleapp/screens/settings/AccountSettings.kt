@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -387,12 +388,14 @@ private fun DeleteAccountDialog(
             if (askPassword) {
                 TextButton(
                     enabled = password.isNotBlank() && !isSubmitting,
+                    // On the button, not its text, so it fades while the button is off (#630).
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         isSubmitting = true
                         onConfirm(password, null, onError)
                     }
                 ) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete))
                 }
             }
         },
