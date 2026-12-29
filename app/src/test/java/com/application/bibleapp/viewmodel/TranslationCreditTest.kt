@@ -2,6 +2,7 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DownloadedVersionInfo
+import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.TextDirection
 import com.application.bibleapp.data.model.TranslationLicense
@@ -92,6 +93,18 @@ class TranslationCreditTest {
 
         assertEquals(NetBible.NOTICE, license.notice)
         assertEquals("https://ebible.org/Scriptures/details.php?id=engnet", license.url)
+    }
+
+    @Test
+    fun `the NET Bible's label links to netbible org, and only its (#617)`() {
+        val net = translationCreditFor(NetBible.ID, listOf(netEntry()), emptyMap())
+
+        assertEquals("NET Bible (NET)", net.title)
+        assertEquals("NET", net.linkedLabel)
+        assertEquals("https://netbible.org", net.labelUrl)
+        assertEquals("https://netbible.org", LicensedBibles.publisherUrl(NetBible.ID))
+        assertNull(translationCreditFor("por_blj", catalog, emptyMap()).labelUrl)
+        assertNull(LicensedBibles.publisherUrl("por_blj"))
     }
 
     @Test

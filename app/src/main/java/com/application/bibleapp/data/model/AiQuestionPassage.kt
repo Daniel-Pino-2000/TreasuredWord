@@ -29,9 +29,19 @@ data class AiQuestionPassage(
             AiPassageDto(reference, version = LicensedBibles.abbreviation(licensedVersionId))
         }
 
-    /** The licensed version's publisher site, to link its name to (Lockman's tag rule, #383); null otherwise. */
+    /** The tag at the end of [label] to link to [publisherUrl] (Lockman's tag rule, #383). The NET
+     *  Bible isn't a licensed version here, so it's known by its label (#617). Null otherwise. */
+    val linkedTag: String?
+        get() = licensedVersionId?.let { LicensedBibles.abbreviation(it) }
+            ?: NetBible.LABEL.takeIf { label.endsWith("($it)") }
+
+    /** The site [linkedTag] links to; null without one. */
     val publisherUrl: String?
-        get() = licensedVersionId?.let { LicensedBibles.publisherUrl(it) }
+        get() = when {
+            licensedVersionId != null -> LicensedBibles.publisherUrl(licensedVersionId)
+            linkedTag != null -> NetBible.URL
+            else -> null
+        }
 }
 
 /**

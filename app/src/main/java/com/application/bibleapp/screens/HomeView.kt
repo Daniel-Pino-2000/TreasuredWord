@@ -206,6 +206,7 @@ fun HomeView(
     // A licensed Bible's notice goes under the card rather than in it (#434): it filled a third
     // of the card. Lockman doesn't clearly allow just the tag here (docs/bible-licensing.md), so
     // the notice stays on Home, word for word, one line until tapped. Shared images keep it.
+    // The NET Bible's too, since its label must link to netbible.org (#617) and the card can't.
     val publisherUrl = LicensedBibles.publisherUrl(selectedVersion.id)
     val licensedNotice = LicensedBibles.notice(selectedVersion.id)?.takeIf { publisherUrl != null }
 

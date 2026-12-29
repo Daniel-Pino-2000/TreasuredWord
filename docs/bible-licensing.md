@@ -215,7 +215,9 @@ Lockman Foundation Free Distribution Permission Agreement") and the
 into one line under it (`VerseCardNotice` in `HomeView.kt`): the version's tag linked to the
 publisher, then the notice word for word, ellipsized until tapped. This applies to every licensed
 version (`LicensedBibles`), which also covers Crossway's "notice and a link on each page" for the
-ESV. The NET Bible's notice, which asks to travel with the text (#98), stays inside the image.
+ESV. The NET Bible, an ordinary download, is credited the same way since #617: its license
+(netbible.com/copyright, read 2026-12-28) wants "(NET)" at the end of each quotation, linked to
+netbible.org in apps, and its notice with the text (`NetBible.kt`). The catalog calls it "NETB".
 **Shared, saved and wallpaper images are unchanged**: they still carry the full notice in the
 image, since a picture can't carry a link. Until 1.10 they stopped at four lines, which cut the
 ESV's; now every line is drawn, in slightly smaller text when the verse needs the room (#606,

@@ -2,6 +2,7 @@ package com.application.bibleapp.verseimage
 
 import androidx.annotation.StringRes
 import com.application.bibleapp.R
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.ui.theme.VerseImageLook
 import com.application.bibleapp.ui.theme.VerseImageStyle
 
@@ -39,8 +40,12 @@ data class VerseImageRequest(val content: VerseImageContent, val shareText: Stri
  *  renderer allows. */
 const val MAX_VERSE_IMAGE_CHARS = 600
 
-fun verseImageCreditLine(reference: String, versionLabel: String): String =
-    if (versionLabel.isBlank()) reference else "$reference · $versionLabel"
+/** The NET Bible's label is in parentheses, "John 3:16 (NET)", the way its license writes it (#617). */
+fun verseImageCreditLine(reference: String, versionLabel: String): String = when {
+    versionLabel.isBlank() -> reference
+    versionLabel == NetBible.LABEL -> "$reference ($versionLabel)"
+    else -> "$reference · $versionLabel"
+}
 
 /** The image sizes, in pixels: 1080 wide like the big social apps expect. */
 enum class VerseImageFormat(val width: Int, val height: Int, @StringRes val labelRes: Int) {

@@ -176,6 +176,7 @@ private val TEXT_SIZE_SAMPLE_CHAPTERS = listOf(1 to 1, 43 to 1)
  * Short label for a translation: its catalog name, else the name stored with its download
  * (the catalog can be offline with no cached copy — #76), else the raw id, uppercased. The
  * bundled KJV has no catalog entry or download row (it isn't a real helloao id), so it's "KJV".
+ * The NET Bible is always "NET", as its license asks, not the catalog's "NETB" (#617).
  */
 fun versionLabelFor(
     versionId: String,
@@ -183,6 +184,7 @@ fun versionLabelFor(
     downloaded: Map<String, DownloadedVersionInfo>
 ): String {
     if (versionId == DEFAULT_VERSION.id) return "KJV"
+    if (versionId == NetBible.ID) return NetBible.LABEL
     return catalog.firstOrNull { it.id == versionId }?.displayName
         ?: downloaded[versionId]?.name?.takeIf { it.isNotBlank() }
         ?: versionId.uppercase()
@@ -205,7 +207,10 @@ data class TranslationCredit(
     val license: TranslationLicense?,
     val isBundled: Boolean = false,
     /** A licensed Bible read through YouVersion (#366): credited to its publisher, not to bible.helloao.org. */
-    val isLicensed: Boolean = false
+    val isLicensed: Boolean = false,
+    /** The label at the end of [title], when it must link to a site itself: the NET Bible's (#617). */
+    val linkedLabel: String? = null,
+    val labelUrl: String? = null
 )
 
 /**
@@ -233,7 +238,10 @@ fun translationCreditFor(
     return TranslationCredit(
         title = if (fullName.isBlank() || fullName == label) label else "$fullName ($label)",
         license = NetBible.withNotice(versionId, saved?.license ?: listed?.license),
-        isLicensed = LicensedBibles.isLicensed(versionId)
+        isLicensed = LicensedBibles.isLicensed(versionId),
+        // A licensed Bible's publisher link has its own line under the title instead.
+        linkedLabel = label.takeIf { versionId == NetBible.ID },
+        labelUrl = NetBible.URL.takeIf { versionId == NetBible.ID }
     )
 }
 
@@ -1121,7 +1129,7 @@ class BibleViewModel(
         }
     }
 
-    /** A licensed Bible's publisher site for shared text (#366); null for every other translation. */
+    /** A licensed Bible's (#366) or the NET Bible's (#617) site for shared text; null for every other translation. */
     private fun currentPublisherLink(): String? =
         LicensedBibles.publisherUrl(_selectedVersion.value.id)
 
@@ -1291,7 +1299,7 @@ class BibleViewModel(
             title = credit.title,
             text = text,
             publisherUrl = publisherUrl,
-            // A licensed version's notice goes with its text, as on Home (#434); another
+            // A licensed version's (or the NET's) notice goes with its text, as on Home (#434); another
             // translation's only when its license asks for one (#98).
             notice = LicensedBibles.notice(versionId)?.takeIf { publisherUrl != null } ?: credit.license?.notice
         )

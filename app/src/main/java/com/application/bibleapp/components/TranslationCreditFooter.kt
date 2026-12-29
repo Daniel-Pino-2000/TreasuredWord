@@ -51,7 +51,16 @@ fun TranslationCreditFooter(
             thickness = 0.5.dp,
             modifier = Modifier.padding(bottom = Spacing.sm)
         )
-        Text(text = credit.title, style = MaterialTheme.typography.labelLarge, color = textColor)
+        val labelUrl = credit.labelUrl
+        Text(
+            text = if (credit.linkedLabel != null && labelUrl != null) {
+                linkedName(credit.title, credit.linkedLabel, linkStyles) { onOpenLink(labelUrl) }
+            } else {
+                AnnotatedString(credit.title)
+            },
+            style = MaterialTheme.typography.labelLarge,
+            color = textColor
+        )
 
         val license = credit.license
         when {
@@ -76,7 +85,7 @@ fun TranslationCreditFooter(
         // using its name in the app (docs/bible-licensing.md); its publisher is credited above.
         if (!credit.isBundled && !credit.isLicensed) {
             Text(
-                text = linkedSourceName(source, linkStyles) { onOpenLink(BIBLE_TEXT_SOURCE_URL) },
+                text = linkedName(source, BIBLE_TEXT_SOURCE_NAME, linkStyles) { onOpenLink(BIBLE_TEXT_SOURCE_URL) },
                 style = MaterialTheme.typography.bodySmall,
                 color = textColor
             )
@@ -84,13 +93,16 @@ fun TranslationCreditFooter(
     }
 }
 
-/** [text] with the source's name in it made a link; plain text if a translation dropped the name. */
-private fun linkedSourceName(text: String, styles: TextLinkStyles, onClick: () -> Unit): AnnotatedString {
-    val start = text.indexOf(BIBLE_TEXT_SOURCE_NAME)
+/**
+ * [text] with the last [name] in it made a link ("NET Bible (NET)" links the label, not the title);
+ * plain text if a translation dropped the name.
+ */
+private fun linkedName(text: String, name: String, styles: TextLinkStyles, onClick: () -> Unit): AnnotatedString {
+    val start = text.lastIndexOf(name)
     if (start < 0) return AnnotatedString(text)
     return buildAnnotatedString {
         append(text.substring(0, start))
-        withLink(LinkAnnotation.Clickable("source", styles) { onClick() }) { append(BIBLE_TEXT_SOURCE_NAME) }
-        append(text.substring(start + BIBLE_TEXT_SOURCE_NAME.length))
+        withLink(LinkAnnotation.Clickable(name, styles) { onClick() }) { append(name) }
+        append(text.substring(start + name.length))
     }
 }

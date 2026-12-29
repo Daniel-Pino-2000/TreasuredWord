@@ -8,16 +8,29 @@ package com.application.bibleapp.data.model
 object NetBible {
     const val ID = "eng_net"
 
+    /**
+     * What the app calls this Bible, instead of the catalog's "NETB" (#617). netbible.com/copyright
+     * (checked 2026-12-28), about quotations in apps: "The abbreviation (NET) must be used at the
+     * end of the quotation."
+     */
+    const val LABEL = "NET"
+
+    /** Where [LABEL] links: "the term NET must be hyperlinked to http://netbible.org", which serves https. */
+    const val URL = "https://netbible.org"
+
     /** The license page the catalog gives, for a copy saved before licenses were kept (#98). */
     private const val LICENSE_URL = "https://ebible.org/Scriptures/details.php?id=engnet"
 
     /**
-     * Word for word from netbible.com/copyright (checked 2026-12-28). The page gives two wordings.
-     * This is the one for a work that doesn't mark each quotation "(NET)": the app's label for this
-     * Bible is the catalog's, "NETB".
+     * Word for word from netbible.com/copyright (checked 2026-12-28). This is its
+     * wording for written quotations marked "(NET)", as the app's are ([LABEL], #617); the other
+     * one is for audio.
      */
-    const val NOTICE = "The Scriptures quoted are from the NET Bible® http://netbible.com copyright ©1996, 2019 " +
-        "used with permission from Biblical Studies Press, L.L.C. All rights reserved"
+    const val NOTICE = "Scripture quoted by permission. Quotations designated (NET) are from the NET Bible® " +
+        "copyright ©1996, 2019 by Biblical Studies Press, L.L.C. http://netbible.com All rights reserved"
+
+    /** [LABEL] for the NET Bible, whatever the catalog or an earlier download calls it; [name] for any other. */
+    fun labelFor(versionId: String, name: String): String = if (versionId == ID) LABEL else name
 
     /**
      * [license] as [versionId]'s text must be credited: the NET Bible always has a notice, the

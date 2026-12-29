@@ -601,7 +601,7 @@ private fun PassageQuote(passage: AiQuestionPassage, onOpenLink: (String) -> Uni
 @Composable
 private fun passageLabel(passage: AiQuestionPassage, onOpenLink: (String) -> Unit): AnnotatedString {
     val url = passage.publisherUrl
-    val tag = passage.licensedVersionId?.let { LicensedBibles.abbreviation(it) }
+    val tag = passage.linkedTag
     val at = if (url != null && tag != null) passage.label.lastIndexOf("($tag)") else -1
     if (at < 0) return AnnotatedString(passage.label)
     val linkColor = LocalContentColor.current
