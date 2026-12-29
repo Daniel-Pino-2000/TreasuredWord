@@ -66,3 +66,88 @@ jobs:
         with:
           name: app-test-report
           path: app/build/reports/tests/testDebugUnitTest
+
+  # The tests in app/src/androidTest, on an emulator (#611). It's its own job so it runs beside
+  # the build. Free: standard runners cost nothing and have no minute limit on public repos.
+  device-tests:
+    runs-on: ubuntu-latest
+    # Normally well under 20 minutes; an emulator that hangs shouldn't hold a runner for hours.
+    timeout-minutes: 30
+    env:
+      API_LEVEL: 35
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Held at v5 for the reason given in the build job.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      # Before the emulator starts, so compiling doesn't compete with it for the runner's CPU.
+      - name: Build the app and its device tests
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+
+      # The runner has hardware acceleration, but its user may not use it until this rule is added.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # A booted emulator's snapshot. Pull requests read the one saved by main. If GitHub drops it
+      # (unused for 7 days, or over the repo's 10 GB of free cache), the next step makes it again.
+      # Change the key's last number whenever the emulator settings below change.
+      - name: Restore the emulator
+        id: avd-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_7-1
+
+      # Pinned to a commit, since a tag of someone else's action can be moved.
+      - name: Create the emulator
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: echo "Emulator ready, its snapshot is saved for the cache."
+
+      # Every test runs: today none needs the network or a signed-in account (they use fakes and
+      # local databases). CI has no account, and a site being down mustn't fail a pull request, so
+      # a test that does need either gets its own annotation, left out here with
+      # -Pandroid.testInstrumentationRunnerArguments.notAnnotation=<its full name>.
+      - name: Run the device tests
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: ./gradlew :app:connectedDebugAndroidTest --console=plain
+
+      # Includes each test's logcat.
+      - name: Upload device test report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-device-test-report
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/androidTest-results/connected

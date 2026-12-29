@@ -29,6 +29,10 @@ needs most, plus what earlier runs taught.
 ## Testing
 
 - App: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` (background).
+- Device tests (`app/src/androidTest`): App CI's `device-tests` job runs them all on an API 35
+  emulator for every PR that touches the app (#611), so no local run is needed. If it fails, the
+  `app-device-test-report` artifact has the report and logcat. A test that needs the network or a
+  signed-in account must be left out there; the workflow's comment says how.
 - Server: `./gradlew :server:test --tests "*Name*"` for tests that don't need the database. The
   full suite needs Postgres 18 + pgvector. The local Postgres is 11 and Docker is usually off,
   so let Server CI run it.
