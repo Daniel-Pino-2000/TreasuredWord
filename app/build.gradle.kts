@@ -71,8 +71,9 @@ android {
         // 1.8: daily verse never repeats, Library undo, Bible Helper fixes; first production release.
         // 1.9: Memorize, chapter audio, licensed versions, search by meaning, new icon (#390).
         // 1.10: Study notes and commentaries, the ESV, more audio, Memorize daily verse (#441).
-        versionCode = 11
-        versionName = "1.10"
+        // 1.11: study notes in more languages, Settings search, Home verse card, sheet fixes.
+        versionCode = 12
+        versionName = "1.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
