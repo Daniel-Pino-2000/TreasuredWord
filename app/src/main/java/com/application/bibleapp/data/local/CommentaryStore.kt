@@ -26,7 +26,8 @@ interface CommentarySource {
     /**
      * [chapter] of [bookId] in [commentary], from the phone if it was read before, or else fetched
      * once and kept. Null when the commentary has nothing on that chapter (Matthew Henry skips
-     * the Song of Songs). Throws [NoInternetException] offline before it's kept.
+     * the Song of Songs, and Rieger more than half of the books). Throws [NoInternetException] offline
+     * before it's kept.
      */
     suspend fun chapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryChapter?
 
@@ -53,11 +54,13 @@ class CommentaryStore(context: Context) : CommentarySource {
     private val lock = Mutex()
 
     override suspend fun chapter(commentary: Commentary, bookId: Int, chapter: Int): CommentaryChapter? {
+        if (!commentary.covers(bookId)) return null
         val code = UsfmBookCodes.code(bookId) ?: return null
         return keptOrFetched("${commentary.apiId}/$code/$chapter", CommentaryJson::parse)
     }
 
     override suspend fun bookIntroduction(commentary: Commentary, bookId: Int): String? {
+        if (!commentary.hasIntroductions) return null
         val code = UsfmBookCodes.code(bookId) ?: return null
         return keptOrFetched("${commentary.apiId}/books", CommentaryJson::parseBookIntroductions)?.get(code)
     }

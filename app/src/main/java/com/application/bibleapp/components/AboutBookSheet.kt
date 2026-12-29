@@ -165,11 +165,14 @@ fun AboutBookSheet(
             val onLink: (StudyLink) -> Unit = { link -> followStudyLink(link, stack, onOpenVerse) }
             if (stack.isEmpty()) {
                 val hub = rememberBookStudy(bookId, study)
-                val commentary by study.commentary.collectAsState()
+                // Rieger's has no book introductions (#615): with it chosen for the study sheet, this shows the study notes'.
+                val chosen by study.commentary.collectAsState()
+                val commentary = chosen?.takeIf { it.hasIntroductions }
+                val offered by study.offeredCommentaries.collectAsState()
                 val edition by study.edition.collectAsState()
                 AboutBookContent(
                     bookId, chapter, bookName, spanish, links,
-                    studySource = { StudySourceMenu(commentary, edition, study::selectCommentary) },
+                    studySource = { StudySourceMenu(commentary, offered.filter { it.hasIntroductions }, edition, study::selectCommentary) },
                     studyIntro = { StudyIntro(bookId, commentary, hub, study, links, onLink) },
                     studyMore = { StudyPeopleAndThemes(hub, links, onOpenPage = { stack.add(it) }) }
                 )
@@ -316,7 +319,7 @@ private fun rememberBookStudy(bookId: Int, study: StudyNotesViewModel): State<Bo
  * and shared with the study sheet's tabs.
  */
 @Composable
-internal fun StudySourceMenu(selected: Commentary?, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
+internal fun StudySourceMenu(selected: Commentary?, commentaries: List<Commentary>, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
@@ -335,7 +338,7 @@ internal fun StudySourceMenu(selected: Commentary?, edition: StudyEdition, onSel
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            (listOf<Commentary?>(null) + Commentary.entries).forEach { source ->
+            (listOf<Commentary?>(null) + commentaries).forEach { source ->
                 val current = source == selected
                 DropdownMenuItem(
                     text = { Text(source.sourceName(edition)) },

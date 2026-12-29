@@ -1159,6 +1159,10 @@
     <string name="study_notes_tab">Study notes (%1$s)</string>
     <string name="commentary_english_only">This commentary is only available in English.</string>
     <string name="commentary_none_in_chapter">This commentary has no notes on this chapter.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">It covers Psalms, Hosea to Malachi, John 3, Acts, Romans, 1 Corinthians, Galatians to Philemon, and 1 Peter.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Read the English study notes</string>
     <string name="commentary_whole_chapter">Read the whole chapter\'s notes</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">The commentary couldn\'t load. %1$s</string>

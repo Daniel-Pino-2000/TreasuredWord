@@ -59,15 +59,12 @@ import kotlinx.coroutines.launch
 
 /*
  * Classic commentaries in the study sheet (#503): Matthew Henry and Jamieson-Fausset-Brown, public
- * domain, from bible.helloao.org (docs/study-notes.md). English only, like Tyndale's notes.
+ * domain, from bible.helloao.org (docs/study-notes.md). English only, like Tyndale's notes, but for
+ * Rieger's, offered when the app is in German (#615).
  */
 
 private const val SOURCE_SITE_NAME = "bible.helloao.org"
 private const val SOURCE_URL = "https://bible.helloao.org"
-private const val PUBLIC_DOMAIN_URL = "https://creativecommons.org/publicdomain/mark/1.0/"
-
-/** Whose notes each tab shows: the study notes (null) first. */
-private val STUDY_SOURCES: List<Commentary?> = listOf<Commentary?>(null) + Commentary.entries
 
 /**
  * The selection's study sheet: "Study notes (Tyndale)", or (Aquifer), first, then each commentary, as tabs over
@@ -84,22 +81,40 @@ internal fun StudyPassageTabs(
     onLink: (StudyLink) -> Unit,
     onWholeChapter: (Commentary) -> Unit
 ) {
+    val offered by viewModel.offeredCommentaries.collectAsState()
+    // Other tabs in another app language, so another pager.
+    key(offered) {
+        // Whose notes each tab shows: the study notes (null) first.
+        StudySourcePager(listOf<Commentary?>(null) + offered, passage, viewModel, bookName, links, onLink, onWholeChapter)
+    }
+}
+
+@Composable
+private fun StudySourcePager(
+    sources: List<Commentary?>,
+    passage: StudyPage.Passage,
+    viewModel: StudyNotesViewModel,
+    bookName: (Int) -> String,
+    links: ExternalLinks,
+    onLink: (StudyLink) -> Unit,
+    onWholeChapter: (Commentary) -> Unit
+) {
     val edition by viewModel.edition.collectAsState()
     val pager = rememberPagerState(
-        initialPage = remember { STUDY_SOURCES.indexOf(viewModel.commentary.value).coerceAtLeast(0) }
-    ) { STUDY_SOURCES.size }
+        initialPage = remember { sources.indexOf(viewModel.commentary.value).coerceAtLeast(0) }
+    ) { sources.size }
     // Held here, not in the pages: the pager forgets a page off screen when another page of the
     // sheet opens over the tabs, or the phone turns.
-    val scrolls = STUDY_SOURCES.map { source -> key(source) { rememberScrollState() } }
+    val scrolls = sources.map { source -> key(source) { rememberScrollState() } }
     val scope = rememberCoroutineScope()
     // A swipe chooses the source as a tab does, once the page has come to rest.
     LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { viewModel.selectCommentary(STUDY_SOURCES[it]) }
+        snapshotFlow { pager.settledPage }.collect { viewModel.selectCommentary(sources[it]) }
     }
     Column {
         // The page being moved to, so the tab answers the tap at once.
-        StudySourceTabs(STUDY_SOURCES[pager.targetPage], edition) { source ->
-            scope.launch { pager.animateScrollToPage(STUDY_SOURCES.indexOf(source)) }
+        StudySourceTabs(sources, sources[pager.targetPage], edition) { source ->
+            scope.launch { pager.animateScrollToPage(sources.indexOf(source)) }
         }
         // Opening the sheet fetches only the open tab; sliding to another also readies the one after it.
         HorizontalPager(
@@ -107,11 +122,13 @@ internal fun StudyPassageTabs(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.Top
         ) { index ->
-            when (val commentary = STUDY_SOURCES[index]) {
+            when (val commentary = sources[index]) {
                 null -> StudyPageView(passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index])
-                else -> CommentaryPassageView(commentary, passage, viewModel, bookName, links, scrolls[index], onLink) {
-                    onWholeChapter(commentary)
-                }
+                else -> CommentaryPassageView(
+                    commentary, passage, viewModel, bookName, links, scrolls[index], onLink,
+                    onWholeChapter = { onWholeChapter(commentary) },
+                    onStudyNotes = { scope.launch { pager.animateScrollToPage(sources.indexOf(null)) } }
+                )
             }
         }
     }
@@ -120,16 +137,16 @@ internal fun StudyPassageTabs(
 /** Scrollable, since "Study notes (Tyndale)" is long in some languages; like Memorize's game tabs (#416). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudySourceTabs(selected: Commentary?, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
+private fun StudySourceTabs(sources: List<Commentary?>, selected: Commentary?, edition: StudyEdition, onSelect: (Commentary?) -> Unit) {
     val colors = MaterialTheme.colorScheme
     SecondaryScrollableTabRow(
-        selectedTabIndex = STUDY_SOURCES.indexOf(selected),
+        selectedTabIndex = sources.indexOf(selected),
         containerColor = BottomSheetDefaults.ContainerColor,
         contentColor = colors.primary,
         edgePadding = Spacing.lg,
         divider = { HorizontalDivider(color = colors.outlineVariant) }
     ) {
-        STUDY_SOURCES.forEach { source ->
+        sources.forEach { source ->
             Tab(
                 selected = source == selected,
                 onClick = { onSelect(source) },
@@ -156,7 +173,8 @@ private fun CommentaryPassageView(
     links: ExternalLinks,
     scroll: ScrollState,
     onLink: (StudyLink) -> Unit,
-    onWholeChapter: () -> Unit
+    onWholeChapter: () -> Unit,
+    onStudyNotes: () -> Unit
 ) {
     val reference = formatFullVerseRefs(passage.verses.map { VerseLocationDto(passage.bookId, passage.chapter, it) }, bookName)
     CommentaryPage(
@@ -167,7 +185,8 @@ private fun CommentaryPassageView(
         viewModel = viewModel,
         links = links,
         onBack = null,
-        scroll = scroll
+        scroll = scroll,
+        onStudyNotes = onStudyNotes
     ) { chapter ->
         val shown = remember(chapter, passage.verses) { CommentaryMatching.passage(chapter, passage.verses) }
         if (shown.isEmpty) {
@@ -214,7 +233,8 @@ internal fun CommentaryChapterView(
 /**
  * A commentary page, scrolling on its own: its title, then the chapter once it's on the phone, or
  * the fetch's progress, or why it couldn't load with Retry; and the credit. [scroll] when the
- * caller keeps the scroll position (the tabs).
+ * caller keeps the scroll position (the tabs). [onStudyNotes] opens the English study notes, offered
+ * where a commentary in the app's language has nothing (#615).
  */
 @Composable
 private fun CommentaryPage(
@@ -226,6 +246,7 @@ private fun CommentaryPage(
     links: ExternalLinks,
     onBack: (() -> Unit)?,
     scroll: ScrollState? = null,
+    onStudyNotes: (() -> Unit)? = null,
     body: @Composable (CommentaryChapter) -> Unit
 ) {
     // Each commentary and chapter its own scroll position and state.
@@ -251,10 +272,16 @@ private fun CommentaryPage(
                 is CommentaryContent.Failed -> CommentaryFailed(shown.error, onRetry = { attempt++ })
                 CommentaryContent.Missing -> {
                     StudyNotice(stringResource(R.string.commentary_none_in_chapter))
+                    if (commentary == Commentary.RIEGER) {
+                        StudyNotice(stringResource(R.string.commentary_rieger_books))
+                        onStudyNotes?.let {
+                            OutlinedButton(onClick = it) { Text(stringResource(R.string.commentary_english_study_notes)) }
+                        }
+                    }
                     CommentaryCredit(commentary, links)
                 }
                 is CommentaryContent.Loaded -> {
-                    StudyEnglishOnlyLine(R.string.commentary_english_only)
+                    if (commentary.isEnglish) StudyEnglishOnlyLine(R.string.commentary_english_only)
                     body(shown.chapter)
                     CommentaryCredit(commentary, links)
                 }
@@ -277,7 +304,7 @@ internal fun CommentaryFailed(error: UiText, onRetry: () -> Unit) {
 /** One note: the verses it's on, then its text in the reading serif, references linked. */
 @Composable
 private fun CommentaryNote(label: String, text: String, commentary: Commentary, onLink: (StudyLink) -> Unit) {
-    val markup = remember(text, commentary) { CommentaryText.toMarkup(text, commentary.lemmaDashes) }
+    val markup = remember(text, commentary) { CommentaryText.toMarkup(text, commentary.lemmaDashes, german = commentary == Commentary.RIEGER) }
     StudySubheading(label, Modifier.padding(top = Spacing.sm))
     StudyBody(markup, onLink)
 }
@@ -306,7 +333,7 @@ internal fun CommentaryCredit(commentary: Commentary, links: ExternalLinks, divi
         Text(
             text = buildAnnotatedString {
                 append("${commentary.fullName} · ")
-                withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(PUBLIC_DOMAIN_URL) }) {
+                withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(commentary.licenseUrl) }) {
                     append(publicDomain)
                 }
                 append(" · ")

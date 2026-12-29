@@ -1018,6 +1018,10 @@
     <string name="study_notes_tab">Studienanmerkungen (%1$s)</string>
     <string name="commentary_english_only">Dieser Kommentar ist nur auf Englisch verfügbar.</string>
     <string name="commentary_none_in_chapter">Dieser Kommentar hat keine Anmerkungen zu diesem Kapitel.</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">Er behandelt die Psalmen, Hosea bis Maleachi, Johannes 3, die Apostelgeschichte, Römer, 1. Korinther, Galater bis Philemon und 1. Petrus.</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">Englische Studienanmerkungen lesen</string>
     <string name="commentary_whole_chapter">Anmerkungen zum ganzen Kapitel lesen</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">Der Kommentar konnte nicht geladen werden. %1$s</string>

@@ -24,6 +24,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 import java.io.IOException
 
 /** The study notes' download and pages (#487), offline, with made-up notes. */
@@ -378,5 +379,23 @@ class StudyNotesViewModelTest {
         val page = viewModel.content(john316) as StudyPageContent.Passage
         assertEquals(StudyEdition.ENGLISH, page.edition)
         assertEquals(setOf(StudyEdition.ENGLISH), page.credits)
+    }
+
+    @Test
+    fun `Rieger, chosen in German, is put aside in another language and comes back`() = runTest {
+        val choice = FakeChoice()
+        val viewModel = main.track(viewModelWith(FakeSource(), choice = choice))
+        viewModel.useCommentaries(Commentary.forLocale(Locale.GERMAN))
+        viewModel.selectCommentary(Commentary.RIEGER)
+
+        viewModel.useCommentaries(Commentary.forLocale(Locale.ENGLISH))
+        assertEquals(null, viewModel.commentary.value)
+        assertFalse(Commentary.RIEGER in viewModel.offeredCommentaries.value)
+        // The sheet's first tab coming to rest isn't a choice.
+        viewModel.selectCommentary(null)
+        assertEquals(Commentary.RIEGER, choice.saved)
+
+        viewModel.useCommentaries(Commentary.forLocale(Locale.GERMAN))
+        assertEquals(Commentary.RIEGER, viewModel.commentary.value)
     }
 }

@@ -990,6 +990,10 @@
     <string name="study_notes_tab">研读注释 (%1$s)</string>
     <string name="commentary_english_only">此注释书只有英文版。</string>
     <string name="commentary_none_in_chapter">此注释书没有关于本章的注释。</string>
+    <!-- After "This commentary has no notes on this chapter.": the Bible books in Rieger's German commentary (#615) -->
+    <string name="commentary_rieger_books">它涵盖诗篇、何西阿书至玛拉基书、约翰福音第3章、使徒行传、罗马书、哥林多前书、加拉太书至腓利门书，以及彼得前书。</string>
+    <!-- Button under it, to the English notes -->
+    <string name="commentary_english_study_notes">阅读英文研读注释</string>
     <string name="commentary_whole_chapter">阅读整章的注释</string>
     <!-- %1$s is why it didn't load, e.g. No internet connection. Connect to the internet and try again. -->
     <string name="commentary_load_failed">无法加载注释书。%1$s</string>

@@ -2,6 +2,7 @@ package com.application.bibleapp
 
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.SideEffect
+import com.application.bibleapp.data.model.Commentary
 import com.application.bibleapp.data.model.StudyEdition
 import android.content.Intent
 import android.content.res.Configuration
@@ -258,7 +259,11 @@ class MainActivity : AppCompatActivity() {
             )
             // In the app's language where there are notes in it (#613); it can change without a restart.
             val studyEdition = StudyEdition.forLocale(LocalConfiguration.current.locales[0])
-            SideEffect { studyViewModel.useEdition(studyEdition) }
+            val commentaries = Commentary.forLocale(LocalConfiguration.current.locales[0])
+            SideEffect {
+                studyViewModel.useEdition(studyEdition)
+                studyViewModel.useCommentaries(commentaries)
+            }
 
             val navController = rememberNavController()
             val currentBackStackEntry by navController.currentBackStackEntryAsState()
