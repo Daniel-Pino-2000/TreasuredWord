@@ -34,8 +34,9 @@ needs most, plus what earlier runs taught.
   so let Server CI run it.
 - UI: the emulator only (`Pixel_9_Pro_XL`, `adb -s emulator-5554`), every color theme in light
   and dark, portrait and landscape, a translated language, offline when it uses the network. See
-  `CLAUDE.md` for switching themes and the S23 rules. Stop it afterwards
-  (`adb -s emulator-5554 emu kill`).
+  `CLAUDE.md` for the S23 rules. Stop it afterwards (`adb -s emulator-5554 emu kill`).
+- Switch theme and mode with one command on a debug build, never by editing `bible_prefs.xml`:
+  `adb -s emulator-5554 shell content call --uri content://com.treasuredword.app.debugtheme --method set --arg INK,DARK`
 
 ## After a server deploy
 
