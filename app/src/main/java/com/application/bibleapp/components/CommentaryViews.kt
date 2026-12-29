@@ -1,30 +1,34 @@
 package com.application.bibleapp.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
@@ -49,6 +53,7 @@ import com.application.bibleapp.utils.formatFullVerseRefs
 import com.application.bibleapp.viewmodel.CommentaryContent
 import com.application.bibleapp.viewmodel.StudyNotesViewModel
 import com.application.bibleapp.viewmodel.StudyPage
+import kotlinx.coroutines.launch
 
 /*
  * Classic commentaries in the study sheet (#503): Matthew Henry and Jamieson-Fausset-Brown, public
@@ -59,9 +64,14 @@ private const val SOURCE_SITE_NAME = "bible.helloao.org"
 private const val SOURCE_URL = "https://bible.helloao.org"
 private const val PUBLIC_DOMAIN_URL = "https://creativecommons.org/publicdomain/mark/1.0/"
 
+/** Whose notes each tab shows: Tyndale's (null) first. */
+private val STUDY_SOURCES: List<Commentary?> = listOf<Commentary?>(null) + Commentary.entries
+
 /**
  * The selection's study sheet: "Study notes (Tyndale)" first, then each commentary, as tabs over
- * the page. The open tab is kept in [viewModel] for the next selection.
+ * pages that slide, by tab or by swipe (#602). Without motion when the phone's "Remove animations"
+ * is on: Compose follows that setting itself. The open tab is kept in [viewModel] for the next
+ * selection.
  */
 @Composable
 internal fun StudyPassageTabs(
@@ -72,13 +82,33 @@ internal fun StudyPassageTabs(
     onLink: (StudyLink) -> Unit,
     onWholeChapter: (Commentary) -> Unit
 ) {
-    val selected by viewModel.commentary.collectAsState()
+    val pager = rememberPagerState(
+        initialPage = remember { STUDY_SOURCES.indexOf(viewModel.commentary.value).coerceAtLeast(0) }
+    ) { STUDY_SOURCES.size }
+    // Held here, not in the pages: the pager forgets a page off screen when another page of the
+    // sheet opens over the tabs, or the phone turns.
+    val scrolls = STUDY_SOURCES.map { source -> key(source) { rememberScrollState() } }
+    val scope = rememberCoroutineScope()
+    // A swipe chooses the source as a tab does, once the page has come to rest.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { viewModel.selectCommentary(STUDY_SOURCES[it]) }
+    }
     Column {
-        StudySourceTabs(selected, viewModel::selectCommentary)
-        when (val commentary = selected) {
-            null -> StudyPageView(passage, viewModel, bookName, links, onBack = null, onLink = onLink)
-            else -> CommentaryPassageView(commentary, passage, viewModel, bookName, links, onLink) {
-                onWholeChapter(commentary)
+        // The page being moved to, so the tab answers the tap at once.
+        StudySourceTabs(STUDY_SOURCES[pager.targetPage]) { source ->
+            scope.launch { pager.animateScrollToPage(STUDY_SOURCES.indexOf(source)) }
+        }
+        // Opening the sheet fetches only the open tab; sliding to another also readies the one after it.
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.Top
+        ) { index ->
+            when (val commentary = STUDY_SOURCES[index]) {
+                null -> StudyPageView(passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index])
+                else -> CommentaryPassageView(commentary, passage, viewModel, bookName, links, scrolls[index], onLink) {
+                    onWholeChapter(commentary)
+                }
             }
         }
     }
@@ -89,15 +119,14 @@ internal fun StudyPassageTabs(
 @Composable
 private fun StudySourceTabs(selected: Commentary?, onSelect: (Commentary?) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val sources = listOf<Commentary?>(null) + Commentary.entries
     ScrollableTabRow(
-        selectedTabIndex = sources.indexOf(selected).coerceAtLeast(0),
+        selectedTabIndex = STUDY_SOURCES.indexOf(selected),
         containerColor = BottomSheetDefaults.ContainerColor,
         contentColor = colors.primary,
         edgePadding = Spacing.lg,
         divider = { HorizontalDivider(color = colors.outlineVariant) }
     ) {
-        sources.forEach { source ->
+        STUDY_SOURCES.forEach { source ->
             Tab(
                 selected = source == selected,
                 onClick = { onSelect(source) },
@@ -122,6 +151,7 @@ private fun CommentaryPassageView(
     viewModel: StudyNotesViewModel,
     bookName: (Int) -> String,
     links: ExternalLinks,
+    scroll: ScrollState,
     onLink: (StudyLink) -> Unit,
     onWholeChapter: () -> Unit
 ) {
@@ -133,7 +163,8 @@ private fun CommentaryPassageView(
         title = "${commentary.shortName} · $reference",
         viewModel = viewModel,
         links = links,
-        onBack = null
+        onBack = null,
+        scroll = scroll
     ) { chapter ->
         val shown = remember(chapter, passage.verses) { CommentaryMatching.passage(chapter, passage.verses) }
         if (shown.isEmpty) {
@@ -179,7 +210,8 @@ internal fun CommentaryChapterView(
 
 /**
  * A commentary page, scrolling on its own: its title, then the chapter once it's on the phone, or
- * the fetch's progress, or why it couldn't load with Retry; and the credit.
+ * the fetch's progress, or why it couldn't load with Retry; and the credit. [scroll] when the
+ * caller keeps the scroll position (the tabs).
  */
 @Composable
 private fun CommentaryPage(
@@ -190,18 +222,21 @@ private fun CommentaryPage(
     viewModel: StudyNotesViewModel,
     links: ExternalLinks,
     onBack: (() -> Unit)?,
+    scroll: ScrollState? = null,
     body: @Composable (CommentaryChapter) -> Unit
 ) {
     // Each commentary and chapter its own scroll position and state.
     key(commentary, bookId, chapter) {
         var attempt by remember { mutableIntStateOf(0) }
-        val content by produceState<CommentaryContent>(CommentaryContent.Loading, attempt) {
-            value = CommentaryContent.Loading
+        // As StudyPageView: text already loaded is there from the first frame (#602).
+        val loaded = remember { viewModel.loadedChapter(commentary, bookId, chapter) }
+        val content by produceState(loaded ?: CommentaryContent.Loading, attempt) {
+            if (attempt > 0) value = CommentaryContent.Loading
             value = viewModel.commentaryChapter(commentary, bookId, chapter)
         }
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll ?: rememberScrollState())
                 .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
                 .padding(bottom = if (isCompactHeight()) Spacing.sm else Spacing.xl)
                 .navigationBarsPadding(),
@@ -209,7 +244,7 @@ private fun CommentaryPage(
         ) {
             StudyPageHeader(title, onBack)
             when (val shown = content) {
-                CommentaryContent.Loading -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                CommentaryContent.Loading -> StudyLoading(atOnce = attempt > 0)
                 is CommentaryContent.Failed -> CommentaryFailed(shown.error, onRetry = { attempt++ })
                 CommentaryContent.Missing -> {
                     StudyNotice(stringResource(R.string.commentary_none_in_chapter))

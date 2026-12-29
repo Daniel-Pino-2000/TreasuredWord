@@ -2,12 +2,14 @@ package com.application.bibleapp.components
 
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -43,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -85,6 +89,7 @@ import com.application.bibleapp.viewmodel.StudyDownloadState
 import com.application.bibleapp.viewmodel.StudyNotesViewModel
 import com.application.bibleapp.viewmodel.StudyPage
 import com.application.bibleapp.viewmodel.StudyPageContent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The notes' credit, as their license asks, wherever they're shown (docs/study-notes.md). */
@@ -107,6 +112,9 @@ private const val ARTICLES_SHOWN = 6
  * arrow; Back goes back through them before closing the sheet.
  *
  * Before the notes are on the phone the sheet offers the one-time download in their place.
+ *
+ * The sheet is always full height: sized to its text, its top edge jumped with every tab and page
+ * (#602).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,6 +134,12 @@ fun StudyNotesSheet(
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val stack = remember(passage) { mutableStateListOf<StudyPage>(passage) }
+    // Keeps the pages under the top one as they were left: their tab and scroll positions (#602).
+    val pageStates = rememberSaveableStateHolder()
+    val pop = {
+        pageStates.removeState(stackKey(stack))
+        stack.removeAt(stack.lastIndex)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -137,28 +151,30 @@ fun StudyNotesSheet(
     ) {
         BackHandler {
             if (stack.size > 1) {
-                stack.removeAt(stack.lastIndex)
+                pop()
             } else {
                 scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onDismiss() }
             }
         }
-        Box {
-            val onBack: (() -> Unit)? = if (stack.size > 1) ({ stack.removeAt(stack.lastIndex) }) else null
+        Box(modifier = Modifier.fillMaxHeight()) {
+            val onBack: (() -> Unit)? = if (stack.size > 1) ({ pop() }) else null
             val onLink: (StudyLink) -> Unit = { link -> followStudyLink(link, stack, onOpenVerse) }
-            when (val page = stack.last()) {
-                // The selection itself: Tyndale's notes and the commentaries as tabs (#503).
-                is StudyPage.Passage -> StudyPassageTabs(
-                    passage = page,
-                    viewModel = viewModel,
-                    bookName = bookName,
-                    links = links,
-                    onLink = onLink,
-                    onWholeChapter = { commentary ->
-                        stack.add(StudyPage.CommentaryChapter(commentary, page.bookId, page.chapter))
-                    }
-                )
-                is StudyPage.CommentaryChapter -> CommentaryChapterView(page, viewModel, bookName, links, onBack, onLink)
-                else -> StudyPageView(page, viewModel, bookName, links, onBack, onLink)
+            pageStates.SaveableStateProvider(stackKey(stack)) {
+                when (val page = stack.last()) {
+                    // The selection itself: Tyndale's notes and the commentaries as tabs (#503).
+                    is StudyPage.Passage -> StudyPassageTabs(
+                        passage = page,
+                        viewModel = viewModel,
+                        bookName = bookName,
+                        links = links,
+                        onLink = onLink,
+                        onWholeChapter = { commentary ->
+                            stack.add(StudyPage.CommentaryChapter(commentary, page.bookId, page.chapter))
+                        }
+                    )
+                    is StudyPage.CommentaryChapter -> CommentaryChapterView(page, viewModel, bookName, links, onBack, onLink)
+                    else -> StudyPageView(page, viewModel, bookName, links, onBack, onLink)
+                }
             }
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -169,6 +185,9 @@ fun StudyNotesSheet(
         }
     }
 }
+
+/** The top page and its depth, since a page can be in the stack twice; text, to survive a rotation. */
+private fun stackKey(stack: List<StudyPage>): String = "${stack.size} ${stack.last()}"
 
 /** A Bible reference opens the reader; anything else goes on top of [stack]. */
 internal fun followStudyLink(
@@ -187,7 +206,7 @@ internal fun followStudyLink(
 /**
  * One page of study notes, scrolling on its own: its title (with a back arrow when [onBack] is
  * set), the notes, and the credit. Also shown inside About this book, for its introduction,
- * people and themes.
+ * people and themes. [scroll] when the caller keeps the scroll position (the tabs, #602).
  */
 @Composable
 internal fun StudyPageView(
@@ -196,19 +215,21 @@ internal fun StudyPageView(
     bookName: (Int) -> String,
     links: ExternalLinks,
     onBack: (() -> Unit)?,
-    onLink: (StudyLink) -> Unit
+    onLink: (StudyLink) -> Unit,
+    scroll: ScrollState? = null
 ) {
     val download by viewModel.download.collectAsState()
     val ready = download == StudyDownloadState.Ready
     // Each page its own state and scroll position: going back to the notes doesn't open
     // mid-article, or show the article until the notes are read again.
     key(page) {
-        val content by produceState<StudyPageContent>(StudyPageContent.Loading, page, ready) {
+        // Text already loaded is there from the first frame, so the scroll position can be too (#602).
+        val content by produceState(viewModel.loadedContent(page) ?: StudyPageContent.Loading, page, ready) {
             value = viewModel.content(page)
         }
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll ?: rememberScrollState())
                 .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
                 .padding(bottom = if (isCompactHeight()) Spacing.sm else Spacing.xl)
                 .navigationBarsPadding(),
@@ -216,7 +237,7 @@ internal fun StudyPageView(
         ) {
             StudyPageHeader(studyPageTitle(page, content, bookName), onBack)
             when (val shown = content) {
-                StudyPageContent.Loading -> Unit
+                StudyPageContent.Loading -> StudyLoading()
                 StudyPageContent.NotDownloaded -> StudyDownloadPrompt(download, viewModel::startDownload)
                 StudyPageContent.Missing -> Text(
                     text = stringResource(R.string.study_notes_missing),
@@ -252,6 +273,23 @@ internal fun StudyPageView(
         }
     }
 }
+
+/**
+ * A page's progress bar, only once it has taken a moment: what's on the phone loads sooner, and a
+ * bar that flashes by is a jump of its own (#602). [atOnce] after Retry, to answer the tap.
+ */
+@Composable
+internal fun StudyLoading(atOnce: Boolean = false) {
+    var visible by remember { mutableStateOf(atOnce) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_DELAY_MS)
+        visible = true
+    }
+    if (visible) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+}
+
+/** How long a load may take before it shows progress (#602). */
+internal const val LOADING_DELAY_MS = 150L
 
 @Composable
 private fun StudyPageBody(body: String, onLink: (StudyLink) -> Unit, links: ExternalLinks) {
