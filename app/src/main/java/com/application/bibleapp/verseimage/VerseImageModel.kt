@@ -91,3 +91,66 @@ fun fitTextSize(max: Float, min: Float, step: Float, fits: (Float) -> Boolean): 
     }
     return null
 }
+
+/** The license notice's text size on an image, at 1080 px wide, and the smallest it may shrink to
+ *  when the verse needs the room (#606): its lines are never cut. */
+const val NOTICE_SIZE = 26f
+const val NOTICE_MIN_SIZE = 20f
+
+/** The verse's smallest size, and the one below which the notice shrinks to give it more room. */
+const val VERSE_MIN_SIZE = 30f
+const val VERSE_COMFORTABLE_SIZE = 40f
+
+/** With a notice in the way, a long passage may go a little smaller than [VERSE_MIN_SIZE] rather
+ *  than lose its end. */
+const val VERSE_MIN_SIZE_WITH_NOTICE = 24f
+
+/**
+ * How a verse image's text is set, in sizes for 1080 px wide: the verse's and the notice's text
+ * sizes, whether the style's own quote mark or dividers are drawn around the verse, and whether a
+ * wallpaper uses more of the screen than usual. Not [fits]: the verse has to be cut.
+ */
+data class VerseImageFit(
+    val verseSize: Float,
+    val noticeSize: Float = NOTICE_SIZE,
+    val decorated: Boolean = true,
+    val tallBand: Boolean = false,
+    val fits: Boolean = true
+)
+
+/**
+ * The best way to set the verse, given that the notice is always whole (#606). [fits] says whether
+ * the verse fits with a given way. In order: the notice at its usual size, smaller while the verse
+ * is below [VERSE_COMFORTABLE_SIZE], then without the marks around the verse, then (a wallpaper)
+ * over more of the screen, then with a slightly smaller verse. Without a notice only the verse's
+ * size changes, as before.
+ */
+fun fitVerseImage(
+    maxVerseSize: Float,
+    hasNotice: Boolean,
+    canGrowBand: Boolean,
+    fits: (VerseImageFit) -> Boolean
+): VerseImageFit {
+    fun fitted(way: VerseImageFit, min: Float = VERSE_MIN_SIZE): VerseImageFit? =
+        fitTextSize(maxVerseSize, min, step = 2f) { fits(way.copy(verseSize = it)) }?.let { way.copy(verseSize = it) }
+
+    val usual = VerseImageFit(maxVerseSize)
+    if (!hasNotice) return fitted(usual) ?: usual.copy(verseSize = VERSE_MIN_SIZE, fits = false)
+
+    var best: VerseImageFit? = null
+    var noticeSize = NOTICE_SIZE
+    while (noticeSize >= NOTICE_MIN_SIZE) {
+        val candidate = fitted(usual.copy(noticeSize = noticeSize))
+        // Only a larger verse is worth a smaller notice.
+        if (candidate != null && candidate.verseSize > (best?.verseSize ?: 0f)) best = candidate
+        if (best != null && best.verseSize >= VERSE_COMFORTABLE_SIZE) return best
+        noticeSize -= 2f
+    }
+    best?.let { return it }
+
+    val plain = usual.copy(noticeSize = NOTICE_MIN_SIZE, decorated = false)
+    val ways = listOfNotNull(plain, plain.copy(tallBand = true).takeIf { canGrowBand })
+    ways.forEach { way -> fitted(way)?.let { return it } }
+    return fitted(ways.last(), VERSE_MIN_SIZE_WITH_NOTICE)
+        ?: ways.last().copy(verseSize = VERSE_MIN_SIZE_WITH_NOTICE, fits = false)
+}

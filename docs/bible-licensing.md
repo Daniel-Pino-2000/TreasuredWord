@@ -217,7 +217,9 @@ publisher, then the notice word for word, ellipsized until tapped. This applies 
 version (`LicensedBibles`), which also covers Crossway's "notice and a link on each page" for the
 ESV. The NET Bible's notice, which asks to travel with the text (#98), stays inside the image.
 **Shared, saved and wallpaper images are unchanged**: they still carry the full notice in the
-image, since a picture can't carry a link. Showing only the tag on Home would need Lockman's
+image, since a picture can't carry a link. Until 1.10 they stopped at four lines, which cut the
+ESV's; now every line is drawn, in slightly smaller text when the verse needs the room (#606,
+`VerseImageNoticeTest`, which a new licensed version joins by itself). Showing only the tag on Home would need Lockman's
 written OK (their Permission to Quote request form); that is the developer's call.
 
 ## MissionAssist Fast-track Bible License v1 (accepted and withdrawn 2026-11-21)

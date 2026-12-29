@@ -40,7 +40,8 @@ const val VERSE_IMAGE_GLOW_ALPHA = 0x1F
  *
  * Text is set in the system serif, which falls back to the phone's own fonts for Korean, Chinese
  * and the other scripts the app is translated into. The verse is as large as fits; see
- * [fitTextSize]. Call it off the main thread: a story-size image is a few dozen milliseconds.
+ * [fitVerseImage]. The license notice is never cut, since a picture can't carry a link to it
+ * (#606, docs/bible-licensing.md). Call it off the main thread: a story-size image is a few dozen milliseconds.
  */
 object VerseImageRenderer {
 
@@ -109,80 +110,17 @@ object VerseImageRenderer {
             drawFrameDecoration(canvas, style, w, h, scale)
         }
 
-        val margin = 108f * scale
-        val contentWidth = (w - 2 * margin).toInt()
-        val alignment = if (options.centered) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL
-
-        // Everything around the verse, measured first so the verse gets the rest of the height.
-        val label = content.label?.takeIf { options.showLabel }?.let { text ->
-            layout(text, sansPaint(look.accent, 32f * scale, medium = true, letterSpacing = 0.06f), contentWidth, alignment)
-        }
-        val credit = layout(
-            content.creditLine, sansPaint(look.secondary, 36f * scale, medium = true), contentWidth, alignment
-        )
-        val notice = content.notice?.takeIf { it.isNotBlank() }?.let { text ->
-            layout(text, sansPaint(look.secondary, 26f * scale), contentWidth, alignment, maxLines = 4)
-        }
-        val quoteSize = 190f * scale
-        val quoteHeight = if (look.decoration == VerseImageDecoration.QUOTE_MARK) quoteSize * 0.5f else 0f
-        val dividerSpace = if (look.decoration == VerseImageDecoration.DIVIDERS) 56f * scale else 0f
-        val gapLabel = 28f * scale
-        val gapCredit = 44f * scale
-        val gapNotice = 20f * scale
-
-        val fixedHeight = (label?.height?.plus(gapLabel) ?: 0f).toFloat() +
-            quoteHeight +
-            dividerSpace * 2 +
-            gapCredit + credit.height +
-            (notice?.height?.plus(gapNotice) ?: 0f).toFloat()
-        // The band the block is centered in: the whole image inside the margins (the mark sits in
-        // the bottom one), or a wallpaper's upper part.
-        val bandTop = if (forWallpaper) h * WALLPAPER_BAND_TOP else margin
-        // A little more room at the bottom when the mark is shown, so a full image's reference
-        // never runs into it.
-        val bandBottom = when {
-            forWallpaper -> h * WALLPAPER_BAND_BOTTOM
-            options.showMark -> h - margin - 28f * scale
-            else -> h - margin
-        }
-        val availableHeight = bandBottom - bandTop - fixedHeight
-
-        val verseText = verseText(content, options, look.accent)
-        val versePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = look.text
-            typeface = Typeface.SERIF
-        }
-        // A tall image (story, wallpaper) has room for a larger verse than a square one.
-        val maxSize = when {
-            forWallpaper -> 64f * scale
-            h / w >= 1.6f -> 95f * scale
-            else -> 76f * scale
-        }
-        val fitted = fitTextSize(max = maxSize, min = 30f * scale, step = 2f * scale) { candidate ->
-            versePaint.textSize = candidate
-            layout(verseText, versePaint, contentWidth, alignment).height <= availableHeight
-        }
-        versePaint.textSize = fitted ?: (30f * scale)
-        val verse = if (fitted != null) {
-            layout(verseText, versePaint, contentWidth, alignment)
-        } else {
-            // Too long even at the smallest size (the editor stops before this): cut it with "…"
-            // rather than drawing over the reference. Only here: the last line gets no extra
-            // spacing, so a line count worked out from the spacing would cut a text that fits.
-            val lineHeight = versePaint.fontSpacing * LINE_SPACING
-            val maxLines = (availableHeight / lineHeight).toInt().coerceAtLeast(1)
-            layout(verseText, versePaint, contentWidth, alignment, maxLines = maxLines)
-        }
-
-        val blockHeight = fixedHeight + verse.height
-        var y = bandTop + (bandBottom - bandTop - blockHeight) / 2f
+        val block = measure(content, options, look, width, height, forWallpaper)
+        val margin = block.margin
+        val quoteSize = QUOTE_SIZE * scale
         val centerX = w / 2f
+        var y = block.top
 
-        label?.let {
+        block.label?.let {
             drawLayout(canvas, it, margin, y)
-            y += it.height + gapLabel
+            y += it.height + GAP_LABEL * scale
         }
-        if (look.decoration == VerseImageDecoration.QUOTE_MARK) {
+        if (block.quoteHeight > 0f) {
             val quotePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = look.accent
                 typeface = Typeface.SERIF
@@ -191,23 +129,23 @@ object VerseImageRenderer {
             }
             // The glyph sits high in its line, so its baseline goes a little below the reserved band.
             canvas.drawText("“", if (options.centered) centerX else margin, y + quoteSize * 0.72f, quotePaint)
-            y += quoteHeight
+            y += block.quoteHeight
         }
-        if (dividerSpace > 0f) {
-            drawDivider(canvas, look.accent, if (options.centered) centerX else margin, y + dividerSpace / 2f, scale, options.centered)
-            y += dividerSpace
+        if (block.dividerSpace > 0f) {
+            drawDivider(canvas, look.accent, if (options.centered) centerX else margin, y + block.dividerSpace / 2f, scale, options.centered)
+            y += block.dividerSpace
         }
-        drawLayout(canvas, verse, margin, y)
-        y += verse.height
-        if (dividerSpace > 0f) {
-            drawDivider(canvas, look.accent, if (options.centered) centerX else margin, y + dividerSpace / 2f, scale, options.centered)
-            y += dividerSpace
+        drawLayout(canvas, block.verse, margin, y)
+        y += block.verse.height
+        if (block.dividerSpace > 0f) {
+            drawDivider(canvas, look.accent, if (options.centered) centerX else margin, y + block.dividerSpace / 2f, scale, options.centered)
+            y += block.dividerSpace
         }
-        y += gapCredit
-        drawLayout(canvas, credit, margin, y)
-        y += credit.height
-        notice?.let {
-            y += gapNotice
+        y += GAP_CREDIT * scale
+        drawLayout(canvas, block.credit, margin, y)
+        y += block.credit.height
+        block.notice?.let {
+            y += GAP_NOTICE * scale
             drawLayout(canvas, it, margin, y)
         }
 
@@ -217,8 +155,137 @@ object VerseImageRenderer {
             }
             // Between the text block's margin and the frame/corner decorations (48 px in), so it
             // touches neither.
-            canvas.drawText(MARK, centerX, h - 74f * scale, markPaint)
+            canvas.drawText(MARK, centerX, h - MARK_BASELINE * scale, markPaint)
         }
+    }
+
+    /**
+     * The text block, measured and placed: what [draw] draws from [top] down. Internal so a device
+     * test can check that nothing is cut and nothing overlaps (#606).
+     */
+    internal class Block(
+        val label: StaticLayout?,
+        val verse: StaticLayout,
+        val credit: StaticLayout,
+        val notice: StaticLayout?,
+        val quoteHeight: Float,
+        val dividerSpace: Float,
+        val margin: Float,
+        val top: Float,
+        val height: Float,
+        /** Where the block has to stay: between the margins, or a wallpaper's part of the screen. */
+        val bandTop: Float,
+        val bandBottom: Float
+    )
+
+    /** [measure] with the style's own colors, for the tests; colors never change the layout. */
+    internal fun measure(
+        content: VerseImageContent,
+        options: VerseImageOptions,
+        width: Int = options.format.width,
+        height: Int = options.format.height,
+        forWallpaper: Boolean = false
+    ): Block {
+        val style = options.look
+        val look = Look(style.text, style.accent, style.secondary, style.decoration)
+        return measure(content, options, look, width, height, forWallpaper)
+    }
+
+    private fun measure(
+        content: VerseImageContent,
+        options: VerseImageOptions,
+        look: Look,
+        width: Int,
+        height: Int,
+        forWallpaper: Boolean
+    ): Block {
+        val scale = width / 1080f
+        val h = height.toFloat()
+        val margin = 108f * scale
+        val contentWidth = (width - 2 * margin).toInt()
+        val alignment = if (options.centered) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL
+
+        // Everything around the verse, measured first so the verse gets the rest of the height.
+        val label = content.label?.takeIf { options.showLabel }?.let { text ->
+            layout(text, sansPaint(look.accent, 32f * scale, medium = true, letterSpacing = 0.06f), contentWidth, alignment)
+        }
+        val credit = layout(
+            content.creditLine, sansPaint(look.secondary, 36f * scale, medium = true), contentWidth, alignment
+        )
+        val noticeText = content.notice?.takeIf { it.isNotBlank() }
+        // Always every line of it: the licenses ask for the whole notice (#606).
+        val notices = mutableMapOf<Float, StaticLayout>()
+        fun notice(size: Float): StaticLayout? = noticeText?.let { text ->
+            notices.getOrPut(size) { layout(text, sansPaint(look.secondary, size * scale), contentWidth, alignment) }
+        }
+
+        val bandTop = if (forWallpaper) h * WALLPAPER_BAND_TOP else margin
+        // The band the block is centered in: the whole image inside the margins (the mark sits in
+        // the bottom one), or a wallpaper's upper part. A little more room at the bottom when the
+        // mark is shown, so a full image's reference never runs into it.
+        fun bandBottom(fit: VerseImageFit): Float = when {
+            forWallpaper -> h * (if (fit.tallBand) WALLPAPER_TALL_BAND_BOTTOM else WALLPAPER_BAND_BOTTOM)
+            options.showMark -> h - margin - 28f * scale
+            else -> h - margin
+        }
+        fun quoteHeight(fit: VerseImageFit): Float =
+            if (fit.decorated && look.decoration == VerseImageDecoration.QUOTE_MARK) QUOTE_SIZE * scale * 0.5f else 0f
+        fun dividerSpace(fit: VerseImageFit): Float =
+            if (fit.decorated && look.decoration == VerseImageDecoration.DIVIDERS) 56f * scale else 0f
+        fun fixedHeight(fit: VerseImageFit): Float =
+            (label?.height?.plus(GAP_LABEL * scale) ?: 0f) +
+                quoteHeight(fit) +
+                dividerSpace(fit) * 2 +
+                GAP_CREDIT * scale + credit.height +
+                (notice(fit.noticeSize)?.height?.plus(GAP_NOTICE * scale) ?: 0f)
+        fun availableHeight(fit: VerseImageFit): Float = bandBottom(fit) - bandTop - fixedHeight(fit)
+
+        val verseText = verseText(content, options, look.accent)
+        val versePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = look.text
+            typeface = Typeface.SERIF
+        }
+        // A tall image (story, wallpaper) has room for a larger verse than a square one.
+        val maxSize = when {
+            forWallpaper -> 64f
+            h / width >= 1.6f -> 95f
+            else -> 76f
+        }
+        // Each size is laid out once, however many ways of fitting are tried.
+        val verseHeights = mutableMapOf<Float, Int>()
+        val fit = fitVerseImage(maxSize, hasNotice = noticeText != null, canGrowBand = forWallpaper) { candidate ->
+            val verseHeight = verseHeights.getOrPut(candidate.verseSize) {
+                versePaint.textSize = candidate.verseSize * scale
+                layout(verseText, versePaint, contentWidth, alignment).height
+            }
+            verseHeight <= availableHeight(candidate)
+        }
+        versePaint.textSize = fit.verseSize * scale
+        val verse = if (fit.fits) {
+            layout(verseText, versePaint, contentWidth, alignment)
+        } else {
+            // Too long even at the smallest size (the editor stops before this): cut it with "…"
+            // rather than drawing over the reference. Only here: the last line gets no extra
+            // spacing, so a line count worked out from the spacing would cut a text that fits.
+            val lineHeight = versePaint.fontSpacing * LINE_SPACING
+            val maxLines = (availableHeight(fit) / lineHeight).toInt().coerceAtLeast(1)
+            layout(verseText, versePaint, contentWidth, alignment, maxLines = maxLines)
+        }
+
+        val blockHeight = fixedHeight(fit) + verse.height
+        return Block(
+            label = label,
+            verse = verse,
+            credit = credit,
+            notice = notice(fit.noticeSize),
+            quoteHeight = quoteHeight(fit),
+            dividerSpace = dividerSpace(fit),
+            margin = margin,
+            top = bandTop + (bandBottom(fit) - bandTop - blockHeight) / 2f,
+            height = blockHeight,
+            bandTop = bandTop,
+            bandBottom = bandBottom(fit)
+        )
     }
 
     /** The verses as one paragraph, each number a small superscript in the accent color. */
@@ -350,4 +417,17 @@ object VerseImageRenderer {
     /** A wallpaper's verse sits between these fractions of the screen height (#255). */
     private const val WALLPAPER_BAND_TOP = 0.2f
     private const val WALLPAPER_BAND_BOTTOM = 0.58f
+
+    /** Lower only when a long notice leaves the verse no room on a wide screen, such as a tablet's
+     *  or an open foldable's; still above the dock (#606). */
+    private const val WALLPAPER_TALL_BAND_BOTTOM = 0.8f
+
+    // Sizes at 1080 px wide.
+    private const val QUOTE_SIZE = 190f
+    private const val GAP_LABEL = 28f
+    private const val GAP_CREDIT = 44f
+    private const val GAP_NOTICE = 20f
+
+    /** The mark's baseline, from the bottom edge. */
+    private const val MARK_BASELINE = 74f
 }

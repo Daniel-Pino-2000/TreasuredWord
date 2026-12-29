@@ -43,6 +43,52 @@ class VerseImageModelTest {
     }
 
     @Test
+    fun aNoticeKeepsItsSizeWhileTheVerseIsComfortable() {
+        val fit = fitVerseImage(76f, hasNotice = true, canGrowBand = false) { it.verseSize <= 40f }
+        assertEquals(VerseImageFit(verseSize = 40f), fit)
+    }
+
+    @Test
+    fun aNoticeShrinksOnlyAsFarAsTheVerseNeeds() {
+        // Each step of the notice gives the verse 4 more: 34 at 26, 38 at 24, 42 at 22.
+        val fit = fitVerseImage(76f, hasNotice = true, canGrowBand = false) {
+            it.verseSize <= 34f + (NOTICE_SIZE - it.noticeSize) * 2
+        }
+        assertEquals(VerseImageFit(verseSize = 42f, noticeSize = 22f), fit)
+    }
+
+    @Test
+    fun aSmallerNoticeThatDoesNotHelpTheVerseIsNotUsed() {
+        val fit = fitVerseImage(76f, hasNotice = true, canGrowBand = false) { it.verseSize <= 32f }
+        assertEquals(VerseImageFit(verseSize = 32f), fit)
+    }
+
+    @Test
+    fun aTightImageGivesUpItsMarksThenAWallpaperTakesMoreScreen() {
+        val plain = fitVerseImage(76f, hasNotice = true, canGrowBand = false) { !it.decorated && it.verseSize <= 30f }
+        assertEquals(VerseImageFit(30f, NOTICE_MIN_SIZE, decorated = false), plain)
+        val tall = fitVerseImage(64f, hasNotice = true, canGrowBand = true) { it.tallBand && it.verseSize <= 50f }
+        assertEquals(VerseImageFit(50f, NOTICE_MIN_SIZE, decorated = false, tallBand = true), tall)
+    }
+
+    @Test
+    fun theVerseIsCutOnlyWhenNothingElseIsLeft() {
+        val smaller = fitVerseImage(76f, hasNotice = true, canGrowBand = false) { it.verseSize <= 26f }
+        assertEquals(26f, smaller.verseSize)
+        assertTrue(smaller.fits)
+        assertFalse(fitVerseImage(76f, hasNotice = true, canGrowBand = false) { false }.fits)
+    }
+
+    @Test
+    fun withoutANoticeOnlyTheVerseChanges() {
+        assertEquals(VerseImageFit(50f), fitVerseImage(76f, hasNotice = false, canGrowBand = true) { it.verseSize <= 50f })
+        assertEquals(
+            VerseImageFit(VERSE_MIN_SIZE, fits = false),
+            fitVerseImage(76f, hasNotice = false, canGrowBand = true) { false }
+        )
+    }
+
+    @Test
     fun creditLineJoinsReferenceAndTranslation() {
         assertEquals("John 3:16 · KJV", content("For God so loved the world").creditLine)
         assertEquals("Juan 3:16-18", verseImageCreditLine("Juan 3:16-18", ""))
