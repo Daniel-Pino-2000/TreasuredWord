@@ -27,6 +27,7 @@ import com.application.bibleapp.data.model.pickDailyMemoryVerse
 import com.application.bibleapp.data.model.practiceDayKey
 import com.application.bibleapp.data.remote.MemoryProgressDto
 import com.application.bibleapp.data.remote.MemoryVerseResponseDto
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.Note
 import com.application.bibleapp.data.model.VerseOfTheDay
 import com.application.bibleapp.data.model.VerseUI
@@ -642,7 +643,8 @@ class BibleRepository(
             .filter { it.isCompleteCanon }
             .also { writeCachedVersions(it) }
         saveMissingCredits(versions)
-        versions + licensedTranslations()
+        // Here rather than when the catalog is read, so a list cached before #617 says "NET" too.
+        versions.map { it.copy(displayName = NetBible.labelFor(it.id, it.displayName)) } + licensedTranslations()
     }
 
     /**

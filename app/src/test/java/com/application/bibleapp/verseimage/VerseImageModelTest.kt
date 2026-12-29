@@ -89,6 +89,11 @@ class VerseImageModelTest {
     }
 
     @Test
+    fun creditLineWritesTheNetBibleAsItsLicenseAsks() { // (#617)
+        assertEquals("John 3:16 (NET)", verseImageCreditLine("John 3:16", "NET"))
+    }
+
+    @Test
     fun creditLineJoinsReferenceAndTranslation() {
         assertEquals("John 3:16 · KJV", content("For God so loved the world").creditLine)
         assertEquals("Juan 3:16-18", verseImageCreditLine("Juan 3:16-18", ""))

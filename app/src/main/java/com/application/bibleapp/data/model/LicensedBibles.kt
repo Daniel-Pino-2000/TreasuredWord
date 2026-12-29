@@ -57,13 +57,22 @@ object LicensedBibles {
     fun abbreviation(versionId: String): String? =
         if (EsvBible.isEsv(versionId)) EsvBible.ABBREVIATION else YouVersionBibles.find(versionId)?.abbreviation
 
-    /** The publisher's site a quoted verse's tag links to (Lockman's and Crossway's rule); null otherwise. */
-    fun publisherUrl(versionId: String): String? =
-        if (EsvBible.isEsv(versionId)) EsvBible.URL else YouVersionBibles.find(versionId)?.licenseUrl
+    /**
+     * The publisher's site a quoted verse's tag links to (Lockman's and Crossway's rule); null otherwise.
+     * The NET Bible's too: it's an ordinary download, not [isLicensed], but asks for the same (#617).
+     */
+    fun publisherUrl(versionId: String): String? = when {
+        EsvBible.isEsv(versionId) -> EsvBible.URL
+        versionId == NetBible.ID -> NetBible.URL
+        else -> YouVersionBibles.find(versionId)?.licenseUrl
+    }
 
-    /** The notice a licensed version's text is shown with; null when it has none of its own here. */
-    fun notice(versionId: String): String? =
-        if (EsvBible.isEsv(versionId)) EsvBible.NOTICE else YouVersionBibles.find(versionId)?.notice
+    /** The notice shown with the text of a version that has a [publisherUrl]; null when it has none of its own here. */
+    fun notice(versionId: String): String? = when {
+        EsvBible.isEsv(versionId) -> EsvBible.NOTICE
+        versionId == NetBible.ID -> NetBible.NOTICE
+        else -> YouVersionBibles.find(versionId)?.notice
+    }
 
     fun languageCode(versionId: String): String? =
         if (EsvBible.isEsv(versionId)) "eng" else YouVersionBibles.find(versionId)?.languageCode

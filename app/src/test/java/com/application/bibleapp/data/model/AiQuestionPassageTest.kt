@@ -88,6 +88,16 @@ class AiQuestionPassageTest {
     }
 
     @Test
+    fun `the NET Bible's passage links its label, and still sends its text (#617)`() {
+        val passage = buildAiQuestionPassage(listOf(VerseLocationDto(43, 3, 16)), { "Words" }, { "John" }, NetBible.LABEL)!!
+
+        assertEquals("John 3:16 (NET)", passage.label)
+        assertEquals("NET", passage.linkedTag)
+        assertEquals("https://netbible.org", passage.publisherUrl)
+        assertEquals(AiPassageDto("JHN 3:16", "Words"), passage.dto)
+    }
+
+    @Test
     fun `a question without a passage leaves the field out of the JSON`() {
         val json = HttpClientProvider.json.encodeToString(AiAskRequestDto.serializer(), AiAskRequestDto(listOf(AiMessageDto("user", "Hi")), "en"))
 

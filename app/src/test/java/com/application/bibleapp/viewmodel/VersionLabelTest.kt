@@ -2,7 +2,9 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DownloadedVersionInfo
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.TextDirection
+import com.application.bibleapp.data.remote.downloadedSection
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,6 +38,15 @@ class VersionLabelTest {
         val unnamed = mapOf("twi_asa" to DownloadedVersionInfo("twi_asa", schemaVersion = 5))
         assertEquals("TWI_ASA", versionLabelFor("twi_asa", emptyList(), unnamed))
         assertEquals("TWI_ASA", versionLabelFor("twi_asa", emptyList(), emptyMap()))
+    }
+
+    @Test
+    fun `the NET Bible is NET, not the catalog's or an earlier download's NETB (#617)`() {
+        val saved = mapOf(NetBible.ID to DownloadedVersionInfo(NetBible.ID, schemaVersion = 5, name = "NETB"))
+
+        assertEquals("NET", versionLabelFor(NetBible.ID, listOf(translation(NetBible.ID, "NETB")), emptyMap()))
+        assertEquals("NET", versionLabelFor(NetBible.ID, emptyList(), saved))
+        assertEquals("NET", downloadedSection(emptyList(), saved).last().displayName)
     }
 
     @Test

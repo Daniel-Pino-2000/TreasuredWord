@@ -3,6 +3,7 @@ package com.application.bibleapp.data.remote
 import com.application.bibleapp.data.model.BUNDLED_TRANSLATION
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DownloadedVersionInfo
+import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.TextDirection
 
 /**
@@ -68,7 +69,7 @@ fun downloadedSection(
         .map { info ->
             BibleTranslation(
                 id = info.id,
-                displayName = info.name.ifBlank { info.id },
+                displayName = NetBible.labelFor(info.id, info.name.ifBlank { info.id }),
                 nativeName = "",
                 languageName = "",
                 languageCode = "",
