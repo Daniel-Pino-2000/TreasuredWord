@@ -9,7 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The phone's default network as Android reports it: [id] tells networks apart (an
- * `android.net.Network` on the phone), and [validated] says it was checked to reach the internet.
+ * `android.net.Network` on the phone), and [validated] says Android checked that it
+ * reaches the internet. One that isn't validated may work all the same (#586).
  */
 data class DefaultNetwork(val id: Any, val validated: Boolean)
 
@@ -28,13 +29,14 @@ interface NetworkWatch {
 }
 
 /**
- * True as soon as [states] (the default network, null when there's none) shows a validated
- * network to retry on, false if none does within [timeoutMillis] (#558).
+ * True as soon as [states] (the default network, null when there's none) shows a network to retry
+ * on, false if none does within [timeoutMillis] (#558).
  *
- * A network other than [previous], the one the broken request went out on, is ready at once. The
- * same network is trusted only after it has stayed the validated default for [settleMillis]:
+ * A validated network other than [previous], the one the broken request went out on, is ready at
+ * once. The same network is trusted only after it has stayed the default for [settleMillis]:
  * right after the Wi-Fi socket breaks, Android can still report the dying Wi-Fi as validated for
- * a fraction of a second, before it's lost and mobile data takes over.
+ * a fraction of a second, before it's lost and mobile data takes over. A network that isn't
+ * validated gets the same wait: Android may still be checking it, or may never be able to (#586).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 suspend fun awaitUsableNetwork(
@@ -44,9 +46,9 @@ suspend fun awaitUsableNetwork(
     timeoutMillis: Long = NETWORK_WAIT_MILLIS
 ): Boolean = withTimeoutOrNull(timeoutMillis) {
     states.transformLatest { network ->
-        if (network != null && network.validated) {
+        if (network != null) {
             // A newer state cancels this wait, so a network that's lost meanwhile never counts.
-            if (network.id == previous) delay(settleMillis)
+            if (network.id == previous || !network.validated) delay(settleMillis)
             emit(Unit)
         }
     }.first()

@@ -8,6 +8,7 @@ import com.application.bibleapp.data.model.CommentaryFormatException
 import com.application.bibleapp.data.model.CommentaryJson
 import com.application.bibleapp.data.model.UsfmBookCodes
 import com.application.bibleapp.data.remote.HttpClientProvider
+import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.utils.NetworkUtils
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -80,11 +81,15 @@ class CommentaryStore(context: Context) : CommentarySource {
                 }
             }
             if (!NetworkUtils.isOnline(appContext)) throw NoInternetException()
-            val response = HttpClientProvider.client.get("$BASE_URL/$path.json") {
-                timeout {
-                    requestTimeoutMillis = TIMEOUT_MS
-                    socketTimeoutMillis = TIMEOUT_MS
+            val response = try {
+                HttpClientProvider.client.get("$BASE_URL/$path.json") {
+                    timeout {
+                        requestTimeoutMillis = TIMEOUT_MS
+                        socketTimeoutMillis = TIMEOUT_MS
+                    }
                 }
+            } catch (e: Exception) {
+                throw offlineOr(e, NetworkUtils.connection(appContext)) // a network Android couldn't confirm (#586)
             }
             when (response.status) {
                 HttpStatusCode.OK -> {

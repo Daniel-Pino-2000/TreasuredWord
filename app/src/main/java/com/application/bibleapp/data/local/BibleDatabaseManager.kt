@@ -37,6 +37,7 @@ import com.application.bibleapp.data.remote.ParsedVerse
 import com.application.bibleapp.data.remote.VerseLocationDto
 import com.application.bibleapp.data.remote.decodeVerseLocationsOrEmpty
 import com.application.bibleapp.data.repository.BibleRepository
+import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.data.remote.encodeToJson as encodeVerseLocationsToJson
 import com.application.bibleapp.utils.NetworkUtils
 import com.application.bibleapp.utils.TextUtils.isWrittenWithoutSpaces
@@ -878,7 +879,7 @@ object BibleDatabaseManager {
             remote.downloadTranslation(translationId, onProgress)
         } catch (e: Exception) {
             Log.e("BibleDB", "Failed to download $translationId: ${e.message}")
-            return@withContext Result.failure(e)
+            return@withContext Result.failure(offlineOr(e, NetworkUtils.connection(context)))
         }
 
         if (downloaded.verses.isEmpty()) {

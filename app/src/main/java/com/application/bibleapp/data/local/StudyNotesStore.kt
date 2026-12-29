@@ -11,6 +11,7 @@ import com.application.bibleapp.data.model.StudyBookIntro
 import com.application.bibleapp.data.model.StudyNote
 import com.application.bibleapp.data.model.StudyRange
 import com.application.bibleapp.data.remote.HttpClientProvider
+import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.utils.NetworkUtils
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -78,7 +79,11 @@ class StudyNotesStore(context: Context) : StudyNotesSource {
             val gz = File(folder, "$DATABASE_NAME.gz.part")
             val unpacked = File(folder, "$DATABASE_NAME.part")
             try {
-                fetch(gz, onProgress)
+                try {
+                    fetch(gz, onProgress)
+                } catch (e: Exception) {
+                    throw offlineOr(e, NetworkUtils.connection(appContext)) // a network Android couldn't confirm (#586)
+                }
                 GZIPInputStream(gz.inputStream().buffered()).use { input ->
                     unpacked.outputStream().use { output -> input.copyTo(output) }
                 }

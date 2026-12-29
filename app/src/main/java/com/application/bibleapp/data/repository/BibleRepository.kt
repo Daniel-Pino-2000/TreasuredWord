@@ -51,6 +51,8 @@ import com.application.bibleapp.data.remote.MappedBookName
 import com.application.bibleapp.data.remote.MappedChapterInfo
 import com.application.bibleapp.data.local.NoContentException
 import com.application.bibleapp.data.local.NoInternetException
+import com.application.bibleapp.data.remote.meansOffline
+import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.data.remote.YouVersionBibleSource
 import com.application.bibleapp.data.remote.YouVersionBusyException
 import com.application.bibleapp.ui.theme.ThemeMode
@@ -207,9 +209,13 @@ class BibleRepository(
             ChapterProblem.BUSY
         } catch (e: Exception) {
             Log.w("BibleRepository", "YouVersion chapter $versionId $bookId:$chapter failed: ${e.message}")
-            if (NetworkUtils.isOnline(context)) ChapterProblem.UNAVAILABLE else ChapterProblem.OFFLINE
+            chapterProblemFor(e)
         }
     }
+
+    /** Why a chapter's request failed: offline only when the connection did (#586). */
+    private fun chapterProblemFor(e: Exception): ChapterProblem =
+        if (meansOffline(e, NetworkUtils.connection(context))) ChapterProblem.OFFLINE else ChapterProblem.UNAVAILABLE
 
     /**
      * ESV chapters (#377) too big to keep on the phone (more than half of their book, [EsvStorage]),
@@ -244,7 +250,7 @@ class BibleRepository(
             return ChapterLoad(emptyList(), ChapterProblem.BUSY)
         } catch (e: Exception) {
             Log.w("BibleRepository", "ESV chapter $bookId:$chapter failed: ${e.message}")
-            return ChapterLoad(emptyList(), if (NetworkUtils.isOnline(context)) ChapterProblem.UNAVAILABLE else ChapterProblem.OFFLINE)
+            return ChapterLoad(emptyList(), chapterProblemFor(e))
         }
         if (parsed.verses.isEmpty()) return ChapterLoad(emptyList(), ChapterProblem.UNAVAILABLE)
 
@@ -797,7 +803,7 @@ class BibleRepository(
                 throw e
             } catch (e: Exception) {
                 Log.e("BibleRepository", "Adding $versionId failed: ${e.message}")
-                Result.failure(e)
+                Result.failure(offlineOr(e, NetworkUtils.connection(context)))
             }
         }
 

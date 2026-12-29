@@ -77,7 +77,8 @@ sealed interface SemanticSearchResult {
  * `POST /api/v1/search/semantic` (docs/api_contract.md, "Search by meaning", #287). The request
  * carries no account: it's [anonymousBackendRequest], so the search text is never linked to who
  * typed it. [client] is swappable for tests (MockEngine). [phoneIsOnline], when given, tells a
- * phone that's really offline from a connection that dropped while the server was slow (#280).
+ * phone that's really offline from a connection that dropped while the server was slow (#280);
+ * false on a network Android couldn't confirm (#586).
  */
 class SemanticSearchApi(
     private val client: () -> HttpClient = { HttpClientProvider.client },
