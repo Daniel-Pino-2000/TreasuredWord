@@ -44,7 +44,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
@@ -87,6 +86,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
+import com.application.bibleapp.ui.theme.LocalDarkTheme
 import com.application.bibleapp.ui.theme.LocalThemePalette
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.VerseImageLook
@@ -485,8 +485,9 @@ private fun SectionLabel(text: String) {
 fun VerseImageOptions.withThemeLook(): VerseImageOptions {
     if (!matchTheme) return this
     val palette = LocalThemePalette.current
-    // Inside BibleAppTheme this is the app's own Light/Dark choice (#24).
-    val dark = isSystemInDarkTheme()
+    // Not isSystemInDarkTheme(): in the editor's sheet that's the phone's mode, so with the app on
+    // Dark and the phone on Light the image didn't match Home's card (#597).
+    val dark = LocalDarkTheme.current
     val look = remember(palette, dark) { VerseImageLook.matching(palette, dark) }
     return copy(themeLook = look)
 }
@@ -511,7 +512,7 @@ private fun StyleSwatches(
     ) {
         Swatch(
             name = stringResource(R.string.verse_image_style_match_theme),
-            look = VerseImageLook.matching(LocalThemePalette.current, isSystemInDarkTheme()),
+            look = VerseImageLook.matching(LocalThemePalette.current, LocalDarkTheme.current),
             isSelected = matchThemeSelected,
             onClick = onSelectMatchTheme
         ) { color ->

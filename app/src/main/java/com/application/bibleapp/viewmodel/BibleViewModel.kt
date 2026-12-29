@@ -72,7 +72,10 @@ import com.application.bibleapp.utils.formatFullVerseRefs
 import com.application.bibleapp.verseimage.DailyWallpaperSettings
 import com.application.bibleapp.verseimage.VerseImageContent
 import com.application.bibleapp.verseimage.VerseImageLine
+import com.application.bibleapp.verseimage.ImageStyleSetting
 import com.application.bibleapp.verseimage.VerseImageOptions
+import com.application.bibleapp.verseimage.verseOfTheDayImageOptions
+import com.application.bibleapp.verseimage.withStyle
 import com.application.bibleapp.verseimage.VerseImageRequest
 import com.application.bibleapp.worker.SyncEvents
 import com.application.bibleapp.worker.serverPositionWins
@@ -299,8 +302,8 @@ class BibleViewModel(
     private val _verseImageRequest = MutableStateFlow<VerseImageRequest?>(null)
     val verseImageRequest: StateFlow<VerseImageRequest?> = _verseImageRequest.asStateFlow()
 
-    // The editor's choices, remembered for the next image.
-    private val _verseImageOptions = MutableStateFlow(repository.loadVerseImageOptions())
+    // The open editor's choices, set by whatever opens it.
+    private val _verseImageOptions = MutableStateFlow(VerseImageOptions())
     val verseImageOptions: StateFlow<VerseImageOptions> = _verseImageOptions.asStateFlow()
 
     // The verse whose notes list sheet is open (a verse with 2+ notes was tapped), or null.
@@ -638,6 +641,10 @@ class BibleViewModel(
     // The daily verse wallpaper (#257), in Settings › Daily wallpaper.
     private val _dailyWallpaper = MutableStateFlow(repository.loadDailyWallpaper())
     val dailyWallpaper: StateFlow<DailyWallpaperSettings> = _dailyWallpaper.asStateFlow()
+
+    // Settings › Image style (#597): Home's verse card, the wallpaper and the editor's first style.
+    private val _imageStyle = MutableStateFlow(repository.loadImageStyle())
+    val imageStyle: StateFlow<ImageStyleSetting> = _imageStyle.asStateFlow()
 
     // ---- Sync preferences & status (Phase G) — actual WorkManager (re)scheduling happens in the
     // composable that has a Context (SettingsView), same split already used for
@@ -1074,14 +1081,18 @@ class BibleViewModel(
         )
         val shareText = buildVerseShareText(sorted, textByLocation::get, bookName, versionLabel, currentPublisherLink())
         clearSelection()
+        // The last share's layout, in the style from Settings (#597).
+        _verseImageOptions.value = repository.loadVerseImageOptions().withStyle(_imageStyle.value, _themePalette.value)
         _verseImageRequest.value = VerseImageRequest(content, shareText)
     }
 
     /** Opens the verse image editor for today's verse (#256), with a "Verse of the Day" label on
-     *  the image. Null-safe: does nothing until the daily verse has loaded. */
+     *  the image. It starts as the very image Home shows (#597). Null-safe: does nothing until
+     *  the daily verse has loaded. */
     fun shareVerseOfTheDayAsImage(label: String) {
         val content = verseOfTheDayImageContent(label) ?: return
         val shareText = verseOfTheDayShareText() ?: return
+        _verseImageOptions.value = verseOfTheDayImageOptions(_imageStyle.value, _themePalette.value)
         _verseImageRequest.value = VerseImageRequest(content = content, shareText = shareText)
     }
 
@@ -1125,7 +1136,9 @@ class BibleViewModel(
     fun updateVerseImageOptions(options: VerseImageOptions) {
         // The theme's look belongs to the screen drawing it, not to the saved choices (#434).
         _verseImageOptions.value = options.copy(themeLook = null)
-        repository.saveVerseImageOptions(options)
+        // The daily verse always starts as Home's card, so its changes are for that share only;
+        // from the reader, the layout is remembered (never the style, #597).
+        if (_verseImageRequest.value?.content?.label == null) repository.saveVerseImageOptions(options)
     }
 
     /** The Home verse card's Copy/Share text, in the same `"…" — Ref (VER)` shape as a reader
@@ -1983,13 +1996,18 @@ class BibleViewModel(
         repository.saveReadingSettings(settings)
     }
 
-    /** Persisting the flag also (de)schedules the reminder worker — see
-     *  [BibleRepository.setNotificationEnabled]. */
     fun updateDailyWallpaper(settings: DailyWallpaperSettings) {
         _dailyWallpaper.value = settings
         repository.saveDailyWallpaper(settings)
     }
 
+    fun setImageStyle(setting: ImageStyleSetting) {
+        _imageStyle.value = setting
+        repository.saveImageStyle(setting)
+    }
+
+    /** Persisting the flag also (de)schedules the reminder worker — see
+     *  [BibleRepository.setNotificationEnabled]. */
     fun setNotificationEnabled(enabled: Boolean) {
         _notificationEnabled.value = enabled
         repository.setNotificationEnabled(enabled)

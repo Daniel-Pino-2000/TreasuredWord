@@ -23,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material3.RadioButton
@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.VerseImageStyle
+import com.application.bibleapp.verseimage.ImageStyleSetting
 import com.application.bibleapp.verseimage.VerseImageSaving
 import com.application.bibleapp.verseimage.WallpaperTarget
 import androidx.compose.material.icons.outlined.BatteryAlert
@@ -179,16 +180,6 @@ internal fun wallpaperRows(bibleViewModel: BibleViewModel): List<SettingsRow> {
             },
             onDismiss = { wallpaperDialog = WallpaperDialog.NONE }
         )
-        WallpaperDialog.STYLE -> ChoiceDialog(
-            title = stringResource(R.string.verse_image_style),
-            choices = VerseImageStyle.entries.map { it to stringResource(it.labelRes) },
-            selected = dailyWallpaper.style,
-            onChoose = { style ->
-                wallpaperDialog = WallpaperDialog.NONE
-                bibleViewModel.updateDailyWallpaper(dailyWallpaper.copy(style = style))
-            },
-            onDismiss = { wallpaperDialog = WallpaperDialog.NONE }
-        )
     }
 
     if (!canSetWallpaper) return emptyList()
@@ -222,15 +213,52 @@ internal fun wallpaperRows(bibleViewModel: BibleViewModel): List<SettingsRow> {
                 value = stringResource(dailyWallpaper.target.labelRes()),
                 onClick = { wallpaperDialog = WallpaperDialog.TARGET }
             ))
-            add(settingsRow(
-                key = "image_style",
-                title = stringResource(R.string.verse_image_style),
-                icon = Icons.Outlined.Palette,
-                value = stringResource(dailyWallpaper.style.labelRes),
-                onClick = { wallpaperDialog = WallpaperDialog.STYLE }
-            ))
         }
     }
+}
+
+/**
+ * Image style (#597): how Home's verse card and the daily wallpaper look, and the style shared
+ * images start with. In the Look card, so it's there with the wallpaper off, or on a phone that
+ * doesn't let apps change it.
+ */
+@Composable
+internal fun imageStyleRow(bibleViewModel: BibleViewModel): SettingsRow {
+    val setting by bibleViewModel.imageStyle.collectAsState()
+    val palette by bibleViewModel.themePalette.collectAsState()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.settings_image_style)
+    val themeStyleName = stringResource(VerseImageStyle.forPalette(palette).labelRes)
+    if (choosing) {
+        ChoiceDialog(
+            title = title,
+            choices = ImageStyleSetting.all.map { choice ->
+                choice to when (choice) {
+                    ImageStyleSetting.ThemeStyle -> stringResource(R.string.settings_image_style_from_theme, themeStyleName)
+                    ImageStyleSetting.MatchTheme -> stringResource(R.string.verse_image_style_match_theme)
+                    is ImageStyleSetting.Fixed -> stringResource(choice.style.labelRes)
+                }
+            },
+            selected = setting,
+            onChoose = {
+                choosing = false
+                bibleViewModel.setImageStyle(it)
+            },
+            onDismiss = { choosing = false }
+        )
+    }
+    return settingsRow(
+        key = "image_style",
+        title = title,
+        subtitle = stringResource(R.string.settings_image_style_subtitle),
+        icon = Icons.Outlined.Image,
+        value = when (val current = setting) {
+            ImageStyleSetting.ThemeStyle -> themeStyleName
+            ImageStyleSetting.MatchTheme -> stringResource(R.string.verse_image_style_match_theme)
+            is ImageStyleSetting.Fixed -> stringResource(current.style.labelRes)
+        },
+        onClick = { choosing = true }
+    )
 }
 
 /** Whether reminders can arrive on time: battery optimization and background restriction. */
@@ -379,7 +407,7 @@ private fun openAppSettings(context: Context) {
 }
 
 /** Which daily-wallpaper dialog is open (#257). Saveable, so rotating keeps it open. */
-private enum class WallpaperDialog { NONE, CONFIRM, TARGET, STYLE }
+private enum class WallpaperDialog { NONE, CONFIRM, TARGET }
 
 private fun WallpaperTarget.labelRes(): Int = when (this) {
     WallpaperTarget.HOME -> R.string.wallpaper_target_home

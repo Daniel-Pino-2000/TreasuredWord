@@ -25,7 +25,6 @@
     <!-- Verse images (#254) -->
     <string name="share_as_text">텍스트로 공유</string>
     <string name="share_as_image">이미지로 공유</string>
-    <string name="verse_image_style">스타일</string>
     <!-- The verse image style that follows the app's color theme and light/dark (#434) -->
     <string name="verse_image_style_match_theme">앱 테마와 같게</string>
     <!-- %1$s is the picked style's name, e.g. "Parchment" or "Match app theme" -->
@@ -515,6 +514,9 @@
     <string name="language_system_default">시스템 기본값</string>
     <string name="settings_theme">테마</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
+    <string name="settings_image_style">이미지 스타일</string>
+    <string name="settings_image_style_subtitle">홈의 말씀 카드, 매일 배경화면, 공유 이미지가 이 스타일로 시작합니다.</string>
+    <string name="settings_image_style_from_theme">색상 테마의 스타일 (%1$s)</string>
     <string name="settings_colors">색상</string>
     <string name="palette_parchment">양피지</string>
     <string name="palette_ink">잉크</string>

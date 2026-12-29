@@ -54,18 +54,17 @@ enum class VerseImageFormat(val width: Int, val height: Int, @StringRes val labe
 }
 
 /**
- * The editor's choices. Remembered between images (BibleRepository), except [themeLook]. They
- * only style shared images: Home's verse of the day card draws with [HOME_CARD] instead, so a
- * style picked for one share doesn't change Home (#480).
+ * How an image is drawn: the editor's choices, and Home's verse of the day card
+ * ([verseOfTheDayImageOptions]). The style always starts from Settings › Image style (#597);
+ * only the layout is remembered between shares (BibleRepository).
  *
- * [matchTheme] (#434), the default, draws the app theme's look rather than [style]; [style] is
- * the fixed style last picked, and comes back when [matchTheme] is turned off. The theme's look
- * depends on the theme on screen, so the screen that draws the image fills in [themeLook]
+ * [matchTheme] (#434) draws the app theme's look rather than [style]. The theme's look depends on
+ * the theme on screen, so the screen that draws the image fills in [themeLook]
  * (`withThemeLook()`), and redraws when it changes.
  */
 data class VerseImageOptions(
     val style: VerseImageStyle = VerseImageStyle.PARCHMENT,
-    val matchTheme: Boolean = true,
+    val matchTheme: Boolean = false,
     val themeLook: VerseImageLook? = null,
     val format: VerseImageFormat = VerseImageFormat.SQUARE,
     val showVerseNumbers: Boolean = true,
@@ -77,12 +76,6 @@ data class VerseImageOptions(
     /** What the image is drawn with: the theme's look while [matchTheme] (once a screen has filled
      *  it in), else the fixed [style]'s. */
     val look: VerseImageLook get() = themeLook?.takeIf { matchTheme } ?: style.look
-
-    companion object {
-        /** Home's verse of the day card (#480): the defaults, which match the app theme, in a
-         *  square with verse numbers, centered text, the mark and the label. */
-        val HOME_CARD = VerseImageOptions()
-    }
 }
 
 /**

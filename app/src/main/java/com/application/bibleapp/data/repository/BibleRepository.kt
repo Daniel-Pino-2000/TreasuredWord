@@ -54,9 +54,9 @@ import com.application.bibleapp.data.remote.YouVersionBibleSource
 import com.application.bibleapp.data.remote.YouVersionBusyException
 import com.application.bibleapp.ui.theme.ThemeMode
 import com.application.bibleapp.ui.theme.ThemePalette
-import com.application.bibleapp.ui.theme.VerseImageStyle
 import com.application.bibleapp.verseimage.DailyWallpaper
 import com.application.bibleapp.verseimage.DailyWallpaperSettings
+import com.application.bibleapp.verseimage.ImageStyleSetting
 import com.application.bibleapp.verseimage.VerseImageFormat
 import com.application.bibleapp.verseimage.VerseImageOptions
 import com.application.bibleapp.ui.theme.ReadingSettings
@@ -1000,39 +1000,43 @@ class BibleRepository(
         prefs.edit().putInt(KEY_GAME_PLAYS_PREFIX + game.name, plays).apply()
     }
 
-    /** The verse image editor's last choices (#254), so the next image starts from them. Before
-     *  the first image, the fixed style is the one named after the app's color theme.
-     *
-     *  "Match app theme" (#434) is on until a fixed style is picked again, for everyone: the
-     *  editor used to save a style the moment it was opened, so a stored style doesn't mean the
-     *  user chose it, and keeping it is what left Home's card stuck in an old theme. */
+    /** The verse image editor's last layout (#254), so the next image starts from it. Not its
+     *  style: that starts from [loadImageStyle] every time (#597). */
     fun loadVerseImageOptions(): VerseImageOptions = VerseImageOptions(
-        style = VerseImageStyle.fromStored(prefs.getString(KEY_VERSE_IMAGE_STYLE, null), loadThemePalette()),
-        matchTheme = prefs.getBoolean(KEY_VERSE_IMAGE_MATCH_THEME, true),
         format = VerseImageFormat.fromStored(prefs.getString(KEY_VERSE_IMAGE_FORMAT, null)),
         showVerseNumbers = prefs.getBoolean(KEY_VERSE_IMAGE_NUMBERS, true),
         centered = prefs.getBoolean(KEY_VERSE_IMAGE_CENTERED, true),
-        showMark = prefs.getBoolean(KEY_VERSE_IMAGE_MARK, true),
-        showLabel = prefs.getBoolean(KEY_VERSE_IMAGE_LABEL, true)
+        showMark = prefs.getBoolean(KEY_VERSE_IMAGE_MARK, true)
     )
 
+    /** Settings › Image style (#597). The first time, it's taken over from the wallpaper's own
+     *  style and saved, so a later theme change can't make the old default look like a choice. */
+    fun loadImageStyle(): ImageStyleSetting {
+        prefs.getString(KEY_IMAGE_STYLE, null)?.let { return ImageStyleSetting.fromStored(it) }
+        val setting = ImageStyleSetting.fromWallpaper(DailyWallpaper.styleBeforeSharedSetting(context), loadThemePalette())
+        prefs.edit().putString(KEY_IMAGE_STYLE, setting.stored).apply()
+        return setting
+    }
+
+    fun saveImageStyle(setting: ImageStyleSetting) {
+        prefs.edit().putString(KEY_IMAGE_STYLE, setting.stored).apply()
+        DailyVerseWidgetUpdates.refreshNow(context) // redraws the daily wallpaper, if it's on
+    }
+
     /** The daily verse wallpaper (#257). Kept by [DailyWallpaper] in its own file, which backups
-     *  don't copy; its style defaults to the one named after the app's color theme. */
+     *  don't copy. */
     fun loadDailyWallpaper(): DailyWallpaperSettings =
-        DailyWallpaper.load(context, VerseImageStyle.forPalette(loadThemePalette()))
+        DailyWallpaper.load(context)
 
     /** Saves it and starts or stops the daily updates; turning it on sets today's wallpaper. */
     fun saveDailyWallpaper(settings: DailyWallpaperSettings) = DailyWallpaper.save(context, settings)
 
     fun saveVerseImageOptions(options: VerseImageOptions) {
         prefs.edit()
-            .putString(KEY_VERSE_IMAGE_STYLE, options.style.name)
-            .putBoolean(KEY_VERSE_IMAGE_MATCH_THEME, options.matchTheme)
             .putString(KEY_VERSE_IMAGE_FORMAT, options.format.name)
             .putBoolean(KEY_VERSE_IMAGE_NUMBERS, options.showVerseNumbers)
             .putBoolean(KEY_VERSE_IMAGE_CENTERED, options.centered)
             .putBoolean(KEY_VERSE_IMAGE_MARK, options.showMark)
-            .putBoolean(KEY_VERSE_IMAGE_LABEL, options.showLabel)
             .apply()
     }
 
@@ -1276,14 +1280,12 @@ class BibleRepository(
         /** Followed by a [PracticeGame] name (#476). */
         const val KEY_GAME_PLAYS_PREFIX = "memorize_game_plays_"
         const val KEY_VERSE_TEXT_SCALE = "verse_text_scale"
-        const val KEY_VERSE_IMAGE_STYLE = "verse_image_style"
-        const val KEY_VERSE_IMAGE_MATCH_THEME = "verse_image_match_theme"
+        const val KEY_IMAGE_STYLE = "image_style"
         const val KEY_VERSE_IMAGE_FORMAT = "verse_image_format"
         const val KEY_VERSE_IMAGE_NUMBERS = "verse_image_numbers"
         const val KEY_VERSE_IMAGE_CENTERED = "verse_image_centered"
         const val KEY_VERSE_IMAGE_MARK = "verse_image_mark"
         const val KEY_COMPARE_VERSIONS = "compare_version_ids"
-        const val KEY_VERSE_IMAGE_LABEL = "verse_image_label"
         const val KEY_READING_BOOK = "reading_book_id"
         const val KEY_READING_CHAPTER = "reading_chapter"
         const val KEY_READING_VERSE = "reading_verse"

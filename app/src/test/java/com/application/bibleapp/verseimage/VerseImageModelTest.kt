@@ -72,20 +72,15 @@ class VerseImageModelTest {
     @Test
     fun matchAppThemeDrawsTheThemesLookAndAFixedStyleItsOwn() {
         val themeLook = VerseImageLook.matching(ThemePalette.SAGE, isDark = true)
-        // The default, once the screen has filled in the theme's look (#434).
-        assertEquals(themeLook, VerseImageOptions(themeLook = themeLook).look)
+        // Once the screen has filled in the theme's look (#434).
+        assertEquals(themeLook, VerseImageOptions(matchTheme = true, themeLook = themeLook).look)
         // Before it has, the fixed style rather than nothing.
-        assertEquals(VerseImageStyle.ROSE.look, VerseImageOptions(style = VerseImageStyle.ROSE).look)
+        assertEquals(VerseImageStyle.ROSE.look, VerseImageOptions(style = VerseImageStyle.ROSE, matchTheme = true).look)
         // A picked style wins over a look left in the options.
         assertEquals(
             VerseImageStyle.INK.look,
             VerseImageOptions(style = VerseImageStyle.INK, matchTheme = false, themeLook = themeLook).look
         )
-    }
-
-    @Test
-    fun matchAppThemeIsTheDefault() {
-        assertTrue(VerseImageOptions().matchTheme)
     }
 
     @Test
@@ -96,14 +91,5 @@ class VerseImageModelTest {
             assertTrue(palette.name, Color(light.background).luminance() > Color(dark.background).luminance())
             assertEquals(VerseImageStyle.forPalette(palette).decoration, dark.decoration)
         }
-    }
-
-    @Test
-    fun homeCardFollowsTheThemeWithTheFullLayout() {
-        // Home's card never takes the editor's saved choices (#480).
-        val home = VerseImageOptions.HOME_CARD
-        assertTrue(home.matchTheme)
-        assertEquals(VerseImageFormat.SQUARE, home.format)
-        assertTrue(home.showVerseNumbers && home.centered && home.showMark && home.showLabel)
     }
 }

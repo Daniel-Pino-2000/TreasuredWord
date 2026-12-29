@@ -25,7 +25,6 @@
     <!-- Verse images (#254) -->
     <string name="share_as_text">Compartir como texto</string>
     <string name="share_as_image">Compartir como imagen</string>
-    <string name="verse_image_style">Estilo</string>
     <!-- The verse image style that follows the app's color theme and light/dark (#434) -->
     <string name="verse_image_style_match_theme">Igual que la app</string>
     <!-- %1$s is the picked style's name, e.g. "Parchment" or "Match app theme" -->
@@ -558,6 +557,9 @@
     <string name="language_system_default">Predeterminado del sistema</string>
     <string name="settings_theme">Tema</string>
     <!-- Settings › Appearance: the color themes (#244). Each name is the theme's look, short enough for a swatch label. -->
+    <string name="settings_image_style">Estilo de imagen</string>
+    <string name="settings_image_style_subtitle">La tarjeta del versículo en Inicio, el fondo diario y las imágenes compartidas empiezan con este estilo.</string>
+    <string name="settings_image_style_from_theme">Estilo del tema de color (%1$s)</string>
     <string name="settings_colors">Colores</string>
     <string name="palette_parchment">Pergamino</string>
     <string name="palette_ink">Tinta</string>
