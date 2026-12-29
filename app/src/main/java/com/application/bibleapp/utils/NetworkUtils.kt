@@ -15,22 +15,54 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
+/** What Android knows about the phone's connection (#586). */
+enum class Connection {
+    /** No network at all: offline, said at once without trying a request. */
+    NONE,
+
+    /**
+     * A network that should reach the internet, but Android's own check hasn't confirmed it. The
+     * check asks Google's servers, so it also fails where only those are blocked (mainland China,
+     * some firewalls and proxies) and hasn't finished right after joining a network. Requests are
+     * tried; only their failure says whether the phone is offline.
+     */
+    UNCONFIRMED,
+
+    /** Android's check reached the internet. */
+    CONFIRMED;
+
+    companion object {
+        /** From a network's `INTERNET` and `VALIDATED` capabilities. */
+        fun of(hasInternet: Boolean, validated: Boolean): Connection = when {
+            !hasInternet -> NONE
+            !validated -> UNCONFIRMED
+            else -> CONFIRMED
+        }
+    }
+}
+
+private fun NetworkCapabilities.connection() = Connection.of(
+    hasInternet = hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+    validated = hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+)
+
 object NetworkUtils {
 
     /**
-     * True only if there's an active, validated internet-capable network.
-     * Used as a pre-flight check before starting a bulk download so we fail
-     * fast with a clear message instead of burning through hundreds of
-     * doomed requests.
+     * False only when there's no network to try, so callers can say "offline" at once instead of
+     * waiting for a doomed request. A network Android couldn't confirm counts as online (#586).
      */
-    fun isOnline(context: Context): Boolean {
+    fun isOnline(context: Context): Boolean = connection(context) != Connection.NONE
+
+    /** For wording a request that failed: only [Connection.CONFIRMED] rules out "you're offline". */
+    fun isConfirmedOnline(context: Context): Boolean = connection(context) == Connection.CONFIRMED
+
+    fun connection(context: Context): Connection {
         val connectivityManager =
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                ?: return false
-        val network = connectivityManager.activeNetwork ?: return false
-        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ?: return Connection.NONE
+        val network = connectivityManager.activeNetwork ?: return Connection.NONE
+        return connectivityManager.getNetworkCapabilities(network)?.connection() ?: Connection.NONE
     }
 
     /**
@@ -57,18 +89,18 @@ fun defaultNetworkStates(context: Context): Flow<DefaultNetwork?> = callbackFlow
     val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onLost(network: Network) { trySend(null) }
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+            val connection = capabilities.connection()
             trySend(
-                DefaultNetwork(
-                    network,
-                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                )
+                if (connection == Connection.NONE) null
+                else DefaultNetwork(network, validated = connection == Connection.CONFIRMED)
             )
         }
     }
     // Some phones limit how many callbacks an app may register: then only "online now" is known.
     val registered = runCatching { connectivityManager?.registerDefaultNetworkCallback(callback) }.isSuccess
-    if (!registered && NetworkUtils.isOnline(context)) trySend(DefaultNetwork(Unit, validated = true))
+    if (!registered && NetworkUtils.isOnline(context)) {
+        trySend(DefaultNetwork(Unit, validated = NetworkUtils.isConfirmedOnline(context)))
+    }
     awaitClose { if (registered) runCatching { connectivityManager?.unregisterNetworkCallback(callback) } }
 }
 
@@ -94,14 +126,13 @@ fun rememberIsOnline(): Boolean {
     DisposableEffect(context) {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         // Trust what each callback says rather than re-reading the system: in onLost,
-        // activeNetwork can still return the network just lost, still "validated", and with no
-        // network left no later callback would correct it (#208). onAvailable is followed by
-        // onCapabilitiesChanged, which says whether the new network really reaches the internet.
+        // activeNetwork can still return the network just lost, and with no network left no later
+        // callback would correct it (#208). onAvailable is followed by onCapabilitiesChanged,
+        // which says whether the new network offers internet; confirmed or not (#586).
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(network: Network) { online = false }
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                online = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                online = capabilities.connection() != Connection.NONE
             }
         }
         val registered = runCatching { connectivityManager?.registerDefaultNetworkCallback(callback) }.isSuccess

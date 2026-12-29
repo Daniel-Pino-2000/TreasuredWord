@@ -3,8 +3,14 @@ package com.application.bibleapp.data.remote
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException as KtorSocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import com.application.bibleapp.data.local.NoInternetException
+import com.application.bibleapp.utils.Connection
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
+import java.net.SocketException
+import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
+import javax.net.ssl.SSLException
 
 /**
  * True for transient, retriable network failures (DNS resolution blips, connect/read
@@ -42,3 +48,33 @@ fun isSilentConnection(e: Throwable): Boolean =
     generateSequence(e) { it.cause }.take(4).any {
         it is java.net.SocketTimeoutException && it !is ConnectTimeoutException
     }
+
+/**
+ * True when the request couldn't connect: no DNS answer, refused, unreachable or dropped, or no
+ * secure connection (a Wi-Fi sign-in page in the way). Narrower than [isRetriableNetworkError],
+ * whose IOExceptions include our own "the server returned 500": a server that answered means the
+ * phone isn't offline (#586).
+ */
+fun isConnectionError(e: Throwable): Boolean =
+    generateSequence(e) { it.cause }.take(8).any {
+        it is UnknownHostException || it is UnresolvedAddressException || it is SocketException ||
+            it is ConnectTimeoutException || it is SSLException
+    }
+
+/**
+ * Whether [e], a request that failed on [connection], means the phone is offline (#586). With no
+ * network left it always does, and on a confirmed one it never does. On one Android couldn't
+ * confirm, only a [connection error][isConnectionError] does.
+ */
+fun meansOffline(e: Throwable, connection: Connection): Boolean = when (connection) {
+    Connection.NONE -> true
+    Connection.UNCONFIRMED -> isConnectionError(e)
+    Connection.CONFIRMED -> false
+}
+
+/** [e], or [NoInternetException] in its place when it [means the phone is offline][meansOffline]. */
+fun offlineOr(e: Exception, connection: Connection): Exception = when {
+    e is CancellationException || e is NoInternetException -> e
+    meansOffline(e, connection) -> NoInternetException().apply { initCause(e) }
+    else -> e
+}

@@ -79,7 +79,8 @@ sealed interface AiReportResult {
  * Uses the shared signed-in client, whose Auth plugin attaches the token and refreshes it on a 401
  * by itself — so a 401 that still reaches us means the session is gone. [client] and [now] are
  * swappable for tests (MockEngine, a fixed clock). [phoneIsOnline], when given, tells a phone
- * that's really offline from a connection that dropped while the server was slow (#280).
+ * that's really offline from a connection that dropped while the server was slow (#280);
+ * false on a network Android couldn't confirm (#586).
  * [dropConnections] closes the pooled connections before a stream is asked again (#495), on [io]:
  * closing a TLS socket writes to the network, which Android forbids on the main thread (#576).
  * [network], when given, is waited on before a broken stream is asked again (#558).

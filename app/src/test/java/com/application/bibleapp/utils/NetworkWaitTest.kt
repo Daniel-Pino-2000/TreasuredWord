@@ -68,6 +68,22 @@ class NetworkWaitTest {
     }
 
     @Test
+    fun `a working network Android can't validate is ready after it settles (#586)`() = runTest {
+        val states = MutableStateFlow<DefaultNetwork?>(DefaultNetwork("wifi", validated = false))
+
+        assertTrue(awaitUsableNetwork(states, previous = "wifi"))
+        assertEquals(NETWORK_SETTLE_MILLIS, currentTime)
+    }
+
+    @Test
+    fun `internet that isn't validated is unconfirmed, not offline (#586)`() {
+        assertEquals(Connection.UNCONFIRMED, Connection.of(hasInternet = true, validated = false))
+        assertEquals(Connection.CONFIRMED, Connection.of(hasInternet = true, validated = true))
+        assertEquals(Connection.NONE, Connection.of(hasInternet = false, validated = false))
+        assertEquals(Connection.NONE, Connection.of(hasInternet = false, validated = true))
+    }
+
+    @Test
     fun `a network that comes too late doesn't count`() = runTest {
         val states = MutableStateFlow<DefaultNetwork?>(null)
         val ready = async { awaitUsableNetwork(states, previous = "wifi") }

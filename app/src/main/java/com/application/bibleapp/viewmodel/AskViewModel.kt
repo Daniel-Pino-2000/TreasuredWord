@@ -543,7 +543,7 @@ class AskViewModelFactory(private val context: Context) : ViewModelProvider.Fact
         return AskViewModel(
             AiHelperRepository(
                 SqliteAiConversationStore(appContext),
-                AiHelperApi(phoneIsOnline = { NetworkUtils.isOnline(appContext) }, network = AndroidNetworkWatch(appContext))
+                AiHelperApi(phoneIsOnline = { NetworkUtils.isConfirmedOnline(appContext) }, network = AndroidNetworkWatch(appContext))
             ),
             SharedPreferencesAskSettings(appContext),
             serverWake = RenderServerWake

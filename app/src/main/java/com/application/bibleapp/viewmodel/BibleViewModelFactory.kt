@@ -26,13 +26,12 @@ class BibleViewModelFactory(private val context: Context) : ViewModelProvider.Fa
             )
 
             val appContext = context.applicationContext
-            val phoneIsOnline = { NetworkUtils.isOnline(appContext) }
             val viewModel = BibleViewModel(
                 repository = repository,
                 authRepository = AuthRepository(context),
                 readingProgressRepository = ReadingProgressRepository(),
-                semanticSearchApi = SemanticSearchApi(phoneIsOnline = phoneIsOnline),
-                phoneIsOnline = phoneIsOnline,
+                semanticSearchApi = SemanticSearchApi(phoneIsOnline = { NetworkUtils.isConfirmedOnline(appContext) }),
+                phoneIsOnline = { NetworkUtils.isOnline(appContext) },
                 serverWake = RenderServerWake
             )
 
