@@ -43,6 +43,11 @@ enum class ThemeMode(@StringRes val labelRes: Int) {
  *  such as a verse image in "Match app theme". */
 val LocalThemePalette = staticCompositionLocalOf { ThemePalette.PARCHMENT }
 
+/** Whether the app is dark on screen. Same as `isSystemInDarkTheme()` in a screen, but right in a
+ *  bottom sheet too: a sheet is its own window, whose configuration has the phone's night mode
+ *  again rather than the app's (#597). */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
 fun BibleAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -98,7 +103,11 @@ fun BibleAppTheme(
         }
     }
 
-    CompositionLocalProvider(LocalConfiguration provides themedConfiguration, LocalThemePalette provides palette) {
+    CompositionLocalProvider(
+        LocalConfiguration provides themedConfiguration,
+        LocalThemePalette provides palette,
+        LocalDarkTheme provides darkTheme
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

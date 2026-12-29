@@ -55,9 +55,9 @@ import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.widget.WidgetColors
 
 /**
- * Settings' Look card (#598): light or dark, the color theme, the reader's text and the widget's
- * colors. The reader's settings are four choices and a preview, so they get their own page
- * ([ReadingSettingsView]) and come up here one by one only when searched for.
+ * Settings' Look card (#598): light or dark, the color theme, the verse images' style, the reader's
+ * text and the widget's colors. The reader's settings are four choices and a preview, so they
+ * get their own page ([ReadingSettingsView]) and come up here one by one only when searched for.
  */
 @Composable
 internal fun lookRows(bibleViewModel: BibleViewModel, onReadingSettingsClick: () -> Unit): List<SettingsRow> {
@@ -72,6 +72,7 @@ internal fun lookRows(bibleViewModel: BibleViewModel, onReadingSettingsClick: ()
     val paletteNames = ThemePalette.entries.map { stringResource(it.labelRes) }
     val widget = stringResource(R.string.settings_widget_colors)
     val widgetOptions = WidgetColors.entries.map { stringResource(it.labelRes) }
+    val imageStyle = imageStyleRow(bibleViewModel)
     // The settings one by one: title, icon, and what each is set to.
     val readingChoices = listOf(
         Triple(R.string.settings_verse_text_size, Icons.Outlined.FormatSize, reading.textScale.labelRes),
@@ -93,6 +94,8 @@ internal fun lookRows(bibleViewModel: BibleViewModel, onReadingSettingsClick: ()
         add(SettingsRow("palette", listOf(colors) + paletteNames) {
             PaletteChoiceRow(selected = themePalette, onSelect = { bibleViewModel.setThemePalette(it) })
         })
+        // Under the colors: unless one is picked, the style comes from the color theme (#597).
+        add(imageStyle)
         // The reader's "Aa" settings (#439), here too for people who look in Settings.
         add(settingsRow(
             key = "reading",

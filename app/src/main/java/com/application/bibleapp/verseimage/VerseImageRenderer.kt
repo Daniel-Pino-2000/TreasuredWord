@@ -23,6 +23,7 @@ import androidx.core.graphics.withTranslation
 import com.application.bibleapp.ui.theme.VerseImageDecoration
 import com.application.bibleapp.ui.theme.VerseImagePhotoLook
 import com.application.bibleapp.ui.theme.VerseImageLook
+import kotlin.math.roundToInt
 
 /** The app's name in the corner of a verse image. A name, so never translated. */
 private const val MARK = "TreasuredWord"
@@ -61,6 +62,21 @@ object VerseImageRenderer {
     ): Bitmap {
         val bitmap = createBitmap(width, height)
         draw(Canvas(bitmap), content, options, width, height, forWallpaper, photo)
+        return bitmap
+    }
+
+    /**
+     * The very image [render] makes, at [width] pixels instead of the format's own (#597). It's
+     * laid out at the format's size and scaled as it's drawn, so the lines break in the same
+     * places and the text stays sharp; laying it out again at another size could round differently.
+     */
+    fun renderScaled(content: VerseImageContent, options: VerseImageOptions, width: Int): Bitmap {
+        val format = options.format
+        val scale = width / format.width.toFloat()
+        val bitmap = createBitmap(width, (format.height * scale).roundToInt())
+        val canvas = Canvas(bitmap)
+        canvas.scale(scale, scale)
+        draw(canvas, content, options, format.width, format.height, forWallpaper = false, photo = null)
         return bitmap
     }
 

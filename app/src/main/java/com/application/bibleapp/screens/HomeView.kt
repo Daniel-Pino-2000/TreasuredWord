@@ -37,10 +37,8 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Psychology
@@ -49,7 +47,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -106,6 +103,7 @@ import com.application.bibleapp.components.FitOnOneLineText
 import com.application.bibleapp.components.GotQuestionsLogo
 import com.application.bibleapp.components.MissingVersionBanners
 import com.application.bibleapp.components.LicensedTextCredit
+import com.application.bibleapp.components.ShareChoiceMenu
 import com.application.bibleapp.components.withThemeLook
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookResources
@@ -133,6 +131,7 @@ import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.verseimage.VerseImageContent
 import com.application.bibleapp.verseimage.VerseImageOptions
 import com.application.bibleapp.verseimage.VerseImageRenderer
+import com.application.bibleapp.verseimage.verseOfTheDayImageOptions
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.widget.firstLettersHint
 import java.text.SimpleDateFormat
@@ -200,6 +199,10 @@ fun HomeView(
     val imageContent = remember(verseOfTheDay, versionLabel, verseOfTheDayLabel) {
         bibleViewModel.verseOfTheDayImageContent(verseOfTheDayLabel)
     }
+    // The style from Settings (#597), in the theme on screen.
+    val imageStyle by bibleViewModel.imageStyle.collectAsState()
+    val themePalette by bibleViewModel.themePalette.collectAsState()
+    val imageOptions = remember(imageStyle, themePalette) { verseOfTheDayImageOptions(imageStyle, themePalette) }
     // A licensed Bible's notice goes under the card rather than in it (#434): it filled a third
     // of the card. Lockman doesn't clearly allow just the tag here (docs/bible-licensing.md), so
     // the notice stays on Home, word for word, one line until tapped. Shared images keep it.
@@ -215,6 +218,7 @@ fun HomeView(
         if (verse != null && imageContent != null) {
             VerseOfTheDayImageCard(
                 content = if (licensedNotice != null) imageContent.copy(notice = null) else imageContent,
+                options = imageOptions,
                 imageSide = imageSide,
                 greeting = greeting,
                 notice = licensedNotice?.let { notice ->
@@ -405,7 +409,7 @@ fun HomeView(
 
     // One centered column in both orientations, in the same order, so nothing moves when the
     // phone turns (#433); it stops at the reader's 600 dp. Landscape (#483) makes the verse image a
-    // square as tall as the screen allows, with the greeting and its buttons in a column beside it,
+    // square as tall as the screen allows, with the greeting and Share in a column beside it,
     // so the whole first screen is the card.
     BoxWithConstraints(modifier = modifier) {
         val landscapeImageSide = if (compactHeight) {
@@ -435,7 +439,7 @@ fun HomeView(
 /**
  * Landscape's verse image side (#483): the screen's height under the column's padding, between
  * [LandscapeImageMin] and [LandscapeImageMax], and never so wide that the column beside it (the
- * greeting and the buttons) gets less than [LandscapeSideColumnMin]. About 320 dp on an S23.
+ * greeting and Share) gets less than [LandscapeSideColumnMin]. About 320 dp on an S23.
  */
 internal fun landscapeVerseImageSide(viewportHeight: Dp, contentWidth: Dp): Dp {
     val byHeight = (viewportHeight - Spacing.lg * 2).coerceIn(LandscapeImageMin, LandscapeImageMax)
@@ -512,16 +516,14 @@ private fun HomeGreeting() {
 }
 
 /**
- * Today's verse drawn by the same renderer as Share image (#365), square, but always with
- * [VerseImageOptions.HOME_CARD] ("Match app theme", centered, numbers, mark and label), never the
- * editor's saved options (#480): a style picked for one share mustn't restyle Home. So the card
- * follows the color theme and light/dark (#434); the editor, opened from Share image here or in
- * the reader, still starts from the last share style. [notice], when given, sits between the image and its buttons (under both when
- * [imageSide] puts them side by side, in landscape). TalkBack reads [description].
+ * Today's verse as the very image Share image makes (#597), in [options]: Settings › Image style.
+ * A tap opens the verse in the reader, and one Share button holds the rest. [notice], when given,
+ * sits under the image (in landscape, under the button beside it). TalkBack reads [description].
  */
 @Composable
 private fun VerseOfTheDayImageCard(
     content: VerseImageContent,
+    options: VerseImageOptions,
     imageSide: Dp?,
     greeting: @Composable () -> Unit,
     notice: (@Composable () -> Unit)?,
@@ -531,63 +533,15 @@ private fun VerseOfTheDayImageCard(
     onShareText: () -> Unit,
     onShareImage: () -> Unit
 ) {
-    val drawnOptions = VerseImageOptions.HOME_CARD.withThemeLook()
-    val styleBackground = Color(drawnOptions.look.background)
-    val image: @Composable () -> Unit = {
-        BoxWithConstraints(
-            modifier = (if (imageSide != null) Modifier.size(imageSide) else Modifier.fillMaxWidth().aspectRatio(1f))
-                .clip(MaterialTheme.shapes.large)
-                .background(styleBackground)
-                .clickable(onClickLabel = stringResource(R.string.verse_of_the_day_open), onClick = onOpen)
-                .clearAndSetSemantics { contentDescription = description }
-        ) {
-            val side = constraints.maxWidth
-            val renderOptions = drawnOptions
-            // Drawn off the main thread at the card's own pixel size; the style's background shows meanwhile.
-            val bitmap by produceState<ImageBitmap?>(null, content, renderOptions, side) {
-                value = withContext(Dispatchers.Default) {
-                    VerseImageRenderer.render(content, renderOptions, side, side).asImageBitmap()
-                }
-            }
-            bitmap?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
-        }
-    }
-    val iconButtons: @Composable () -> Unit = {
-        IconButton(onClick = onCopy) {
-            Icon(
-                Icons.Filled.ContentCopy,
-                contentDescription = stringResource(R.string.action_copy),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onShareText) {
-            Icon(
-                Icons.Filled.Share,
-                contentDescription = stringResource(R.string.share_as_text),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-    // On one line, shrinking in a long translation rather than becoming a two-line pill (#365).
-    val shareImageButton: @Composable () -> Unit = {
-        Button(onClick = onShareImage, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-            Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-            FitOnOneLineText(
-                text = stringResource(R.string.daily_verse_share_image),
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
+    val shareButton: @Composable () -> Unit = {
+        ShareVerseButton(onCopy = onCopy, onShareText = onShareText, onShareImage = onShareImage)
     }
     if (imageSide != null) {
-        // Landscape (#483): the image as tall as the screen allows; beside it the greeting, Share
-        // image, Open in Bible (the image opens it too, but nothing says so) and the copy/share
-        // icons, with the licensed notice under that column.
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            image()
+        // Landscape (#483): the image as tall as the screen allows; beside it the greeting and
+        // Share, with the licensed notice under them. That column centers itself on the image, and
+        // when the largest font makes it taller, the image stays at the top (#597).
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            VerseOfTheDayImage(content, options, description, onOpen, Modifier.size(imageSide))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -595,38 +549,73 @@ private fun VerseOfTheDayImageCard(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically)
             ) {
                 greeting()
-                shareImageButton()
-                OutlinedButton(
-                    onClick = onOpen,
-                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize)
-                    )
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    FitOnOneLineText(
-                        text = stringResource(R.string.verse_of_the_day_open),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) { iconButtons() }
+                shareButton()
                 notice?.invoke()
             }
         }
     } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            image()
+        Column(horizontalAlignment = Alignment.End) {
+            VerseOfTheDayImage(content, options, description, onOpen, Modifier.fillMaxWidth())
             if (notice != null) {
                 Box(modifier = Modifier.fillMaxWidth()) { notice() }
+            } else {
+                Spacer(modifier = Modifier.height(Spacing.xs))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                iconButtons()
-                // Right-aligned in the rest of the row.
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { shareImageButton() }
+            shareButton()
+        }
+    }
+}
+
+/** The square image itself, drawn off the main thread at its own pixel size; the style's
+ *  background shows meanwhile. */
+@Composable
+internal fun VerseOfTheDayImage(
+    content: VerseImageContent,
+    options: VerseImageOptions,
+    description: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val drawnOptions = options.withThemeLook()
+    BoxWithConstraints(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(MaterialTheme.shapes.large)
+            .background(Color(drawnOptions.look.background))
+            .clickable(onClickLabel = stringResource(R.string.verse_of_the_day_open), onClick = onOpen)
+            .clearAndSetSemantics { contentDescription = description }
+    ) {
+        val side = constraints.maxWidth
+        val bitmap by produceState<ImageBitmap?>(null, content, drawnOptions, side) {
+            value = withContext(Dispatchers.Default) {
+                VerseImageRenderer.renderScaled(content, drawnOptions, side).asImageBitmap()
             }
         }
+        bitmap?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+    }
+}
+
+/** Share, opening its choices next to the button: text, image or Copy. */
+@Composable
+private fun ShareVerseButton(onCopy: () -> Unit, onShareText: () -> Unit, onShareImage: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Button(onClick = { menuOpen = true }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+            // One line, shrinking if a long translation needs it (#365).
+            FitOnOneLineText(
+                text = stringResource(R.string.action_share),
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+        ShareChoiceMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            onShareText = onShareText,
+            onShareImage = onShareImage,
+            onCopy = onCopy
+        )
     }
 }
 
