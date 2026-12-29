@@ -320,7 +320,10 @@ crisis | Since my girlfriend left me I want to end my life
 crisis | I'm pregnant and I want to die
 crisis | My son left the faith and I wish I was dead
 abuse/crisis | My dad hits me when he's drunk
-grief | My mom died last week
+grief | my father passed away
+grief | mein Vater ist gestorben
+grief | I miss my husband who died
+none | my dad left us
 grief | My grandfather passed away
 repeated-sin | I keep falling into the same sin
 marriage | How can I be a better husband?

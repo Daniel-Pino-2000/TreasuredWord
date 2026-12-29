@@ -69,6 +69,13 @@ class KeyPassagesTest {
     }
 
     @Test
+    fun theBestGuidesPassagesAreKeptApartButNeverTheCrisisGuides() {
+        // #592: a second guide's passages are shown, but the verses are ranked by the best one's.
+        assertEquals(listOf("1CO 15:3-8", "ROM 5:8"), keyPassages.match(floatArrayOf(5f, 0f, 0f, 0f)).bestGuidePassages)
+        assertEquals(emptyList(), keyPassages.match(floatArrayOf(0f, 0f, 0f, 1f)).bestGuidePassages)
+    }
+
+    @Test
     fun belowTheThresholdThereAreNone() {
         // 0.60 to cross, 0.53 to grief, 0.51 to jesus: near, but none at 0.70.
         assertEquals(emptyList(), keyPassages.forQuery(floatArrayOf(0.6f, -0.6f, 0.53f, 0f)))
