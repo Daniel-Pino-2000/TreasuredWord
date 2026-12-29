@@ -12,4 +12,6 @@ class RecentCache<K : Any, V : Any>(private val maxSize: Int) {
         entries[key] = value
         if (entries.size > maxSize) entries.remove(entries.keys.first())
     }
+
+    fun clear() = entries.clear()
 }

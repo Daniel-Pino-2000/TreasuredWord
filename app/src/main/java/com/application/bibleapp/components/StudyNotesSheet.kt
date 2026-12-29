@@ -69,11 +69,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.application.bibleapp.R
-import com.application.bibleapp.data.local.StudyNotesStore
 import com.application.bibleapp.data.model.StudyArticleKind
 import com.application.bibleapp.data.model.StudyArticleSummary
 import com.application.bibleapp.data.model.StudyBlock
 import com.application.bibleapp.data.model.StudyBlockKind
+import com.application.bibleapp.data.model.StudyEdition
 import com.application.bibleapp.data.model.StudyLink
 import com.application.bibleapp.data.model.StudyMarkup
 import com.application.bibleapp.data.remote.VerseLocationDto
@@ -91,21 +91,23 @@ import com.application.bibleapp.viewmodel.StudyPageContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The notes' credit, as their license asks, wherever they're shown (docs/study-notes.md). */
+/** The notes' credits, as their license asks, wherever they're shown (docs/study-notes.md). */
 private const val TYNDALE_CREDIT = "Tyndale Open Study Notes · © 2022 Tyndale House Publishers"
 private const val TYNDALE_URL = "https://tyndaleopenresources.com/"
 private const val TYNDALE_SITE_NAME = "tyndaleopenresources.com"
+private const val AQUIFER_CREDIT = "Aquifer Open Study Notes · © 2026 Mission Mutual"
+private const val AQUIFER_URL = "https://github.com/BibleAquifer/AquiferOpenStudyNotes"
+private const val AQUIFER_SITE_NAME = "github.com/BibleAquifer"
+/** What Aquifer's are adapted from, in the words of its own notice (#613). */
+private const val TYNDALE_ORIGINAL = "Tyndale Open Study Notes © 2023 Tyndale House Publishers"
 private const val LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 private const val LICENSE_NAME = "CC BY-SA 4.0"
-
-/** The source's name beside About this book's Study section, like GotQuestions' and BibleProject's logos (#405). */
-internal const val TYNDALE_NAME = "Tyndale"
 
 /** How many people or themes About this book shows before "Show all", unless more are set in the book itself. */
 private const val ARTICLES_SHOWN = 6
 
 /**
- * Study notes for the selected verses (#487), from the selection bar: every Tyndale note whose
+ * Study notes for the selected verses (#487), from the selection bar: every study note whose
  * range overlaps them, then the people and themes set there. A link in a note opens the reader
  * at that verse, or another note, article or introduction on top in this same sheet, with a back
  * arrow; Back goes back through them before closing the sheet.
@@ -217,13 +219,14 @@ internal fun StudyPageView(
     onLink: (StudyLink) -> Unit,
     scroll: ScrollState? = null
 ) {
-    val download by viewModel.download.collectAsState()
-    val ready = download == StudyDownloadState.Ready
+    val downloads by viewModel.downloads.collectAsState()
+    val language by viewModel.edition.collectAsState()
+    val ready = downloads.filterValues { it == StudyDownloadState.Ready }.keys
     // Each page its own state and scroll position: going back to the notes doesn't open
     // mid-article, or show the article until the notes are read again.
     key(page) {
         // Text already loaded is there from the first frame, so the scroll position can be too (#602).
-        val content by produceState(viewModel.loadedContent(page) ?: StudyPageContent.Loading, page, ready) {
+        val content by produceState(viewModel.loadedContent(page) ?: StudyPageContent.Loading, page, language, ready) {
             value = viewModel.content(page)
         }
         Column(
@@ -237,14 +240,25 @@ internal fun StudyPageView(
             StudyPageHeader(studyPageTitle(page, content, bookName), onBack)
             when (val shown = content) {
                 StudyPageContent.Loading -> StudyLoading()
-                StudyPageContent.NotDownloaded -> StudyDownloadPrompt(download, viewModel::startDownload)
+                is StudyPageContent.NotDownloaded -> {
+                    val wanted = shown.edition
+                    // The app's language is here, but has nothing on this: only English does (#613).
+                    val englishInstead = wanted != language
+                    if (englishInstead) StudyNotice(stringResource(R.string.study_notes_not_in_language_download))
+                    StudyDownloadPrompt(
+                        wanted,
+                        downloads[wanted] ?: StudyDownloadState.NotDownloaded(),
+                        onDownload = { viewModel.startDownload(wanted) },
+                        describe = !englishInstead
+                    )
+                }
                 StudyPageContent.Missing -> Text(
                     text = stringResource(R.string.study_notes_missing),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 is StudyPageContent.Passage -> {
-                    StudyEnglishOnlyLine()
+                    StudyLanguageLine(shown.edition, viewModel)
                     val nearest = shown.notes.nearest
                     when {
                         shown.notes.notes.isNotEmpty() -> shown.notes.notes.forEach { note ->
@@ -263,11 +277,11 @@ internal fun StudyPageView(
                             onOpen = { onLink(StudyLink.Article(it)) }
                         )
                     }
-                    StudyNotesCredit(links)
+                    StudyNotesCredit(links, shown.credits)
                 }
-                is StudyPageContent.Note -> StudyPageBody(shown.note.body, onLink, links)
-                is StudyPageContent.Article -> StudyPageBody(shown.article.body, onLink, links)
-                is StudyPageContent.Intro -> StudyPageBody(shown.intro.body, onLink, links)
+                is StudyPageContent.Note -> StudyPageBody(shown.note.body, shown.edition, viewModel, onLink, links)
+                is StudyPageContent.Article -> StudyPageBody(shown.article.body, shown.edition, viewModel, onLink, links)
+                is StudyPageContent.Intro -> StudyPageBody(shown.intro.body, shown.edition, viewModel, onLink, links)
             }
         }
     }
@@ -291,10 +305,16 @@ internal fun StudyLoading(atOnce: Boolean = false) {
 internal const val LOADING_DELAY_MS = 150L
 
 @Composable
-private fun StudyPageBody(body: String, onLink: (StudyLink) -> Unit, links: ExternalLinks) {
-    StudyEnglishOnlyLine()
+private fun StudyPageBody(
+    body: String,
+    edition: StudyEdition,
+    viewModel: StudyNotesViewModel,
+    onLink: (StudyLink) -> Unit,
+    links: ExternalLinks
+) {
+    StudyLanguageLine(edition, viewModel)
     StudyBody(body, onLink)
-    StudyNotesCredit(links)
+    StudyNotesCredit(links, setOf(edition))
 }
 
 @Composable
@@ -337,6 +357,26 @@ internal fun StudyPageHeader(title: String, onBack: (() -> Unit)?) {
 internal fun StudyEnglishOnlyLine(text: Int = R.string.study_notes_english_only) {
     if (LocalConfiguration.current.locales[0].language == "en") return
     StudyNotice(stringResource(text))
+}
+
+/**
+ * Why the notes shown are in English when the app isn't (#613): its language has none anywhere, or
+ * none on this, or has them but they aren't on the phone yet, with their download. Nothing when
+ * [shown] is the app language's own.
+ */
+@Composable
+internal fun StudyLanguageLine(shown: StudyEdition, viewModel: StudyNotesViewModel) {
+    val language by viewModel.edition.collectAsState()
+    if (language == StudyEdition.ENGLISH) return StudyEnglishOnlyLine()
+    if (shown == language) return
+    val downloads by viewModel.downloads.collectAsState()
+    val download = downloads[language] ?: StudyDownloadState.NotDownloaded()
+    if (download == StudyDownloadState.Ready) {
+        StudyNotice(stringResource(R.string.study_notes_not_in_language))
+    } else {
+        StudyNotice(stringResource(R.string.study_notes_language_offer))
+        StudyDownloadPrompt(language, download, onDownload = { viewModel.startDownload(language) }, describe = false)
+    }
 }
 
 @Composable
@@ -461,16 +501,24 @@ internal fun StudyArticleChips(articles: List<StudyArticleSummary>, onOpen: (Lon
  * says it in its own words.
  */
 @Composable
-internal fun StudyDownloadPrompt(state: StudyDownloadState, onDownload: () -> Unit, describe: Boolean = true) {
+internal fun StudyDownloadPrompt(
+    edition: StudyEdition,
+    state: StudyDownloadState,
+    onDownload: () -> Unit,
+    describe: Boolean = true
+) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.fillMaxWidth()) {
         if (describe) {
             Text(
-                text = stringResource(R.string.study_notes_download_body),
+                text = stringResource(
+                    if (edition == StudyEdition.ENGLISH) R.string.study_notes_download_body else R.string.study_notes_download_body_aquifer
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+        if (edition.partial) StudyNotice(stringResource(R.string.study_notes_some_books_english))
         when (state) {
             is StudyDownloadState.Downloading -> {
                 LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
@@ -484,7 +532,7 @@ internal fun StudyDownloadPrompt(state: StudyDownloadState, onDownload: () -> Un
                 state.error?.let { error ->
                     Text(text = error.asString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
-                val size = remember { Formatter.formatShortFileSize(context, StudyNotesStore.DOWNLOAD_BYTES) }
+                val size = remember(edition) { Formatter.formatShortFileSize(context, edition.downloadBytes) }
                 Button(onClick = onDownload) {
                     Text(
                         if (state.error != null) stringResource(R.string.action_retry)
@@ -498,32 +546,53 @@ internal fun StudyDownloadPrompt(state: StudyDownloadState, onDownload: () -> Un
 }
 
 /**
- * "Tyndale Open Study Notes · © 2022 Tyndale House Publishers · CC BY-SA 4.0 · tyndaleopenresources.com".
- * [divider] off for About this book's introduction, where it sits between sections, not at the end
- * of a page (#595).
+ * Who the notes on a page are by, a line per edition in [editions]:
+ * "Tyndale Open Study Notes · © 2022 Tyndale House Publishers · CC BY-SA 4.0 · tyndaleopenresources.com", or
+ * "Aquifer Open Study Notes · © 2026 Mission Mutual · CC BY-SA 4.0 · github.com/BibleAquifer · Adapted from Tyndale…"
+ * and what the app changed (#613). [divider] off for About this book's introduction, where it sits
+ * between sections, not at the end of a page (#595).
  */
 @Composable
-internal fun StudyNotesCredit(links: ExternalLinks, divider: Boolean = true) {
+internal fun StudyNotesCredit(links: ExternalLinks, editions: Set<StudyEdition>, divider: Boolean = true) {
+    Column(
+        modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        if (divider) CreditDivider()
+        editions.sorted().asReversed().forEach { edition ->
+            if (edition == StudyEdition.ENGLISH) {
+                StudyCreditLine(TYNDALE_CREDIT, TYNDALE_URL, TYNDALE_SITE_NAME, adaptation = null, links)
+            } else {
+                val changes = stringResource(
+                    if (edition == StudyEdition.CHINESE) R.string.study_notes_credit_changes_chinese else R.string.study_notes_credit_changes
+                )
+                val adapted = stringResource(R.string.study_notes_credit_adapted, TYNDALE_ORIGINAL)
+                StudyCreditLine(AQUIFER_CREDIT, AQUIFER_URL, AQUIFER_SITE_NAME, "$adapted $changes", links)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudyCreditLine(credit: String, url: String, siteName: String, adaptation: String?, links: ExternalLinks) {
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     )
-    Column(modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier) {
-        if (divider) CreditDivider()
-        Text(
-            text = buildAnnotatedString {
-                append("$TYNDALE_CREDIT · ")
-                withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(LICENSE_URL) }) {
-                    append(LICENSE_NAME)
-                }
-                append(" · ")
-                withLink(LinkAnnotation.Clickable("source", linkStyles) { links.openPage(TYNDALE_URL) }) {
-                    append(TYNDALE_SITE_NAME)
-                }
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    Text(
+        text = buildAnnotatedString {
+            append("$credit · ")
+            withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(LICENSE_URL) }) {
+                append(LICENSE_NAME)
+            }
+            append(" · ")
+            withLink(LinkAnnotation.Clickable("source", linkStyles) { links.openPage(url) }) {
+                append(siteName)
+            }
+            if (adaptation != null) append(" · $adaptation")
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /** The thin line over a credit at the end of a page. */

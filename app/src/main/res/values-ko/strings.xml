@@ -972,8 +972,20 @@
     <string name="study_notes_none_in_chapter">이 장에는 연구 노트가 없어요.</string>
     <string name="study_notes_people_and_themes">인물과 주제</string>
     <string name="study_notes_english_only">연구 노트는 영어로만 제공돼요.</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">각 구절의 의미와 배경, 관련된 인물과 주제를 내 언어로 설명하는 무료 연구 노트예요. Tyndale House Publishers의 노트를 Mission Mutual(Aquifer)이 각색했어요. 한 번만 다운로드하면 오프라인에서도 어디서나 읽을 수 있어요.</string>
+    <string name="study_notes_some_books_english">일부 책은 아직 내 언어로 된 노트가 없어서 영어로 표시돼요.</string>
+    <string name="study_notes_not_in_language">여기에는 아직 내 언어로 된 연구 노트가 없어서 영어로 표시돼요.</string>
+    <string name="study_notes_not_in_language_download">여기에는 아직 내 언어로 된 연구 노트가 없어요. 영어 노트를 다운로드할 수 있어요.</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">이 노트는 내 언어로도 볼 수 있어요.</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">%1$s에서 각색.</string>
+    <string name="study_notes_credit_changes">TreasuredWord는 레이아웃만 바꿨어요.</string>
+    <string name="study_notes_credit_changes_chinese">TreasuredWord가 번체 중국어를 간체로 변환하고 레이아웃을 바꿨어요.</string>
     <!-- Classic commentaries in the study sheet (#503) -->
-    <string name="study_notes_tab_tyndale">연구 노트 (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">연구 노트 (%1$s)</string>
     <string name="commentary_english_only">이 주석은 영어로만 제공됩니다.</string>
     <string name="commentary_none_in_chapter">이 주석에는 이 장에 대한 노트가 없습니다.</string>
     <string name="commentary_whole_chapter">장 전체 노트 읽기</string>
@@ -991,6 +1003,7 @@
     <string name="commentary_via">출처: %1$s</string>
     <string name="about_book_study">연구</string>
     <string name="about_book_study_download">이 책에 대한 Tyndale의 개요와 인물, 주제를 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
+    <string name="about_book_study_download_aquifer">이 책의 개요와 인물, 주제를 내 언어로 읽어 보세요. 무료 연구 노트에 함께 들어 있어요.</string>
     <string name="about_book_change_source">출처 변경</string>
     <string name="about_book_commentary_no_intro">이 주석에는 이 책에 대한 개요가 없습니다.</string>
     <string name="about_book_intro_read_more">개요 전체 읽기</string>

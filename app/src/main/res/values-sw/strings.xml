@@ -1000,8 +1000,20 @@
     <string name="study_notes_none_in_chapter">Hakuna maelezo ya kujifunza kwa sura hii.</string>
     <string name="study_notes_people_and_themes">Watu na mada</string>
     <string name="study_notes_english_only">Maelezo ya kujifunza yanapatikana kwa Kiingereza tu.</string>
+    <!-- Aquifer's study notes in the app's own language (#613) -->
+    <string name="study_notes_download_body_aquifer">Maelezo ya kujifunza ya bure katika lugha yako kuhusu maana ya kila mstari, historia yake, na watu na mada zinazouzunguka. Ni maelezo ya Tyndale House Publishers, yaliyorekebishwa na Mission Mutual (Aquifer). Yapakue mara moja ili uyasome popote, hata bila intaneti.</string>
+    <string name="study_notes_some_books_english">Baadhi ya vitabu bado havina maelezo katika lugha yako. Hivyo vinaonyeshwa kwa Kiingereza.</string>
+    <string name="study_notes_not_in_language">Bado hakuna maelezo ya kujifunza katika lugha yako hapa, kwa hiyo haya ni ya Kiingereza.</string>
+    <string name="study_notes_not_in_language_download">Bado hakuna maelezo ya kujifunza katika lugha yako hapa. Unaweza kupakua ya Kiingereza.</string>
+    <!-- Over notes shown in English, with a Download button -->
+    <string name="study_notes_language_offer">Maelezo haya yanapatikana pia katika lugha yako.</string>
+    <!-- Part of the notes' credit; %1$s is the original work and its copyright -->
+    <string name="study_notes_credit_adapted">Imerekebishwa kutoka %1$s.</string>
+    <string name="study_notes_credit_changes">TreasuredWord ilibadilisha mpangilio tu.</string>
+    <string name="study_notes_credit_changes_chinese">TreasuredWord ilibadilisha maandishi kutoka Kichina cha Jadi hadi Kilichorahisishwa, pamoja na mpangilio.</string>
     <!-- Classic commentaries in the study sheet (#503) -->
-    <string name="study_notes_tab_tyndale">Maelezo ya kujifunza (Tyndale)</string>
+    <!-- %1$s is whose notes they are, e.g. Tyndale -->
+    <string name="study_notes_tab">Maelezo ya kujifunza (%1$s)</string>
     <string name="commentary_english_only">Ufafanuzi huu unapatikana kwa Kiingereza tu.</string>
     <string name="commentary_none_in_chapter">Ufafanuzi huu hauna maelezo kuhusu sura hii.</string>
     <string name="commentary_whole_chapter">Soma maelezo ya sura nzima</string>
@@ -1019,6 +1031,7 @@
     <string name="commentary_via">kupitia %1$s</string>
     <string name="about_book_study">Jifunze</string>
     <string name="about_book_study_download">Soma utangulizi wa Tyndale wa kitabu hiki, pamoja na watu na mada zake. Vinakuja na maelezo ya kujifunza ya bure.</string>
+    <string name="about_book_study_download_aquifer">Soma utangulizi wa kitabu hiki katika lugha yako, pamoja na watu na mada zake. Unakuja na maelezo ya kujifunza ya bure.</string>
     <string name="about_book_change_source">Badilisha chanzo</string>
     <string name="about_book_commentary_no_intro">Ufafanuzi huu hauna utangulizi wa kitabu hiki.</string>
     <string name="about_book_intro_read_more">Soma utangulizi wote</string>

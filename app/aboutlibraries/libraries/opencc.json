@@ -2,7 +2,7 @@
   "uniqueId": "BYVoid:OpenCC",
   "artifactVersion": "5c764a5",
   "name": "OpenCC (TSCharacters.txt)",
-  "description": "Traditional-to-Simplified Chinese character table. Search uses a table generated from it (utils/ChineseFolding.kt) so verses are found in either script.",
+  "description": "Traditional-to-Simplified Chinese character table. Search uses a table generated from it (utils/ChineseFolding.kt) so verses are found in either script, and the Chinese study notes are shown in Simplified with it (utils/ChineseSimplifier.kt).",
   "website": "https://github.com/BYVoid/OpenCC",
   "developers": [
     {
