@@ -124,9 +124,11 @@ object TopicVectors {
         return File(requireNotNull(model) { "No \"# model\" line" }, phrases)
     }
 
-    fun format(model: String, phrases: List<Phrase>): String = buildString {
-        appendLine("# The bge-m3 vector of every \"Asks\" phrase in topics.md (#319). Made by")
-        appendLine("# ./gradlew :server:embedTopicGuides; don't edit by hand.")
+    private const val HEADER = "# The bge-m3 vector of every \"Asks\" phrase in topics.md (#319). Made by\n" +
+        "# ./gradlew :server:embedTopicGuides; don't edit by hand."
+
+    fun format(model: String, phrases: List<Phrase>, header: String = HEADER): String = buildString {
+        appendLine(header)
         appendLine("# model\t$model")
         for (phrase in phrases) {
             require('\t' !in phrase.text && '\n' !in phrase.text) { "A phrase can't hold a tab or a line break: ${phrase.text}" }

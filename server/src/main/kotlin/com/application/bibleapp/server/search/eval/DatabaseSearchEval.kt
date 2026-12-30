@@ -3,6 +3,7 @@ package com.application.bibleapp.server.search.eval
 import com.application.bibleapp.server.ai.TopicRouter
 import com.application.bibleapp.server.search.GuideSteering
 import com.application.bibleapp.server.search.KeyPassages
+import com.application.bibleapp.server.search.TopicTiles
 import com.application.bibleapp.server.search.VerseSearch
 import com.application.bibleapp.server.search.describeDatabase
 import java.io.File
@@ -35,7 +36,7 @@ fun main(args: Array<String>) {
 
     // What the Search screen shows besides the ranking: Key passages first (#320), and the Bible
     // Helper card (#401). Both from the same query vector, as the endpoint does.
-    val keyPassages = KeyPassages(TopicRouter.fromResources(model))
+    val keyPassages = KeyPassages(TopicRouter.fromResources(model), TopicTiles.fromResources(model))
     val steering = GuideSteering(model, VerseSearch.TRANSLATION)
     DriverManager.getConnection(jdbcUrl, user, password).use { connection ->
         connection.isReadOnly = true

@@ -13,9 +13,10 @@ import com.application.bibleapp.server.ai.TopicRouter
  * Matching is arithmetic on the query vector search already has, against the phrase vectors
  * stored in the server's resources ([TopicRouter.fromResources]): no extra neurons, nothing in
  * Neon. The Bible Helper's rule exactly ([TopicRouter.route]): the best guide at 0.70 or above and
- * a close second, or a crisis guide by itself.
+ * a close second, or a crisis guide by itself. Before that rule, a search that is one of the app's
+ * topic [tiles] gets that tile's guide alone (#647).
  */
-class KeyPassages(private val router: TopicRouter) {
+class KeyPassages(private val router: TopicRouter, private val tiles: TopicTiles? = null) {
 
     /**
      * What a query matched: the guides' [passages] as USFM references ("MAT 11:28-30", "PSA 73"),
@@ -24,12 +25,14 @@ class KeyPassages(private val router: TopicRouter) {
      * the nearest "Asks" phrase of any guide, matched or not: how much it sounds like something
      * people ask the Bible Helper (#401). [bestGuidePassages] are the best guide's alone, never the
      * crisis guide's: what a life situation's verses are ranked by ([GuideSteering], #592).
+     * [tile]: the query is a topic tile's search, so its guide is certain (#647).
      */
     data class Match(
         val passages: List<String>,
         val crisis: Boolean,
         val closestAsk: Double? = null,
-        val bestGuidePassages: List<String> = emptyList()
+        val bestGuidePassages: List<String> = emptyList(),
+        val tile: Boolean = false
     ) {
         companion object {
             val NONE = Match(emptyList(), crisis = false)
@@ -39,10 +42,16 @@ class KeyPassages(private val router: TopicRouter) {
     fun match(queryVector: FloatArray): Match {
         val scored = router.scoresFor(queryVector)
         val routed = router.pick(scored)
+        val crisis = routed.any { it.guide.alone }
+        // The crisis guide comes before a search that only resembles a tile's; see [TopicTiles.OWN_WORDS].
+        tiles?.match(queryVector)?.takeIf { (_, score) -> !crisis || score >= TopicTiles.OWN_WORDS }?.let { (guide, score) ->
+            val passages = guide.passages.map { it.first }
+            return Match(passages, crisis = false, maxOf(score, scored.firstOrNull()?.score ?: 0.0), passages, tile = true)
+        }
         return Match(
             passages = routed.flatMap { it.guide.passages.map { passage -> passage.first } }.distinct(),
             // pick() sends an alone guide by itself, so any() is that one guide.
-            crisis = routed.any { it.guide.alone },
+            crisis = crisis,
             closestAsk = scored.firstOrNull()?.score,
             bestGuidePassages = routed.firstOrNull()?.guide?.takeUnless { it.alone }?.passages.orEmpty().map { it.first }
         )

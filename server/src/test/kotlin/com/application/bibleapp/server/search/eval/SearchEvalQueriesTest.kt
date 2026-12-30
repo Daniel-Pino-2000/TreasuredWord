@@ -39,7 +39,8 @@ class SearchEvalQueriesTest {
     @Test
     fun everyExpectedVerseIsInTheKjv() {
         val verses = BibleText.readKjv(kjvFile).map { it.ref }.toSet()
-        val missing = (SearchEvalQueries.parse(queriesFile.readText()) + SearchEvalQueries.parse(heldOutFile.readText()))
+        val missing = listOf(queriesFile, heldOutFile, File("../docs/semantic_search_eval_tiles.md"))
+            .flatMap { SearchEvalQueries.parse(it.readText()) }
             .flatMap { query -> query.expected.filter { it !in verses }.map { "${query.id}: $it" } }
         assertEquals(emptyList(), missing)
     }
@@ -62,6 +63,24 @@ class SearchEvalQueriesTest {
         // Held out means new wording: a query the main set already has would be counted twice.
         val main = SearchEvalQueries.parse(queriesFile.readText()).map { it.query.lowercase() }.toSet()
         assertEquals(emptyList(), queries.filter { it.query.lowercase() in main }.map { it.id })
+    }
+
+    /** By meaning's topic tiles (#647): the app's own strings, so rewording a tile without scoring it fails here. */
+    @Test
+    fun theTileSetIsTheAppsTileSearches() {
+        val queries = SearchEvalQueries.parse(File("../docs/semantic_search_eval_tiles.md").readText())
+        val folders = mapOf(
+            "en" to "values", "es" to "values-es", "fr" to "values-fr", "de" to "values-de", "pt-BR" to "values-pt",
+            "id" to "values-in", "fil" to "values-b+fil", "sw" to "values-sw", "ko" to "values-ko", "zh-Hans" to "values-b+zh+Hans"
+        )
+        val tile = Regex("""<string name="search_topic_\w+_query">([^<]+)</string>""")
+        for ((language, folder) in folders) {
+            val inApp = tile.findAll(File("../app/src/main/res/$folder/strings.xml").readText())
+                .map { it.groupValues[1].replace("\\'", "'") }.toSet()
+            assertEquals(6, inApp.size, language)
+            assertEquals(inApp, queries.filter { it.language == language }.map { it.query }.toSet(), language)
+        }
+        assertEquals(60, queries.size)
     }
 
     @Test

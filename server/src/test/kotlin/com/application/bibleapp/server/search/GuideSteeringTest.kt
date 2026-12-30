@@ -30,6 +30,23 @@ class GuideSteeringTest {
     }
 
     @Test
+    fun aGuideMuchCloserThanTheClosestVerseStillRanks() {
+        // The Grief, Anxious and Alone tiles (#647): a verse past 0.70 that only shares their words.
+        val tile = grief.copy(closestAsk = 0.95)
+        assertTrue(GuideSteering.steers("I lost someone I love", tile, ranked(verse = 0.72)))
+        assertFalse(GuideSteering.steers("I lost someone I love", tile, ranked(verse = 0.85)), "a verse nearly as close")
+        assertFalse(GuideSteering.steers("grief", tile, ranked(verse = 0.72)), "still a look-up")
+    }
+
+    @Test
+    fun aTopicTilesSearchIsAlwaysSteered() {
+        // "Necesito fuerzas" and "외로워요" are two words and one; "Ich habe Angst" is near Psalm 55:5 (#647).
+        val tile = grief.copy(closestAsk = 1.0, tile = true)
+        assertTrue(GuideSteering.steers("Necesito fuerzas", tile, ranked(verse = 0.76)))
+        assertTrue(GuideSteering.steers("외로워요", tile, ranked()))
+    }
+
+    @Test
     fun withoutAGuideOrWithTheCrisisGuideNothingIsSteered() {
         assertFalse(GuideSteering.steers("my mother died", KeyPassages.Match(emptyList(), false, 0.65), ranked(topic = 0.5)))
         assertFalse(GuideSteering.steers("I want to die", KeyPassages.Match(listOf("PSA 34:18"), true, 0.95), ranked()))
