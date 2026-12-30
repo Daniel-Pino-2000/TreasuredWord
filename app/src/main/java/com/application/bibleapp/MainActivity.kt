@@ -646,7 +646,10 @@ class MainActivity : AppCompatActivity() {
                                 // No bar: Home's own greeting is its header, and in landscape the bar's
                                 // height goes to the Verse of the Day card so it fits unscrolled.
                                 Screen.Home.route -> {}
-                                Screen.Search.route -> SearchTopBar()
+                                Screen.Search.route -> {
+                                    val searchText by bibleViewModel.searchQuery.collectAsState()
+                                    SearchTopBar(hasSearch = searchText.isNotEmpty())
+                                }
                                 Screen.BookPicker.route -> BookPickerTopBar { navController.popBackStack() }
                                 Screen.VersePicker.route -> VersePickerTopBar { navController.popBackStack() }
                                 Screen.VersionPicker.route -> VersionPickerTopBar { navController.popBackStack() }

@@ -1,13 +1,16 @@
 package com.application.bibleapp.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,22 +26,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.application.bibleapp.R
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
@@ -50,7 +61,9 @@ import com.application.bibleapp.ui.theme.isCompactHeight
  *
  * With [maxLines] above 1 a long query wraps instead of scrolling sideways out of sight (#443),
  * like Google's search box, and the pill becomes a rounded rectangle once the text takes more
- * than one line. In landscape it stays one line while the keyboard is up (only ~110 dp is left).
+ * than one line. In landscape it always stays one line, to leave the results room (#654): the
+ * cursor's line while editing (only ~110 dp is left over the keyboard), and otherwise the start of
+ * the text, with "…" when there's more.
  *
  * Built from [BasicTextField] + the outlined decoration rather than `OutlinedTextField`, which
  * doesn't report how many lines the text takes.
@@ -63,16 +76,30 @@ fun SearchBar(
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.title_search),
     maxLines: Int = 1,
+    verticalPadding: Dp = Spacing.sm,
     onSearch: () -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val oneLine = maxLines <= 1 || (isCompactHeight() && WindowInsets.isImeVisible)
+    val landscape = isCompactHeight()
     var lineCount by remember { mutableIntStateOf(1) }
-    val shape = if (!oneLine && lineCount > 1) MaterialTheme.shapes.large else RoundedCornerShape(percent = 50)
+    val shape = if (maxLines > 1 && !landscape && lineCount > 1) MaterialTheme.shapes.large else RoundedCornerShape(percent = 50)
 
     val interactionSource = remember { MutableInteractionSource() }
     val fieldFocused by interactionSource.collectIsFocusedAsState()
+    // The field keeps the focus after a search, so the focus alone doesn't mean it's being edited. A
+    // physical keyboard may show no on-screen one: a tap or a key says so then, until the next search.
+    val keyboardShown = WindowInsets.isImeVisible
+    var touched by remember { mutableStateOf(false) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { if (it is PressInteraction.Press) touched = true }
+    }
+    LaunchedEffect(keyboardShown) { if (!keyboardShown) touched = false }
+    val editing = fieldFocused && (keyboardShown || touched)
+    val shortened = landscape && maxLines > 1 && !editing && searchText.isNotEmpty()
+    val textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface)
+    val labelOverhang = with(LocalDensity.current) { 8.sp.toDp() }
     val submit = {
+        touched = false
         onSearch()
         keyboardController?.hide()
     }
@@ -97,6 +124,8 @@ fun SearchBar(
             // Enter presses the ✕.
             .onPreviewKeyEvent { event ->
                 if (!fieldFocused || (event.key != Key.Enter && event.key != Key.NumPadEnter)) {
+                    // Not Back or the volume keys.
+                    if (fieldFocused && event.type == KeyEventType.KeyDown && !event.nativeKeyEvent.isSystem) touched = true
                     return@onPreviewKeyEvent false
                 }
                 // Once per press, however long the key is held.
@@ -104,27 +133,46 @@ fun SearchBar(
                 true
             }
             .fillMaxWidth()
-            .padding(Spacing.sm)
-            // Room for the label where it sits on the border, as OutlinedTextField leaves.
-            .padding(top = Spacing.sm)
+            .padding(horizontal = Spacing.sm)
+            // Room for the label where it sits on the border, as OutlinedTextField leaves: its upper
+            // half, which grows with the font size.
+            .padding(top = maxOf(verticalPadding + Spacing.sm, labelOverhang), bottom = verticalPadding)
             .defaultMinSize(
                 minWidth = OutlinedTextFieldDefaults.MinWidth,
                 minHeight = OutlinedTextFieldDefaults.MinHeight
             ),
-        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { submit() }),
         // Never toggles singleLine: that restarts the keyboard's input, which in landscape reopened
         // the keyboard as soon as it closed (#443). Only the height changes.
         singleLine = maxLines <= 1,
-        maxLines = if (oneLine) 1 else maxLines,
+        maxLines = if (landscape && editing) 1 else maxLines,
         interactionSource = interactionSource,
         onTextLayout = { lineCount = it.lineCount },
         decorationBox = { innerTextField ->
             OutlinedTextFieldDefaults.DecorationBox(
                 value = searchText,
-                innerTextField = innerTextField,
+                innerTextField = {
+                    Box(propagateMinConstraints = true) {
+                        // Under the shortened text the real one is only hidden, laid out from the same
+                        // first line: a tap on a word puts the cursor there.
+                        Box(
+                            modifier = if (shortened) Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).alpha(0f)
+                            else Modifier,
+                            propagateMinConstraints = true
+                        ) { innerTextField() }
+                        // TalkBack reads the field itself, with the whole text.
+                        if (shortened) Text(
+                            text = searchText,
+                            style = textStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                        )
+                    }
+                },
                 enabled = true,
                 singleLine = maxLines <= 1,
                 visualTransformation = VisualTransformation.None,
