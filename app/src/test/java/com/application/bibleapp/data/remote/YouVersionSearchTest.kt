@@ -59,7 +59,7 @@ class YouVersionSearchTest {
         assertEquals("103", params["bible_id"])
         assertEquals("amor de Dios & paz", params["query"])
         assertEquals("text", params["user_intent"])
-        assertEquals("25", params["page_size"])
+        assertEquals("99", params["page_size"])
         assertEquals("a+b/c=", params["page_token"])
     }
 

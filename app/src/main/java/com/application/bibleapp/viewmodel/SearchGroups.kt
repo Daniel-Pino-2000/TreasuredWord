@@ -10,7 +10,7 @@ data class BookResults(val bookId: Int, val verses: List<VerseUI>, val key: Stri
  * [verses] by book, in Bible order. Inside a book they keep the order search gave them, so verses
  * with the whole word still come before those with a word that only starts like it (#95).
  *
- * [paged] results (a licensed version, #382) arrive as the list scrolls, best first rather than
+ * [paged] results (a licensed version, #382) keep arriving below the first, best first rather than
  * book by book. Sorting those would slip new ones in above the reader, unseen, so they stay as
  * they came, with a header wherever the book changes.
  */

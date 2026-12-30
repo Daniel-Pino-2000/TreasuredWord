@@ -84,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
@@ -105,6 +106,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.application.bibleapp.BuildConfig
 import com.application.bibleapp.R
 import com.application.bibleapp.components.AiCrisisCard
@@ -177,6 +180,12 @@ fun SearchView(
         notice = LicensedBibles.notice(selectedVersion.id),
         onOpenLink = links::openPage
     )
+    // A licensed version's results come in batches: find them all without waiting for a scroll, so
+    // the count and the bar are right (#636). Only while this screen is in front.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, bibleViewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { bibleViewModel.loadAllSearchResults() }
+    }
     val language = AppLanguage.answerLanguageTag(LocalConfiguration.current.locales[0])
 
     // "These results didn't help" (#402). Worked out again from the section, so a new search or
@@ -442,7 +451,7 @@ private fun SearchModeSwitch(
 /**
  * Over Exact words' results (#596): how many verses there are, and the testament chips. Side by
  * side in landscape, which has no room for two lines. Until a licensed version has listed all it
- * has, the count is "20+" and the chips have none.
+ * has, the count is "20+", "finding more" while it does (#636), and the chips have none.
  */
 @Composable
 private fun WordsSummary(
@@ -457,8 +466,11 @@ private fun WordsSummary(
     val count: @Composable (Modifier) -> Unit = { countModifier ->
         val found = state.results.size
         Text(
-            text = if (state.isComplete) pluralStringResource(R.plurals.search_count, found, found, versionName)
-            else stringResource(R.string.search_count_so_far, found, versionName),
+            text = when {
+                state.isComplete -> pluralStringResource(R.plurals.search_count, found, found, versionName)
+                state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
+                else -> stringResource(R.string.search_count_so_far, found, versionName)
+            },
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = countModifier
@@ -888,7 +900,7 @@ private class MeaningSection(
     val onReport: (() -> Unit)? = null
 )
 
-/** The word search's paging and notes (#382, #378), and [onLoadMore] for its next results. */
+/** The word search's paging and notes (#382, #378), and [onLoadMore] to retry its next results. */
 private class WordsStatus(
     val state: SearchUiState,
     val versionName: String,
@@ -924,8 +936,10 @@ private fun WordResultsList(
     val shown = remember(searchedVerses, testament) { testament.apply(searchedVerses) }
     val paged = words.state.isPaged
     val books = remember(shown, paged) { groupByBook(shown, paged) }
-    // Only once every result is in: a licensed version's first ones say little about the rest.
-    val spreadShown = showSpread && words.state.isComplete && shown.size > 1
+    // While a licensed version's results arrive, the bar is there from the first one and fills in
+    // (#636), so it never pushes the list down later. Not for a single load that hit its limit (the
+    // ESV's): its first hundred say little about the rest.
+    val spreadShown = showSpread && if (paged) shown.isNotEmpty() else words.state.isComplete && shown.size > 1
     val nameOf: (Int) -> String = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
     // A fresh scroll position per query and testament: new results start at the top, while Back
     // from a verse still restores where the user was in these results.
@@ -1240,9 +1254,8 @@ private fun LazyListScope.wordsCredit(words: WordsStatus) {
 }
 
 /**
- * Below the word results, while a licensed version has more (#382): a loading row that finds the
- * next results when it scrolls into view, so chapters are fetched only for rows about to be seen;
- * or Retry after a failure.
+ * Below the word results, while a licensed version has more (#382): a loading row while they're
+ * found in the background (#636), or Retry after a failure.
  */
 private fun LazyListScope.moreWords(words: WordsStatus) {
     val state = words.state
@@ -1252,8 +1265,6 @@ private fun LazyListScope.moreWords(words: WordsStatus) {
         return
     }
     item(key = "words_more") {
-        // Again each time a batch ends with this row still in view (VerseSearch ignores it while one runs).
-        LaunchedEffect(state.loadsDone) { words.onLoadMore() }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)

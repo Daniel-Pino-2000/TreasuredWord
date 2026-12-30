@@ -159,7 +159,8 @@ class EsvApiClient(
         private val json = Json { ignoreUnknownKeys = true }
         const val DEFAULT_BASE_URL = "https://api.esv.org"
         private const val TIMEOUT_MILLIS = 20_000L
-        const val SEARCH_PAGE_SIZE = 20
+        /** Crossway's most (api.esv.org/docs/passage-search): the app lists 100, so a search is one query (#636). */
+        const val SEARCH_PAGE_SIZE = 100
         private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 
         /**

@@ -1936,8 +1936,11 @@ class BibleViewModel(
      *  in it and the testament chips have nothing to filter (#440). */
     fun isVerseReference(query: String): Boolean = parseVerseReference(query, _bookNames.value) != null
 
-    /** The results list scrolled near its end, or Retry: find more (a licensed version, #382). */
+    /** Retry after more results couldn't be loaded (a licensed version, #382). */
     fun onSearchLoadMore() = verseSearch.loadMore()
+
+    /** Finds all of a licensed version's results while the Search screen is shown (#636). */
+    suspend fun loadAllSearchResults() = verseSearch.loadAll()
 
     /** Search now in the shown mode (#435), without waiting for typing to pause (keyboard Search
      *  key, a suggestion, Retry). By meaning runs only then (#287). */

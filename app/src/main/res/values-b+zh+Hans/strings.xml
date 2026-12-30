@@ -272,6 +272,7 @@
         <item quantity="other">%2$s 中有 %1$,d 节经文</item>
     </plurals>
     <string name="search_count_so_far">%2$s 中有超过 %1$,d 节经文</string>
+    <string name="search_count_finding_more">超过 %1$,d 节经文，正在查找更多…</string>
     <string name="search_filter_all">全部</string>
     <string name="search_filter_old">旧约</string>
     <string name="search_filter_new">新约</string>

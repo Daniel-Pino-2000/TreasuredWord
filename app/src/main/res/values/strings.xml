@@ -308,6 +308,8 @@
     </plurals>
     <!-- The same while there are more to load. %1$d = how many so far, %2$s = the version's short name. -->
     <string name="search_count_so_far">%1$,d+ verses in the %2$s</string>
+    <!-- The same while a licensed version is still being searched in the background (#636): the number goes up as more are found. %1$d = how many so far. -->
+    <string name="search_count_finding_more">%1$,d+ verses, finding more…</string>
     <!-- Chips over the results: the whole Bible, the Old Testament, the New Testament. Short; the number of verses follows ("Old · 71"). -->
     <string name="search_filter_all">All</string>
     <string name="search_filter_old">Old</string>

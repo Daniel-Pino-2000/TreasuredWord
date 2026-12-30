@@ -992,7 +992,7 @@ Auth: none. POST so the words never land in a URL. One Crossway query a page.
 
 ```kotlin
 @Serializable
-data class EsvSearchRequest(val q: String, val page: Int = 1) // q: 1–100 characters (trimmed); page: 1–50
+data class EsvSearchRequest(val q: String, val page: Int = 1) // q: 1–100 characters (trimmed); page: 1–10
 
 @Serializable
 data class EsvSearchResult(val reference: String, val content: String) // "John 3:16", the verse's text
@@ -1001,7 +1001,7 @@ data class EsvSearchResult(val reference: String, val content: String) // "John 
 data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>)
 ```
 
-20 results a page; there are more while `page < totalPages`.
+100 results a page (Crossway's most, #636); there are more while `page < totalPages`.
 
 ### `GET /api/v1/esv/audio/{bookId}/{chapter}`
 Auth: none (#422). Where Crossway's recording of the chapter streams from: the address its audio

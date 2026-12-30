@@ -24,11 +24,10 @@ data class SearchUiState(
     val results: List<VerseUI> = emptyList(),
     val isSearching: Boolean = false,
     val hasError: Boolean = false,
-    /** More results can be found as the list scrolls (a licensed version, #382). */
+    /** More results can be found (a licensed version, #382): the screen keeps asking, see [VerseSearch.loadAll]. */
     val canLoadMore: Boolean = false,
     val isLoadingMore: Boolean = false,
-    /** How many times more results were loaded. A batch can load within one frame (its chapters
-     *  all saved), so the list asks again by this count, not by [isLoadingMore] going back to false. */
+    /** How many times more results were loaded. */
     val loadsDone: Int = 0,
     /** The last try for more results failed (offline, too many requests): the list offers Retry. */
     val moreFailed: Boolean = false,
@@ -41,6 +40,9 @@ data class SearchUiState(
 ) {
     /** [results] are every verse there is, so they can be counted, per book too (#596). */
     val isComplete: Boolean get() = !canLoadMore && !truncated
+
+    /** More results are on their way without anyone asking (#636): not after a failure, which waits for Retry. */
+    val isFindingMore: Boolean get() = canLoadMore && !moreFailed
 
     /** [results] came in more than one load, so each load must stay below the one before it. */
     val isPaged: Boolean get() = canLoadMore || loadsDone > 0
@@ -160,8 +162,9 @@ class SearchSuggestionFilter(
  * [debounceMillis], or right away on [submit]. Every new request cancels the one before it,
  * so a slow search for an earlier query can never overwrite the results for a newer one.
  * The version is read when the search actually runs, see [onVersionChange]. A search can find
- * more as the list scrolls ([loadMore], #382); [debounceMillis] is read per search, as searching a
- * licensed version sends requests to YouVersion and waits longer for typing to pause.
+ * more after its first results ([loadMore], #382), and does while the screen shows it ([loadAll],
+ * #636); [debounceMillis] is read per search, as searching a licensed version sends requests to
+ * YouVersion and waits longer for typing to pause.
  */
 class VerseSearch(
     private val scope: CoroutineScope,
@@ -208,7 +211,23 @@ class VerseSearch(
         if (query.isNotEmpty()) launchSearch(query, delayMillis = 0)
     }
 
-    /** The list scrolled near its end, or Retry after [SearchUiState.moreFailed]: find the next results. */
+    /**
+     * Finds the rest of each search's results, a batch after another, until there are no more or one
+     * fails (#636): the count and the bar are only right with all of them, and a licensed version
+     * can't say how many there are. Runs until cancelled, so leaving the screen stops it after the
+     * batch under way and coming back carries on. After a failure (offline, too many requests) it
+     * asks for nothing until [loadMore] is called for Retry, then goes on by itself.
+     */
+    suspend fun loadAll() {
+        state.collect { state ->
+            if (!state.isFindingMore) return@collect
+            // A batch sets the state just before its job ends, and loadMore ignores a job still running.
+            job?.join()
+            if (_state.value.isFindingMore) loadMore()
+        }
+    }
+
+    /** The next results: [loadAll]'s next batch, or Retry after [SearchUiState.moreFailed]. */
     fun loadMore() {
         val next = more ?: return
         if (job?.isActive == true) return // a search, or more for this one, is already running

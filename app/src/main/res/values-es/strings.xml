@@ -299,6 +299,7 @@
         <item quantity="other">%1$,d versículos en %2$s</item>
     </plurals>
     <string name="search_count_so_far">Más de %1$,d versículos en %2$s</string>
+    <string name="search_count_finding_more">Más de %1$,d versículos, buscando más…</string>
     <string name="search_filter_all">Todo</string>
     <string name="search_filter_old">Antiguo</string>
     <string name="search_filter_new">Nuevo</string>

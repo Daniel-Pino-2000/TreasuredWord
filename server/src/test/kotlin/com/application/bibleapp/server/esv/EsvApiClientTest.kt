@@ -51,7 +51,7 @@ class EsvApiClientTest {
 
         assertEquals(EsvSearchResults(2, 3, listOf(EsvSearchHit("John 1:1", "made-up"))), found)
         assertEquals("word", requests.single().url.parameters["q"])
-        assertEquals("20", requests.single().url.parameters["page-size"])
+        assertEquals("100", requests.single().url.parameters["page-size"])
     }
 
     @Test

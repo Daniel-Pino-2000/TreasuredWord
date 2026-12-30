@@ -7,10 +7,11 @@ import kotlinx.coroutines.CancellationException
 /**
  * Word search in the ESV (#377). The phone may keep only 500 ESV verses, so searching them finds
  * little; Crossway's search covers the whole ESV and sends each verse's text with it. That text is
- * shown, never saved, so it costs nothing against the 500-verse limit. One page (20 verses) is
- * asked for at a time, the next only when the list scrolls near its end, since every page is one of
- * the key's 5,000 queries a day; and no more than [MAX_RESULTS] are listed, well under the 500
- * verses Crossway lets one screen show.
+ * shown, never saved, so it costs nothing against the 500-verse limit. Every page is one of the
+ * key's 5,000 queries a day, so the server asks for Crossway's longest, 100 verses (#636): one
+ * query is a whole search, as no more than [MAX_RESULTS] are listed, well under the 500 verses
+ * Crossway lets one screen show. How long a page is stays the server's business: shorter ones are
+ * asked for one after another.
  *
  * Offline, or when Crossway can't answer (throttled and the rest), it searches the saved chapters
  * instead and says so, as a YouVersion version's search does (#378).
@@ -67,7 +68,7 @@ class EsvWordSearch(
     }
 
     companion object {
-        /** At most five of Crossway's pages; its terms let a screen show up to 500 verses. */
+        /** One of Crossway's pages; its terms let a screen show up to 500 verses. */
         const val MAX_RESULTS = 100
     }
 }
