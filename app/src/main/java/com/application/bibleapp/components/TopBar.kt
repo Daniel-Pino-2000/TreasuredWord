@@ -2,6 +2,7 @@ package com.application.bibleapp.components
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +37,8 @@ fun TopBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    /** In landscape, keeps the bar away as the keyboard does, for a screen that needs its height (#654). */
+    collapsedInLandscape: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     // M3's TopAppBar internally runs its own containerColor through
@@ -67,7 +70,7 @@ fun TopBar(
         // so the bar steps aside while typing (#215). It collapses with the keyboard, the way the
         // reader's bar collapses on scroll, instead of popping out and back in (#239). The
         // reader brings its own scroll behavior and has no text field.
-        scrollBehavior = scrollBehavior ?: if (compactHeight) rememberKeyboardCollapseBehavior(expandedHeight) else null,
+        scrollBehavior = scrollBehavior ?: if (compactHeight) rememberKeyboardCollapseBehavior(expandedHeight, collapsedInLandscape) else null,
         modifier = modifier.background(backgroundColor),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
@@ -80,11 +83,13 @@ fun TopBar(
  * Collapses the bar by how far the keyboard is open, using Material's own collapse (the height
  * offset the reader's scroll behavior drives): the title slides up and is clipped below the
  * status bar, whose strip keeps the bar's color. Pinned, so dragging the bar does nothing.
+ * [collapsed] keeps it away without the keyboard, so it doesn't come back in when that closes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun rememberKeyboardCollapseBehavior(expandedHeight: Dp): TopAppBarScrollBehavior {
+private fun rememberKeyboardCollapseBehavior(expandedHeight: Dp, collapsed: Boolean): TopAppBarScrollBehavior {
     val keyboardOpen = rememberKeyboardOpenFraction()
+    val collapse = animateFloatAsState(if (collapsed) 1f else 0f, label = "topBarCollapse")
     val expandedHeightPx = with(LocalDensity.current) { expandedHeight.toPx() }
     // Starts at the keyboard's current position, so a bar shown while typing (another screen
     // opened, the phone turned) doesn't draw one frame at full height first.
@@ -92,13 +97,13 @@ private fun rememberKeyboardCollapseBehavior(expandedHeight: Dp): TopAppBarScrol
         KeyboardCollapseBehavior(
             TopAppBarState(
                 initialHeightOffsetLimit = -expandedHeightPx,
-                initialHeightOffset = -expandedHeightPx * keyboardOpen.value,
+                initialHeightOffset = -expandedHeightPx * maxOf(keyboardOpen.value, collapse.value),
                 initialContentOffset = 0f
             )
         )
     }
     LaunchedEffect(behavior, expandedHeightPx) {
-        snapshotFlow { keyboardOpen.value }.collect { behavior.state.heightOffset = -expandedHeightPx * it }
+        snapshotFlow { maxOf(keyboardOpen.value, collapse.value) }.collect { behavior.state.heightOffset = -expandedHeightPx * it }
     }
     return behavior
 }

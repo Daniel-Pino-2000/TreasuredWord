@@ -161,11 +161,14 @@ private fun BookmarkButton(state: BookmarkButtonState) {
     }
 }
 
+/** [hasSearch]: there's text in the field. In landscape the bar then gives its height to the results
+ *  (#654); the side rail still says it's Search. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchTopBar() {
+fun SearchTopBar(hasSearch: Boolean) {
     TopBar(
-        title = { Text(stringResource(R.string.title_search)) }
+        title = { Text(stringResource(R.string.title_search)) },
+        collapsedInLandscape = hasSearch
     )
 }
 

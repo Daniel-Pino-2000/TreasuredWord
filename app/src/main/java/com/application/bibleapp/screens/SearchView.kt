@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -252,7 +253,9 @@ fun SearchView(
             modifier = barModifier,
             placeholder = stringResource(R.string.search_verse_placeholder),
             // Search by meaning takes whole sentences: let them wrap (#443).
-            maxLines = 3
+            maxLines = 3,
+            // Landscape has no height to spare (#654).
+            verticalPadding = if (isCompactHeight()) 0.dp else Spacing.sm
         )
     }
     // Opening a result keeps its search in Recent (#440): word search runs as you type, so this is
@@ -287,8 +290,8 @@ fun SearchView(
         if (isCompactHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 searchBar(Modifier.weight(1f))
-                // A set width: on its own the row takes its narrowest and cuts the labels.
-                modeSwitch(Modifier.padding(end = Spacing.lg).width(LANDSCAPE_SWITCH_WIDTH))
+                // As wide as its labels: the rest of the row is the field's (#654).
+                modeSwitch(Modifier.padding(end = Spacing.lg).widthIn(max = LANDSCAPE_SWITCH_MAX_WIDTH))
             }
         } else {
             searchBar(Modifier.fillMaxWidth())
@@ -446,8 +449,8 @@ fun SearchView(
 
 private const val JOHN_BOOK_ID = 43
 
-/** Room for both labels with the check mark, in every app language (#435). */
-private val LANDSCAPE_SWITCH_WIDTH = 360.dp
+/** Room for both labels with the check mark, in every app language (#435), and still some for the field. */
+private val LANDSCAPE_SWITCH_MAX_WIDTH = 360.dp
 
 /** Material's alpha for disabled content. */
 private const val DISABLED_ALPHA = 0.38f
@@ -497,7 +500,9 @@ private fun SearchModeSwitch(
                     }
                 }
             ) {
-                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Where nothing sets the row's width (landscape), it's the narrowest its buttons say they
+                // can be, which for text is its longest word: this says the whole label.
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(IntrinsicSize.Max))
             }
         }
     }
@@ -1007,7 +1012,8 @@ private fun SearchErrorState(onRetry: () -> Unit) {
 /**
  * A message in place of results, centered while it fits. The keyboard leaves little room for it, and
  * in landscape almost none (#649): so it scrolls, and goes without its icon there and while typing,
- * which keeps the [action] in view over a portrait keyboard. Scrolling it puts the keyboard away.
+ * which keeps the [action] in view over a portrait keyboard. Over a landscape one the [action] sits
+ * beside the text (#654), or only the title would show. Scrolling it puts the keyboard away.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1015,6 +1021,19 @@ private fun SearchMessageState(icon: ImageVector, title: String, note: String? =
     val compact = isCompactHeight() || WindowInsets.isImeVisible
     val scrollState = rememberScrollState()
     HideKeyboardOnScroll(scrollState)
+    if (isCompactHeight() && WindowInsets.isImeVisible) {
+        Row(
+            modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            action()
+        }
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
