@@ -117,7 +117,7 @@ class LicensedWordSearch(
 
     private suspend fun savedChapters(query: String): WordSearchPage {
         val verses = searchSaved(query)
-        // A list as long as the limit may have been cut there: "500+", as online (#659).
+        // A list as long as the limit may have been cut there: it must not count as all of them (#659).
         return WordSearchPage(verses, savedChaptersOnly = true, truncated = verses.size >= MAX_RESULTS)
     }
 

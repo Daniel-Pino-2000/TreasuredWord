@@ -300,6 +300,6 @@ class LicensedWordSearchTest {
         assertTrue(result.truncated)
 
         online = false
-        assertTrue(search.search("amor").truncated) // the same "500+" offline
+        assertTrue(search.search("amor").truncated) // offline too
     }
 }
