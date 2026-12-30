@@ -860,7 +860,8 @@ together (reciprocal rank fusion, k = 60), as `docs/semantic_search_eval.md` mea
 query is close to an entry of Nave's Topical Bible (#394), that entry's verses join the fusion as a
 third list; the response is the same either way. A life situation of three or more words that
 matches a topic guide ("my mother died"), and that no verse nearly says already, is ranked by
-closeness to the query and to the guide's passages instead (#592): there the shared words mislead. Only
+closeness to the query and to the guide's passages instead (#592): there the shared words mislead. A
+search in another language gets no full-text list, which only reads English (#635). Only
 references come back: the app shows each verse in the reader's own translation. The query is
 never stored or logged.
 
