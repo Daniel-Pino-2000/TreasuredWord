@@ -79,13 +79,14 @@ internal fun StudyPassageTabs(
     bookName: (Int) -> String,
     links: ExternalLinks,
     onLink: (StudyLink) -> Unit,
-    onWholeChapter: (Commentary) -> Unit
+    onWholeChapter: (Commentary) -> Unit,
+    onEnglishNotes: () -> Unit
 ) {
     val offered by viewModel.offeredCommentaries.collectAsState()
     // Other tabs in another app language, so another pager.
     key(offered) {
         // Whose notes each tab shows: the study notes (null) first.
-        StudySourcePager(listOf<Commentary?>(null) + offered, passage, viewModel, bookName, links, onLink, onWholeChapter)
+        StudySourcePager(listOf<Commentary?>(null) + offered, passage, viewModel, bookName, links, onLink, onWholeChapter, onEnglishNotes)
     }
 }
 
@@ -97,7 +98,8 @@ private fun StudySourcePager(
     bookName: (Int) -> String,
     links: ExternalLinks,
     onLink: (StudyLink) -> Unit,
-    onWholeChapter: (Commentary) -> Unit
+    onWholeChapter: (Commentary) -> Unit,
+    onEnglishNotes: () -> Unit
 ) {
     val edition by viewModel.edition.collectAsState()
     val pager = rememberPagerState(
@@ -123,7 +125,10 @@ private fun StudySourcePager(
             verticalAlignment = Alignment.Top
         ) { index ->
             when (val commentary = sources[index]) {
-                null -> StudyPageView(passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index])
+                null -> StudyPageView(
+                    passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index],
+                    onEnglishNotes = onEnglishNotes
+                )
                 else -> CommentaryPassageView(
                     commentary, passage, viewModel, bookName, links, scrolls[index], onLink,
                     onWholeChapter = { onWholeChapter(commentary) },

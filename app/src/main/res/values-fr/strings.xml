@@ -1030,6 +1030,9 @@
     <string name="study_notes_gaps_biblica">Certains livres n\'ont pas encore ces notes dans ta langue. Tu y liras des notes plus courtes de Biblica, sur des passages entiers.</string>
     <string name="study_notes_psalms_english">La plupart des Psaumes n\'ont pas encore de notes dans ta langue. Elles s\'affichent alors en anglais.</string>
     <string name="study_notes_biblica">Les notes plus complètes ne couvrent pas encore ce chapitre dans ta langue. Celles-ci, plus courtes et sur des passages entiers, viennent de Biblica.</string>
+    <string name="study_notes_read_tyndale_english">Lire les notes complètes de Tyndale en anglais</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (en anglais) · %1$s</string>
     <string name="study_notes_not_in_language">Il n\'y a pas encore de notes d\'étude dans ta langue ici, celles-ci sont donc en anglais.</string>
     <string name="study_notes_not_in_language_download">Il n\'y a pas encore de notes d\'étude dans ta langue ici. Tu peux télécharger celles en anglais.</string>
     <!-- Over notes shown in English, with a Download button -->

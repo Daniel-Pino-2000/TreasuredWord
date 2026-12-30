@@ -1005,6 +1005,9 @@
     <string name="study_notes_gaps_biblica">Für einige Bücher gibt es diese Anmerkungen noch nicht in deiner Sprache. Dort liest du kürzere von Biblica zu ganzen Abschnitten.</string>
     <string name="study_notes_psalms_english">Für die meisten Psalmen gibt es noch keine Anmerkungen in deiner Sprache. Sie erscheinen auf Englisch.</string>
     <string name="study_notes_biblica">Die ausführlicheren Anmerkungen gibt es für dieses Kapitel noch nicht in deiner Sprache. Diese kürzeren zu ganzen Abschnitten sind von Biblica.</string>
+    <string name="study_notes_read_tyndale_english">Tyndales ausführliche Anmerkungen auf Englisch lesen</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (Englisch) · %1$s</string>
     <string name="study_notes_not_in_language">Hier gibt es noch keine Studienanmerkungen in deiner Sprache, deshalb sind diese auf Englisch.</string>
     <string name="study_notes_not_in_language_download">Hier gibt es noch keine Studienanmerkungen in deiner Sprache. Du kannst die englischen herunterladen.</string>
     <!-- Over notes shown in English, with a Download button -->

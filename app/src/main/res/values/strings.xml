@@ -1146,6 +1146,10 @@
     <string name="study_notes_psalms_english">Most of the Psalms have no notes in your language yet. Those show in English.</string>
     <!-- Above notes by Biblica, a publisher, on a chapter the usual notes do not reach -->
     <string name="study_notes_biblica">The fuller notes don\'t cover this chapter in your language yet. These shorter ones, on whole passages, are from Biblica.</string>
+    <!-- Button under study_notes_biblica: Tyndale's notes on the same verses, which are in English (#637). -->
+    <string name="study_notes_read_tyndale_english">Read Tyndale\'s full notes in English</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (English) · %1$s</string>
     <string name="study_notes_not_in_language">There are no study notes in your language here yet, so these are in English.</string>
     <string name="study_notes_not_in_language_download">There are no study notes in your language here yet. You can download the English ones.</string>
     <!-- Over notes shown in English, with a Download button -->

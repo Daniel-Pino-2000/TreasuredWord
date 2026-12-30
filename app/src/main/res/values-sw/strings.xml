@@ -1006,6 +1006,9 @@
     <string name="study_notes_gaps_biblica">Baadhi ya vitabu bado havina maelezo haya katika lugha yako. Humo utasoma maelezo mafupi zaidi ya Biblica, kuhusu vifungu vizima.</string>
     <string name="study_notes_psalms_english">Zaburi nyingi bado hazina maelezo katika lugha yako. Hizo zinaonyeshwa kwa Kiingereza.</string>
     <string name="study_notes_biblica">Maelezo kamili zaidi bado hayajafikia sura hii katika lugha yako. Haya mafupi zaidi, kuhusu vifungu vizima, ni ya Biblica.</string>
+    <string name="study_notes_read_tyndale_english">Soma maelezo kamili ya Tyndale kwa Kiingereza</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (kwa Kiingereza) · %1$s</string>
     <string name="study_notes_not_in_language">Bado hakuna maelezo ya kujifunza katika lugha yako hapa, kwa hiyo haya ni ya Kiingereza.</string>
     <string name="study_notes_not_in_language_download">Bado hakuna maelezo ya kujifunza katika lugha yako hapa. Unaweza kupakua ya Kiingereza.</string>
     <!-- Over notes shown in English, with a Download button -->

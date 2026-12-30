@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -175,7 +176,8 @@ fun StudyNotesSheet(
                         onLink = onLink,
                         onWholeChapter = { commentary ->
                             stack.add(StudyPage.CommentaryChapter(commentary, page.bookId, page.chapter))
-                        }
+                        },
+                        onEnglishNotes = { stack.add(StudyPage.EnglishPassage(page.bookId, page.chapter, page.verses)) }
                     )
                     is StudyPage.CommentaryChapter -> CommentaryChapterView(page, viewModel, bookName, links, onBack, onLink)
                     else -> StudyPageView(page, viewModel, bookName, links, onBack, onLink)
@@ -212,6 +214,7 @@ internal fun followStudyLink(
  * One page of study notes, scrolling on its own: its title (with a back arrow when [onBack] is
  * set), the notes, and the credit. Also shown inside About this book, for its introduction,
  * people and themes. [scroll] when the caller keeps the scroll position (the tabs, #602).
+ * [onEnglishNotes] opens Tyndale's notes on the same passage, offered over Biblica's (#637).
  */
 @Composable
 internal fun StudyPageView(
@@ -221,7 +224,8 @@ internal fun StudyPageView(
     links: ExternalLinks,
     onBack: (() -> Unit)?,
     onLink: (StudyLink) -> Unit,
-    scroll: ScrollState? = null
+    scroll: ScrollState? = null,
+    onEnglishNotes: (() -> Unit)? = null
 ) {
     val downloads by viewModel.downloads.collectAsState()
     val language by viewModel.edition.collectAsState()
@@ -247,7 +251,8 @@ internal fun StudyPageView(
                 is StudyPageContent.NotDownloaded -> {
                     val wanted = shown.edition
                     // The app's language is here, but has nothing on this: only English does (#613).
-                    val englishInstead = wanted != language
+                    // Tyndale's page was asked for, and its title says it's in English (#637).
+                    val englishInstead = wanted != language && page !is StudyPage.EnglishPassage
                     if (englishInstead) StudyNotice(stringResource(R.string.study_notes_not_in_language_download))
                     StudyDownloadPrompt(
                         wanted,
@@ -262,8 +267,14 @@ internal fun StudyPageView(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 is StudyPageContent.Passage -> {
-                    StudyLanguageLine(shown.edition, viewModel)
-                    if (shown.biblica) StudyNotice(stringResource(R.string.study_notes_biblica))
+                    if (page !is StudyPage.EnglishPassage) StudyLanguageLine(shown.edition, viewModel)
+                    if (shown.biblica) {
+                        StudyNotice(stringResource(R.string.study_notes_biblica))
+                        // Up here, not after the notes: Biblica's can be long, and this is what the line above is missing.
+                        onEnglishNotes?.let {
+                            OutlinedButton(onClick = it) { Text(stringResource(R.string.study_notes_read_tyndale_english)) }
+                        }
+                    }
                     val nearest = shown.notes.nearest
                     when {
                         shown.notes.notes.isNotEmpty() -> shown.notes.notes.forEach { note ->
@@ -327,6 +338,10 @@ private fun StudyPageBody(
 private fun studyPageTitle(page: StudyPage, content: StudyPageContent, bookName: (Int) -> String): String = when (page) {
     is StudyPage.Passage -> stringResource(
         R.string.study_notes_title,
+        formatFullVerseRefs(page.verses.map { VerseLocationDto(page.bookId, page.chapter, it) }, bookName)
+    )
+    is StudyPage.EnglishPassage -> stringResource(
+        R.string.study_notes_tyndale_english_title,
         formatFullVerseRefs(page.verses.map { VerseLocationDto(page.bookId, page.chapter, it) }, bookName)
     )
     is StudyPage.Note -> (content as? StudyPageContent.Note)?.note?.let {

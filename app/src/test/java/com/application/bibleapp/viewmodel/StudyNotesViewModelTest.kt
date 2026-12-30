@@ -328,6 +328,34 @@ class StudyNotesViewModelTest {
     }
 
     @Test
+    fun `where the notes are Biblica's, Tyndale's open in English, or their download`() = runTest {
+        val english = FakeSource()
+        val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), english))
+        val john4 = StudyPage.Passage(43, 4, listOf(10))
+        val inEnglish = StudyPage.EnglishPassage(43, 3, listOf(16))
+        assertTrue((viewModel.content(john4) as StudyPageContent.Passage).biblica)
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(inEnglish))
+
+        // Offline, it says so and is still offered.
+        english.failure = NoInternetException()
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        val failed = viewModel.downloads.value[StudyEdition.ENGLISH] as StudyDownloadState.NotDownloaded
+        assertEquals(R.string.download_error_offline, (failed.error as UiText.Res).id)
+        assertEquals(StudyPageContent.NotDownloaded(StudyEdition.ENGLISH), viewModel.content(inEnglish))
+
+        english.failure = null
+        viewModel.startDownload(StudyEdition.ENGLISH)
+        // English even where the app's language has notes of its own, and only Tyndale's.
+        val page = viewModel.content(inEnglish) as StudyPageContent.Passage
+        assertEquals(listOf(1L, 2L), page.notes.notes.map { it.id })
+        assertEquals(StudyEdition.ENGLISH, page.edition)
+        assertEquals(setOf(StudyEdition.ENGLISH), page.credits)
+        assertFalse(page.biblica)
+        // Biblica's still come first on the selection itself.
+        assertTrue((viewModel.content(john4) as StudyPageContent.Passage).biblica)
+    }
+
+    @Test
     fun `an article with no translation opens in English, and both sources are credited`() = runTest {
         val viewModel = main.track(spanishViewModel(SpanishSource(downloaded = true), FakeSource(downloaded = true)))
         val both = setOf(StudyEdition.SPANISH, StudyEdition.ENGLISH)
