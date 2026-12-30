@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.FormatQuote
@@ -66,8 +65,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -114,6 +111,7 @@ import com.application.bibleapp.R
 import com.application.bibleapp.components.AiCrisisCard
 import com.application.bibleapp.components.AskHelperCard
 import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
+import com.application.bibleapp.components.RecentSearchChip
 import com.application.bibleapp.components.SearchAnnouncer
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.components.SearchReportSheet
@@ -358,6 +356,7 @@ fun SearchView(
         val recent = RecentList(
             searches = recentSearches,
             onRun = runSearch,
+            onRemove = bibleViewModel::removeRecentSearch,
             onClear = bibleViewModel::clearRecentSearches
         )
         val onFindHelpline: () -> Unit = { links.openPage(helplineUrl) }
@@ -653,10 +652,11 @@ private fun localNumber(number: Int): String {
     return remember(number, locale) { NumberFormat.getIntegerInstance(locale).format(number) }
 }
 
-/** Search's "Recent" (#440): [onRun] searches one again. */
+/** Search's "Recent" (#440): [onRun] searches one again, [onRemove] forgets just that one (#652). */
 private class RecentList(
     val searches: List<String>,
     val onRun: (String) -> Unit,
+    val onRemove: (String) -> Unit,
     val onClear: () -> Unit
 )
 
@@ -671,16 +671,7 @@ private fun RecentSection(recent: RecentList) {
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         recent.searches.forEach { search ->
-            SuggestionChip(
-                onClick = { recent.onRun(search) },
-                label = { Text(search, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                icon = { Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(SuggestionChipDefaults.IconSize)) },
-                colors = SuggestionChipDefaults.suggestionChipColors(
-                    labelColor = MaterialTheme.colorScheme.onSurface,
-                    iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
-            )
+            RecentSearchChip(search, onClick = { recent.onRun(search) }, onRemove = { recent.onRemove(search) })
         }
     }
 }

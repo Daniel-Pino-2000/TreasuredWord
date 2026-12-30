@@ -391,6 +391,8 @@
     <!-- Search (#440): past searches, kept on the phone only, and the button that forgets them all. -->
     <string name="search_recent_title">Recent</string>
     <string name="search_recent_clear">Clear</string>
+    <!-- Search (#652): removes one past search from the Recent list, in the menu a long press on it opens. TalkBack also reads it as an action. -->
+    <string name="search_recent_remove">Remove from Recent</string>
     <!-- Search (#440): what TalkBack reads for the chips over Exact words results (whole Bible, or one testament), and the line shown when that testament has none of the results. -->
     <string name="search_filter_whole_bible">Whole Bible</string>
     <string name="search_filter_old_testament">Old Testament</string>

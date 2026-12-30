@@ -351,6 +351,7 @@
     <string name="search_topic_strength_query">Preciso de força</string>
     <string name="search_recent_title">Recentes</string>
     <string name="search_recent_clear">Limpar</string>
+    <string name="search_recent_remove">Remover dos recentes</string>
     <string name="search_filter_whole_bible">Bíblia toda</string>
     <string name="search_filter_old_testament">Antigo Testamento</string>
     <string name="search_filter_new_testament">Novo Testamento</string>

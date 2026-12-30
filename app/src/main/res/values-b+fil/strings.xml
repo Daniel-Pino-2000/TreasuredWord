@@ -346,6 +346,7 @@
     <string name="search_topic_strength_query">Kailangan ko ng lakas</string>
     <string name="search_recent_title">Kamakailan</string>
     <string name="search_recent_clear">I-clear</string>
+    <string name="search_recent_remove">Alisin sa Kamakailan</string>
     <string name="search_filter_whole_bible">Buong Bibliya</string>
     <string name="search_filter_old_testament">Lumang Tipan</string>
     <string name="search_filter_new_testament">Bagong Tipan</string>

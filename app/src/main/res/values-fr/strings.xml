@@ -351,6 +351,7 @@
     <string name="search_topic_strength_query">Où trouver la force ?</string>
     <string name="search_recent_title">Récentes</string>
     <string name="search_recent_clear">Effacer</string>
+    <string name="search_recent_remove">Retirer des recherches récentes</string>
     <string name="search_filter_whole_bible">Toute la Bible</string>
     <string name="search_filter_old_testament">Ancien Testament</string>
     <string name="search_filter_new_testament">Nouveau Testament</string>

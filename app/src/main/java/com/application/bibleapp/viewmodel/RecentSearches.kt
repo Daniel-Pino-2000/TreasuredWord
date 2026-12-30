@@ -1,6 +1,9 @@
 package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.VerseUI
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The Search screen's "Recent" list (#440): the last [MAX] distinct searches, newest first, one
@@ -16,9 +19,14 @@ object RecentSearches {
     fun add(list: List<String>, query: String, max: Int = MAX): List<String> {
         val clean = query.clean()
         if (clean.isEmpty()) return list
-        val key = clean.lowercase()
-        return (listOf(clean) + list.filterNot { it.clean().lowercase() == key }).take(max)
+        return (listOf(clean) + remove(list, clean)).take(max)
     }
+
+    /** [list] without [query], whatever its case or spacing (#652). */
+    fun remove(list: List<String>, query: String): List<String> = list.filterNot { key(it) == key(query) }
+
+    /** What makes two searches the same one. */
+    internal fun key(query: String): String = query.clean().lowercase()
 
     /** One search per line: [add] has already turned line breaks into spaces. */
     fun encode(list: List<String>): String = list.joinToString("\n")
@@ -29,6 +37,50 @@ object RecentSearches {
     private fun String.clean(): String = trim().replace(WHITESPACE, " ")
 
     private val WHITESPACE = Regex("\\s+")
+}
+
+/**
+ * Search's "Recent" list as the screen shows it, saved on every change. A search that brings the
+ * crisis help card is never kept (#652): the next person to hold the phone would see it. [isCrisis]
+ * is the phone's own check, [onCrisis] the server's, which comes after the search was added.
+ */
+class RecentSearchList(
+    stored: List<String>,
+    private val save: (List<String>) -> Unit,
+    private val isCrisis: (String) -> Boolean
+) {
+    private val _searches = MutableStateFlow(stored)
+    val searches: StateFlow<List<String>> = _searches.asStateFlow()
+
+    /** Searches only the server recognized, so opening one's verse or running it again doesn't add
+     *  it back. Never saved: that would keep the very words this leaves out. */
+    private val serverCrises = mutableSetOf<String>()
+
+    init {
+        // The ones kept before #652.
+        update(stored.filterNot(isCrisis))
+    }
+
+    fun add(query: String) {
+        if (isCrisis(query) || RecentSearches.key(query) in serverCrises) return
+        update(RecentSearches.add(_searches.value, query))
+    }
+
+    fun remove(query: String) = update(RecentSearches.remove(_searches.value, query))
+
+    fun clear() = update(emptyList())
+
+    /** The help card is showing for [query]. */
+    fun onCrisis(query: String) {
+        serverCrises += RecentSearches.key(query)
+        remove(query)
+    }
+
+    private fun update(list: List<String>) {
+        if (list == _searches.value) return
+        _searches.value = list
+        save(list)
+    }
 }
 
 /** Where to look in Exact words' results (#440): the whole Bible, or one testament. */

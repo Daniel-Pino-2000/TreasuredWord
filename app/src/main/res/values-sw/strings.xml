@@ -345,6 +345,7 @@
     <string name="search_topic_strength_query">Ninahitaji nguvu</string>
     <string name="search_recent_title">Za hivi karibuni</string>
     <string name="search_recent_clear">Futa</string>
+    <string name="search_recent_remove">Ondoa kwenye utafutaji wa hivi karibuni</string>
     <string name="search_filter_whole_bible">Biblia nzima</string>
     <string name="search_filter_old_testament">Agano la Kale</string>
     <string name="search_filter_new_testament">Agano Jipya</string>
