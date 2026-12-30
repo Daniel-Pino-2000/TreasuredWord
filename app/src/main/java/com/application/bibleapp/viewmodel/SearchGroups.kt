@@ -31,8 +31,11 @@ fun groupByBook(verses: List<VerseUI>, paged: Boolean): List<BookResults> {
     }
 }
 
-/** Some of a search's results: the ones [withPhrase], the others with just its words, or (null) all of them. */
-data class ResultGroup(val withPhrase: Boolean?, val verses: List<VerseUI>, val books: List<BookResults>)
+/**
+ * Some of a search's results: the ones [withPhrase], the others with just its words, or (null) all of
+ * them, with no heading. [marksPhrase] when all of its verses have the phrase, so it's what to mark.
+ */
+data class ResultGroup(val withPhrase: Boolean?, val verses: List<VerseUI>, val books: List<BookResults>, val marksPhrase: Boolean)
 
 /**
  * [verses] by book, the ones in [phraseVerses] first under their own heading (#648): "in the
@@ -45,10 +48,12 @@ data class ResultGroup(val withPhrase: Boolean?, val verses: List<VerseUI>, val 
  */
 fun groupByPhrase(verses: List<VerseUI>, phraseVerses: Set<VerseRef>, paged: Boolean): List<ResultGroup> {
     val (phrase, apart) = if (phraseVerses.isEmpty()) emptyList<VerseUI>() to verses else verses.partition { it.ref in phraseVerses }
-    if (phrase.isEmpty() || apart.isEmpty()) return listOf(ResultGroup(null, verses, groupByBook(verses, paged)))
+    if (phrase.isEmpty() || apart.isEmpty()) {
+        return listOf(ResultGroup(null, verses, groupByBook(verses, paged), marksPhrase = phrase.isNotEmpty()))
+    }
     return listOf(
-        ResultGroup(true, phrase, groupByBook(phrase, paged).map { it.copy(key = "phrase_${it.key}") }),
-        ResultGroup(false, apart, groupByBook(apart, paged))
+        ResultGroup(true, phrase, groupByBook(phrase, paged).map { it.copy(key = "phrase_${it.key}") }, marksPhrase = true),
+        ResultGroup(false, apart, groupByBook(apart, paged), marksPhrase = false)
     )
 }
 

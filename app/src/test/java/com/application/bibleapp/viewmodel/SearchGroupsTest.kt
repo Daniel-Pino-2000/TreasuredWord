@@ -52,7 +52,10 @@ class SearchGroupsTest {
     fun `no headings when all of the results, or none, have the phrase`() {
         val found = listOf(verse(1), verse(43))
         assertNull(groupByPhrase(found, emptySet(), paged = false).single().withPhrase)
-        assertNull(groupByPhrase(found, setOf(VerseRef(1, 1, 1), VerseRef(43, 1, 1)), paged = false).single().withPhrase)
+        assertFalse(groupByPhrase(found, emptySet(), paged = false).single().marksPhrase)
+        val all = groupByPhrase(found, setOf(VerseRef(1, 1, 1), VerseRef(43, 1, 1)), paged = false).single()
+        assertNull(all.withPhrase)
+        assertTrue(all.marksPhrase) // so "the" elsewhere in the verse isn't marked
     }
 
     @Test

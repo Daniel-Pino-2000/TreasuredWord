@@ -988,7 +988,7 @@ private fun WordResultsList(
                     )
                 }
                 // The phrase is marked as one piece; elsewhere each word on its own.
-                val marked = if (group.withPhrase == true) searched.asPhrase ?: searched else searched
+                val marked = if (group.marksPhrase) searched.asPhrase ?: searched else searched
                 for (book in group.books) {
                     if (!isReference) stickyHeader(key = book.key) {
                         BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { words.state.isComplete && !paged })
