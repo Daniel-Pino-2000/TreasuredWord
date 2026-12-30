@@ -978,6 +978,9 @@
     <string name="study_notes_gaps_biblica">Beberapa kitab belum memiliki catatan ini dalam bahasamu. Di sana kamu akan membaca catatan yang lebih singkat dari Biblica, tentang satu bagian utuh.</string>
     <string name="study_notes_psalms_english">Sebagian besar Mazmur belum memiliki catatan dalam bahasamu. Mazmur itu ditampilkan dalam bahasa Inggris.</string>
     <string name="study_notes_biblica">Catatan yang lebih lengkap belum mencakup pasal ini dalam bahasamu. Catatan yang lebih singkat ini, tentang satu bagian utuh, berasal dari Biblica.</string>
+    <string name="study_notes_read_tyndale_english">Baca catatan lengkap Tyndale dalam bahasa Inggris</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (bahasa Inggris) · %1$s</string>
     <string name="study_notes_not_in_language">Belum ada catatan studi dalam bahasamu di sini, jadi catatan ini dalam bahasa Inggris.</string>
     <string name="study_notes_not_in_language_download">Belum ada catatan studi dalam bahasamu di sini. Kamu bisa mengunduh yang berbahasa Inggris.</string>
     <!-- Over notes shown in English, with a Download button -->

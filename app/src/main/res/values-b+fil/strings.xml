@@ -1007,6 +1007,9 @@
     <string name="study_notes_gaps_biblica">Wala pa ang mga talang ito sa iyong wika para sa ilang aklat. Doon, mas maiikling tala ng Biblica tungkol sa buong mga sipi ang mababasa mo.</string>
     <string name="study_notes_psalms_english">Wala pang mga tala sa iyong wika ang karamihan sa mga Awit. Sa Ingles ipinapakita ang mga iyon.</string>
     <string name="study_notes_biblica">Hindi pa saklaw ng mas kumpletong mga tala ang kabanatang ito sa iyong wika. Mula sa Biblica ang mas maiikling talang ito tungkol sa buong mga sipi.</string>
+    <string name="study_notes_read_tyndale_english">Basahin ang kumpletong mga tala ng Tyndale sa Ingles</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale (sa Ingles) · %1$s</string>
     <string name="study_notes_not_in_language">Wala pang mga tala sa pag-aaral sa iyong wika dito, kaya nasa Ingles ang mga ito.</string>
     <string name="study_notes_not_in_language_download">Wala pang mga tala sa pag-aaral sa iyong wika dito. Puwede mong i-download ang nasa Ingles.</string>
     <!-- Over notes shown in English, with a Download button -->

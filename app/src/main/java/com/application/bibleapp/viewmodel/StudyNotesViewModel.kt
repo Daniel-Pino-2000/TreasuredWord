@@ -35,6 +35,8 @@ import java.util.Locale
 sealed interface StudyPage {
     /** The selected [verses] of [bookId] [chapter], from the selection bar. */
     data class Passage(val bookId: Int, val chapter: Int, val verses: List<Int>) : StudyPage
+    /** Tyndale's English notes on a passage whose notes in the app's language are Biblica's short ones (#637). */
+    data class EnglishPassage(val bookId: Int, val chapter: Int, val verses: List<Int>) : StudyPage
     data class Note(val id: Long) : StudyPage
     data class Article(val id: Long) : StudyPage
     /** A book's full introduction ("Read more" in About this book, or a link in a note). */
@@ -267,6 +269,7 @@ class StudyNotesViewModel(
 
     private suspend fun read(page: StudyPage): StudyPageContent = when (page) {
         is StudyPage.Passage -> passage(page)
+        is StudyPage.EnglishPassage -> englishPassage(page)
         // A note's id says its edition, so it stays in the language it was opened from.
         is StudyPage.Note -> StudyEdition.ofNote(page.id)?.takeIf { it in ready() }
             ?.let { edition -> source(edition).note(page.id)?.let { StudyPageContent.Note(it, edition) } }
@@ -294,6 +297,17 @@ class StudyNotesViewModel(
             edition,
             own + articles.map { it.first }
         )
+    }
+
+    /**
+     * Only the English notes (#637), or their download. The people and themes stay on the page this
+     * one opens from, where they're in the app's language if they can be.
+     */
+    private suspend fun englishPassage(page: StudyPage.EnglishPassage): StudyPageContent {
+        val english = StudyEdition.ENGLISH
+        if (downloadOf(english) != StudyDownloadState.Ready) return StudyPageContent.NotDownloaded(english)
+        val notes = source(english).notesTouching(page.bookId, page.chapter)
+        return StudyPageContent.Passage(StudyNoteMatching.passage(notes, page.chapter, page.verses), emptyList(), english)
     }
 
     /** Offers the edition that isn't on the phone yet, or says there's nothing when they all are. */

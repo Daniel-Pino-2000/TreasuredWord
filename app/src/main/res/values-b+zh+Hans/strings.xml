@@ -977,6 +977,9 @@
     <string name="study_notes_gaps_biblica">有些书卷还没有你的语言的这类注释，你会读到 Biblica 针对整段经文的较短注释。</string>
     <string name="study_notes_psalms_english">大部分诗篇还没有你的语言的注释，会以英文显示。</string>
     <string name="study_notes_biblica">更详细的注释还没有涵盖你的语言的这一章。这些针对整段经文的较短注释来自 Biblica。</string>
+    <string name="study_notes_read_tyndale_english">阅读 Tyndale 的完整英文注释</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale（英文）· %1$s</string>
     <string name="study_notes_not_in_language">这里还没有你的语言的研读注释，因此显示英文版。</string>
     <string name="study_notes_not_in_language_download">这里还没有你的语言的研读注释。你可以下载英文版。</string>
     <!-- Over notes shown in English, with a Download button -->

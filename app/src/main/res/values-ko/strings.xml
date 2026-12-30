@@ -978,6 +978,9 @@
     <string name="study_notes_gaps_biblica">일부 책에는 아직 내 언어로 된 이 노트가 없어요. 그런 곳에서는 단락 전체를 다루는 Biblica의 더 짧은 노트를 볼 수 있어요.</string>
     <string name="study_notes_psalms_english">시편 대부분은 아직 내 언어로 된 노트가 없어서 영어로 표시돼요.</string>
     <string name="study_notes_biblica">더 자세한 노트는 아직 내 언어로 이 장을 다루지 않아요. 단락 전체를 다루는 이 짧은 노트는 Biblica의 것이에요.</string>
+    <string name="study_notes_read_tyndale_english">Tyndale의 자세한 노트를 영어로 읽기</string>
+    <!-- Title of those notes. %1$s: the verses, e.g. "Jeremiah 29:11". -->
+    <string name="study_notes_tyndale_english_title">Tyndale(영어) · %1$s</string>
     <string name="study_notes_not_in_language">여기에는 아직 내 언어로 된 연구 노트가 없어서 영어로 표시돼요.</string>
     <string name="study_notes_not_in_language_download">여기에는 아직 내 언어로 된 연구 노트가 없어요. 영어 노트를 다운로드할 수 있어요.</string>
     <!-- Over notes shown in English, with a Download button -->

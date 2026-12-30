@@ -122,7 +122,8 @@ Mutual, CC BY-SA 4.0 ([license and research](#aquifer-open-study-notes)). Checke
 
 ### Where a language has nothing
 
-- In Spanish and Swahili, a chapter Aquifer doesn't reach shows [Biblica's](#biblica-notes-in-the-gaps-614).
+- In Spanish and Swahili, a chapter Aquifer doesn't reach shows [Biblica's](#biblica-notes-in-the-gaps-614),
+  with a button to Tyndale's full notes on the same verses, labeled as English (#637).
 - A chapter with no notes in the language at all shows Tyndale's English ones, with a line saying so. If the
   English notes aren't on the phone, the sheet says there are none yet and offers them.
 - People and themes with no translation are listed in English too, once the English notes are on the
@@ -188,6 +189,9 @@ Notes, © 2023 Biblica Inc., translated by Mission Mutual, CC BY-SA 4.0
   github.com/BibleAquifer · Translated by Mission Mutual. TreasuredWord only changed the layout.", and
   a line above says they're Biblica's and on whole passages. The tab still says "Aquifer", whose
   project publishes both.
+- **Tyndale's too, in English (#637):** under that line, "Read Tyndale's full notes in English" opens
+  them on top of Biblica's, titled "Tyndale (English)" with Tyndale's own credit. They're the English
+  file above: if it isn't on the phone, that page offers its download, and it works offline afterwards.
 - **Not used:** Biblica's book introductions, since Aquifer has all 66 in both languages. Its links
   to a list of key terms show as plain text.
 - **Limits:** marked as not reviewed by Aquifer's editors, and no native reader has sampled them yet.
