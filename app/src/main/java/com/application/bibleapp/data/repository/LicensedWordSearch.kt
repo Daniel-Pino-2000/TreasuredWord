@@ -87,6 +87,11 @@ val VerseUI.ref: VerseRef?
  * with those words apart, and only a batch without even those ends its list. A corrected spelling
  * can't be matched that way, so its results are all kept, up to [MAX_RESULTS].
  *
+ * YouVersion puts verses with a longer word ("wickedness" for "wicked") among the related ones, so
+ * most come after its list has ended, though the phone's rule counts them in every version (#95).
+ * The saved chapters are searched for them once it ends ([addSavedMatches], #659): it costs no
+ * request, and a search never finds fewer verses online than the same one offline.
+ *
  * Offline, or when YouVersion can't answer (HTTP 429 and the rest), it searches the saved
  * chapters instead ([searchSaved]) and says so (#378).
  */
@@ -110,7 +115,11 @@ class LicensedWordSearch(
         return if (page.verses.isEmpty() && page.moreFailed) savedChapters(query) else page
     }
 
-    private suspend fun savedChapters(query: String) = WordSearchPage(searchSaved(query), savedChaptersOnly = true)
+    private suspend fun savedChapters(query: String): WordSearchPage {
+        val verses = searchSaved(query)
+        // A list as long as the limit may have been cut there: "500+", as online (#659).
+        return WordSearchPage(verses, savedChaptersOnly = true, truncated = verses.size >= MAX_RESULTS)
+    }
 
     /** One search's paging state: the references still to resolve, YouVersion's next page, what's shown. */
     private inner class Run(private val query: String, first: YouVersionSearchPage) {
@@ -124,6 +133,7 @@ class LicensedWordSearch(
         private var looked = 0
         private var ended = false
         private var full = false
+        private var savedLeft = false // more saved matches than the list has room for
 
         init {
             enqueue(first.refs)
@@ -166,7 +176,20 @@ class LicensedWordSearch(
                 ended = true
                 full = true
             }
+            if (ended || (queue.isEmpty() && pageToken == null)) addSavedMatches()
             return page(failed = failed && resolved < batch.size)
+        }
+
+        /** Lists the saved chapters' matches YouVersion's list didn't have, below it (#659). */
+        private suspend fun addSavedMatches() {
+            if (closeMatchesFor != null) return // its verses are for another spelling
+            val listed = shown.mapNotNullTo(mutableSetOf()) { it.ref }
+            val matches = searchSaved(query)
+            val missing = matches.filter { it.ref !in listed }
+            val room = (MAX_RESULTS - shown.size).coerceAtLeast(0)
+            shown += missing.take(room)
+            // searchSaved stops at the limit too, so a full list may not be all of them.
+            if (missing.size > room || matches.size >= MAX_RESULTS) savedLeft = true
         }
 
         /** Loads the batch's chapters not loaded yet; true if one couldn't be (offline, too many requests). */
@@ -209,7 +232,7 @@ class LicensedWordSearch(
                 loadMore = if (more) ::next else null,
                 moreFailed = failed && more,
                 closeMatchesFor = closeMatchesFor,
-                truncated = full && left
+                truncated = (full && left) || savedLeft
             )
         }
     }

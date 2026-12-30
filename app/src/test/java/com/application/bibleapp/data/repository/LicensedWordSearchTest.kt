@@ -4,6 +4,7 @@ import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.data.remote.YouVersionBusyException
 import com.application.bibleapp.data.remote.YouVersionSearchPage
+import com.application.bibleapp.utils.SearchQuery
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +30,8 @@ class LicensedWordSearchTest {
     private var searchFails: Exception? = null
     /** Verses whose text has the word "amor"; null: every verse has it. */
     private var matching: Set<VerseRef>? = null
-    private val savedSearch = listOf(verse(VerseRef(1, 1, 1), "amor guardado"))
+    /** What the phone's own search of the saved chapters finds. */
+    private var savedSearch = emptyList<VerseUI>()
 
     private fun verse(ref: VerseRef, text: String) =
         VerseUI(id = null, text = text, bookId = ref.bookId, chapter = ref.chapter, verse = ref.verse)
@@ -154,6 +156,7 @@ class LicensedWordSearchTest {
 
     @Test
     fun `offline it searches the saved chapters and says so`() = runTest {
+        savedSearch = listOf(verse(VerseRef(1, 1, 1), "amor guardado"))
         online = false
 
         val result = search.search("amor")
@@ -165,6 +168,7 @@ class LicensedWordSearchTest {
 
     @Test
     fun `too many requests falls back to the saved chapters`() = runTest {
+        savedSearch = listOf(verse(VerseRef(1, 1, 1), "amor guardado"))
         searchFails = YouVersionBusyException(retryAfterSeconds = 30)
 
         val result = search.search("amor")
@@ -238,5 +242,64 @@ class LicensedWordSearchTest {
         while (result.loadMore != null) result = result.loadMore!!()
 
         assertEquals(listOf(1), result.verses.map { it.chapter })
+    }
+
+    /** The phone's own search over made-up saved verses, by the rule every version shares. */
+    private fun savedMatches(query: String, verses: List<VerseUI>) = verses.filter { SearchQuery.parse(query).matches(it.text) }
+
+    @Test
+    fun `online finds the longer words the saved chapters have, as offline does (#659)`() = runTest {
+        val chapter = listOf(
+            verse(VerseRef(20, 1, 1), "a wicked fox ran"),
+            verse(VerseRef(20, 1, 2), "the fox and its wickedness"),
+            verse(VerseRef(20, 1, 3), "an unwicked hen slept"),
+            verse(VerseRef(20, 1, 4), "the hen slept")
+        )
+        // YouVersion's order: the whole word, then verses that only relate to it.
+        val related = (2..18).map { VerseRef(43, it, 1) }
+        pages += page(VerseRef(20, 1, 1), *related.toTypedArray(), next = "p2")
+        val search = LicensedWordSearch(
+            searchPage = { _, _ -> pages.removeAt(0) },
+            loadChapter = { book, number -> ChapterLoad(if (book == 20) chapter else listOf(verse(VerseRef(book, number, 1), "a quiet field"))) },
+            searchSaved = { savedMatches(it, chapter) },
+            isOnline = { online }
+        )
+
+        var found = search.search("wicked")
+        while (found.loadMore != null) found = found.loadMore!!()
+        online = false
+        val offline = search.search("wicked")
+
+        assertEquals(listOf(1, 2), found.verses.map { it.verse }) // each once, not "unwicked" (#95)
+        assertEquals(found.verses.map { it.ref }, offline.verses.map { it.ref })
+        assertFalse(found.truncated)
+        assertFalse(found.savedChaptersOnly)
+    }
+
+    @Test
+    fun `saved matches wait for YouVersion's list to end (#659)`() = runTest {
+        savedSearch = listOf(verse(VerseRef(1, 1, 1), "amores guardados"))
+        pages += page(*refs(12))
+
+        val first = search.search("amor")
+        assertEquals(LicensedWordSearch.BATCH_SIZE, first.verses.size)
+
+        val all = first.loadMore!!()
+        assertEquals(13, all.verses.size)
+        assertEquals(VerseRef(1, 1, 1), all.verses.last().ref)
+    }
+
+    @Test
+    fun `saved matches never take the list past its limit (#659)`() = runTest {
+        savedSearch = (1..LicensedWordSearch.MAX_RESULTS).map { verse(VerseRef(1, it, 1), "amores $it") }
+        pages += page(VerseRef(43, 3, 16))
+
+        val result = search.search("amor")
+
+        assertEquals(LicensedWordSearch.MAX_RESULTS, result.verses.size)
+        assertTrue(result.truncated)
+
+        online = false
+        assertTrue(search.search("amor").truncated) // the same "500+" offline
     }
 }
