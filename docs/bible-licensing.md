@@ -453,6 +453,8 @@ as for bible.helloao.org, but recheck the form whenever this changes (as with th
   looks at about 500 references at most, so it makes at most 6 search requests and, with none of
   the chapters saved, about 500 chapter requests; a rarer word makes far fewer, and the same search
   again almost none. The first 429 stops it until the reader taps Retry. YouVersion lists verses that only relate to the words after the ones
-  that have them; those are dropped, matched as the phone's own search matches. Offline, or on a 429
+  that have them; those are dropped, matched as the phone's own search matches.
+  It puts verses with a longer word ("wickedness" for "wicked") among them, so when its list ends the saved
+  chapters' own matches are added below it, with no request and up to the same 500 (#659). Offline, or on a 429
   or other failure, it searches the saved chapters instead and says so (#378). The license texts
   put no limit on search, and YouVersion offers this endpoint for licensed Bibles.
