@@ -55,35 +55,6 @@ object TextUtils {
     }
 
     /**
-     * The SQL LIKE pattern a normalized search word is matched with, against `search_text` with
-     * a space on each side (BibleDatabaseManager's searchCondition). It must start a word (#95): "paz" finds "pazes" but not "capaz",
-     * "love" finds "loved" but no longer "beloved" or "cloven", and Korean's endings still follow
-     * the stem (사랑하사). Scripts written without spaces still match anywhere, as there's no word
-     * start to find. Normalized words hold only letters and digits, so never a LIKE wildcard.
-     */
-    fun String.searchPattern(): String = if (isWrittenWithoutSpaces()) "%$this%" else "% $this%"
-
-    /**
-     * Like [searchPattern], but the whole word: verses matching every query word this way are
-     * listed first, so "amor" shows love before "amorreus" (Amorites), which starts the same
-     * way (#95).
-     */
-    fun String.wholeWordPattern(): String = if (isWrittenWithoutSpaces()) "%$this%" else "% $this %"
-
-    /**
-     * Whether [text] has every word of [query] the way word search matches it on the phone
-     * ([searchPattern]: at the start of a word). YouVersion's verse search lists verses that only
-     * relate to the words after the ones that have them (#382); this keeps "Verses with these
-     * words" true to its name, and the same as a downloaded Bible's search.
-     */
-    fun matchesSearchWords(text: String, query: String): Boolean {
-        val words = query.normalizeForSearch().split(" ").filter { it.isNotBlank() }
-        if (words.isEmpty()) return false
-        val spaced = " ${text.normalizeForSearch()} "
-        return words.all { if (it.isWrittenWithoutSpaces()) it in spaced else " $it" in spaced }
-    }
-
-    /**
      * Whether this text is in a script written without spaces between words (Chinese, Japanese,
      * Thai, Lao, Khmer, Myanmar), where a word can't be told apart from its neighbours.
      */

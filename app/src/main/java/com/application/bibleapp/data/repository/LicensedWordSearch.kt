@@ -3,13 +3,15 @@ package com.application.bibleapp.data.repository
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.data.remote.YouVersionSearchPage
-import com.application.bibleapp.utils.TextUtils.matchesSearchWords
+import com.application.bibleapp.utils.SearchQuery
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 /**
  * What one word search found so far (#382). [verses] are all its results so far, in order.
@@ -18,7 +20,8 @@ import kotlinx.coroutines.sync.withPermit
  * licensed version searched without YouVersion (offline, or too many requests): only the chapters
  * already on the phone (#378). [closeMatchesFor] is the query as typed when YouVersion searched a
  * corrected spelling instead. [truncated] is a list that stopped at its limit with more verses to
- * find, so its size isn't how many the version has (#596).
+ * find, so its size isn't how many the version has (#596). [phraseVerses] are the ones with the
+ * search's words together, when several were typed without quotation marks (#648), see [markPhrases].
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
@@ -26,8 +29,34 @@ data class WordSearchPage(
     val moreFailed: Boolean = false,
     val savedChaptersOnly: Boolean = false,
     val closeMatchesFor: String? = null,
-    val truncated: Boolean = false
+    val truncated: Boolean = false,
+    val phraseVerses: Set<VerseRef> = emptySet()
 )
+
+/**
+ * This search with its [WordSearchPage.phraseVerses], now and after every load, for all kinds of
+ * version alike (#648). Close matches are for other words, so they have none.
+ */
+fun WordSearchPage.markPhrases(query: String): WordSearchPage {
+    val phrase = SearchQuery.parse(query).asPhrase ?: return this
+    return markPhrases(phrase)
+}
+
+private fun WordSearchPage.markPhrases(phrase: SearchQuery): WordSearchPage {
+    if (closeMatchesFor != null) return this
+    val found = verses.filter { phrase.matches(it.text) }.mapNotNull { it.ref }.toSet()
+    return copy(
+        phraseVerses = found,
+        // Off the main thread, where the Search screen asks for more: it reads every verse found.
+        loadMore = loadMore?.let { next -> suspend { withContext(Dispatchers.Default) { next().markPhrases(phrase) } } }
+    )
+}
+
+/** Where a result is; null for a verse without a place. */
+val VerseUI.ref: VerseRef?
+    get() {
+        return VerseRef(bookId ?: return null, chapter ?: return null, verse ?: return null)
+    }
 
 /**
  * Word search in a licensed version (#382). These are never downloaded whole (#366), so the phone
@@ -44,7 +73,9 @@ data class WordSearchPage(
  *
  * YouVersion ranks the verses that have the words first, then verses that only relate to them
  * ("Melquisedec": its ten verses, then the rest of Hebrews 7). Only the first kind is kept, matched
- * as the phone's own search matches; a batch with none of them ends the list. A corrected spelling
+ * as the phone's own search matches; a batch with none of them ends the list. YouVersion ignores
+ * quotation marks and apostrophes, so a phrase (#648) or "God's" (#644) is picked out of the verses
+ * with those words apart, and only a batch without even those ends its list. A corrected spelling
  * can't be matched that way, so its results are all kept, up to [MAX_RESULTS].
  *
  * Offline, or when YouVersion can't answer (HTTP 429 and the rest), it searches the saved
@@ -74,6 +105,7 @@ class LicensedWordSearch(
 
     /** One search's paging state: the references still to resolve, YouVersion's next page, what's shown. */
     private inner class Run(private val query: String, first: YouVersionSearchPage) {
+        private val words = SearchQuery.parse(query)
         private val closeMatchesFor = first.searchInsteadFor
         private val queue = ArrayDeque<VerseRef>()
         private val queued = mutableSetOf<VerseRef>() // the screen keys rows by reference: never twice
@@ -106,18 +138,21 @@ class LicensedWordSearch(
             val batch = queue.take(BATCH_SIZE)
             val failed = loadChapters(batch)
             var resolved = 0
-            var kept = 0
+            var related = true // nothing in this batch has the words, together or not
             for (ref in batch) {
                 val verses = chapters[ref.bookId to ref.chapter] ?: break // its chapter couldn't load: retry from here
                 resolved++
                 val verse = verses.firstOrNull { it.verse == ref.verse } ?: continue
-                if (closeMatchesFor == null && !matchesSearchWords(verse.text, query)) continue
+                if (closeMatchesFor == null && !words.matches(verse.text)) {
+                    if (words.matchesWordsApart(verse.text)) related = false
+                    continue
+                }
                 shown += verse.copy(richContent = null)
-                kept++
+                related = false
             }
             repeat(resolved) { queue.removeFirst() }
             looked += resolved
-            if (resolved > 0 && kept == 0 && closeMatchesFor == null) ended = true // only related verses from here on
+            if (resolved > 0 && related && closeMatchesFor == null) ended = true // only related verses from here on
             if (looked >= MAX_RESULTS && !ended) {
                 ended = true
                 full = true

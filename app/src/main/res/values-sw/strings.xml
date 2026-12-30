@@ -280,6 +280,8 @@
     </plurals>
     <string name="search_count_so_far">Zaidi ya mistari %1$,d katika %2$s</string>
     <string name="search_count_finding_more">Zaidi ya mistari %1$,d, inatafuta zaidi…</string>
+    <string name="search_group_phrase">Mistari yenye kifungu hiki cha maneno</string>
+    <string name="search_group_words">Mistari mingine yenye maneno yote</string>
     <string name="search_filter_all">Yote</string>
     <string name="search_filter_old">Kale</string>
     <string name="search_filter_new">Jipya</string>

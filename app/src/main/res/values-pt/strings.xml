@@ -284,6 +284,8 @@
     </plurals>
     <string name="search_count_so_far">Mais de %1$,d versículos em %2$s</string>
     <string name="search_count_finding_more">Mais de %1$,d versículos, buscando mais…</string>
+    <string name="search_group_phrase">Versículos com esta frase</string>
+    <string name="search_group_words">Outros versículos com todas as palavras</string>
     <string name="search_filter_all">Tudo</string>
     <string name="search_filter_old">Antigo</string>
     <string name="search_filter_new">Novo</string>

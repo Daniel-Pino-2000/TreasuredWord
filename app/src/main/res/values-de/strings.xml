@@ -279,6 +279,8 @@
     </plurals>
     <string name="search_count_so_far">Über %1$,d Verse in %2$s</string>
     <string name="search_count_finding_more">Über %1$,d Verse, weitere werden gesucht…</string>
+    <string name="search_group_phrase">Verse mit dieser Wortfolge</string>
+    <string name="search_group_words">Weitere Verse mit allen Wörtern</string>
     <string name="search_filter_all">Alle</string>
     <string name="search_filter_old">Altes</string>
     <string name="search_filter_new">Neues</string>

@@ -7,7 +7,7 @@ import org.junit.Test
 class SearchMatchesTest {
 
     private fun marked(text: String, query: String): List<String> =
-        searchMatchRanges(text, query).map { text.substring(it) }
+        searchMatchRanges(text, SearchQuery.parse(query)).map { text.substring(it) }
 
     @Test
     fun `marks every word that starts with a searched word, whole`() {
@@ -55,5 +55,23 @@ class SearchMatchesTest {
     @Test
     fun `nothing to mark for an empty search`() {
         assertEquals(emptyList<String>(), marked("In the beginning", "  "))
+    }
+
+    @Test
+    fun `a word with an apostrophe or a hyphen is marked as one piece, and stray letters aren't (#644)`() {
+        assertEquals(listOf("God’s"), marked("God’s house shall stand, God said", "God's"))
+        assertEquals(listOf("pag-ibig"), marked("Ang pag-ibig ay ibigay pag may ibig", "pag-ibig"))
+        assertEquals(listOf("l'amour"), marked("Où est l'amour, le mois d'amour", "l’amour"))
+    }
+
+    @Test
+    fun `a phrase in quotation marks is marked as one piece, its words elsewhere aren't (#648)`() {
+        assertEquals(
+            listOf("In the beginning"),
+            marked("In the beginning was the word, in the day beginning", "\"in the beginning\"")
+        )
+        assertEquals(listOf("서로 사랑하라"), marked("너희는 서로 사랑하라 사랑은", "“서로 사랑”"))
+        assertEquals(listOf("相爱"), marked("你们彼此相爱", "「相爱」"))
+        assertEquals(listOf("彼此相愛"), marked("你們彼此相愛", "「彼此 相爱」"))
     }
 }

@@ -1,6 +1,7 @@
 package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.VerseUI
+import com.application.bibleapp.data.remote.VerseRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,6 +33,26 @@ class SearchGroupsTest {
         assertEquals(listOf(45, 43, 45), groups.map { it.bookId })
         assertEquals(groups.size, groups.map { it.key }.distinct().size)
         assertEquals(groupByBook(first, paged = true).map { it.key }, groups.take(2).map { it.key })
+    }
+
+    @Test
+    fun `verses with the phrase come first, and no row's key is there twice (#648)`() {
+        val found = listOf(verse(1), verse(1, 2), verse(43), verse(45))
+        for (paged in listOf(false, true)) {
+            val groups = groupByPhrase(found, setOf(VerseRef(1, 2, 1), VerseRef(45, 1, 1)), paged)
+
+            assertEquals(listOf(true, false), groups.map { it.withPhrase })
+            assertEquals(listOf(listOf(1, 45), listOf(1, 43)), groups.map { group -> group.books.map { it.bookId } })
+            val keys = groups.flatMap { group -> group.books.map { it.key } }
+            assertEquals(keys.size, keys.distinct().size)
+        }
+    }
+
+    @Test
+    fun `no headings when all of the results, or none, have the phrase`() {
+        val found = listOf(verse(1), verse(43))
+        assertNull(groupByPhrase(found, emptySet(), paged = false).single().withPhrase)
+        assertNull(groupByPhrase(found, setOf(VerseRef(1, 1, 1), VerseRef(43, 1, 1)), paged = false).single().withPhrase)
     }
 
     @Test

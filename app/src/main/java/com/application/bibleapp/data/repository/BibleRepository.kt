@@ -335,7 +335,7 @@ class BibleRepository(
                 EsvBible.isEsv(versionId) && esv.isAvailable -> esvWordSearch().search(query)
                 YouVersionBibles.find(versionId) != null && youVersion.isConfigured -> licensedWordSearch(versionId).search(query)
                 else -> WordSearchPage(BibleDatabaseManager.searchVerses(query, versionId))
-            }
+            }.let { if (passage.isNullOrEmpty()) it.markPhrases(query) else it }
         }
 
     /** A licensed version whose word search goes online: through YouVersion (#382) or Crossway (#377). */

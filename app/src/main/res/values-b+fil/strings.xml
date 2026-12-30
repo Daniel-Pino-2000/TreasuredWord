@@ -281,6 +281,8 @@
     </plurals>
     <string name="search_count_so_far">Mahigit %1$,d talata sa %2$s</string>
     <string name="search_count_finding_more">Mahigit %1$,d talata, naghahanap pa…</string>
+    <string name="search_group_phrase">Mga talatang may ganitong parirala</string>
+    <string name="search_group_words">Iba pang talatang may lahat ng salita</string>
     <string name="search_filter_all">Lahat</string>
     <string name="search_filter_old">Luma</string>
     <string name="search_filter_new">Bago</string>

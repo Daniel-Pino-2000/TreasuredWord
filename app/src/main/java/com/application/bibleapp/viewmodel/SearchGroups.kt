@@ -2,6 +2,8 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.BookGroup
 import com.application.bibleapp.data.model.VerseUI
+import com.application.bibleapp.data.remote.VerseRef
+import com.application.bibleapp.data.repository.ref
 
 /** One book's results in Exact words (#596), under one header. [key] is unique in the list. */
 data class BookResults(val bookId: Int, val verses: List<VerseUI>, val key: String)
@@ -27,6 +29,27 @@ fun groupByBook(verses: List<VerseUI>, paged: Boolean): List<BookResults> {
         val nth = seen.merge(id, 1, Int::plus)
         BookResults(id, run, "book_${id}_$nth")
     }
+}
+
+/** Some of a search's results: the ones [withPhrase], the others with just its words, or (null) all of them. */
+data class ResultGroup(val withPhrase: Boolean?, val verses: List<VerseUI>, val books: List<BookResults>)
+
+/**
+ * [verses] by book, the ones in [phraseVerses] first under their own heading (#648): "in the
+ * beginning" has 17 verses with the phrase and 25 more with its words apart. One group without
+ * headings when there's only one kind.
+ *
+ * A [paged] search can find another verse with the phrase after some without it. It still goes with
+ * its kind, at the end of the first group: the list holds on to the row at its top, so what's being
+ * read stays where it is.
+ */
+fun groupByPhrase(verses: List<VerseUI>, phraseVerses: Set<VerseRef>, paged: Boolean): List<ResultGroup> {
+    val (phrase, apart) = if (phraseVerses.isEmpty()) emptyList<VerseUI>() to verses else verses.partition { it.ref in phraseVerses }
+    if (phrase.isEmpty() || apart.isEmpty()) return listOf(ResultGroup(null, verses, groupByBook(verses, paged)))
+    return listOf(
+        ResultGroup(true, phrase, groupByBook(phrase, paged).map { it.copy(key = "phrase_${it.key}") }),
+        ResultGroup(false, apart, groupByBook(apart, paged))
+    )
 }
 
 /**

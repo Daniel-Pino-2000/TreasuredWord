@@ -227,4 +227,16 @@ class LicensedWordSearchTest {
         assertEquals(6, pageRequests.size)
         assertTrue(chapterRequests.size < LicensedWordSearch.MAX_RESULTS + LicensedWordSearch.BATCH_SIZE)
     }
+
+    @Test
+    fun `a batch with the words but not the phrase doesn't end the list (#648)`() = runTest {
+        // "el amor <chapter> 1": only chapter 1's has the phrase, and it comes in the second batch.
+        pages += page(*refs(LicensedWordSearch.BATCH_SIZE, start = 2), VerseRef(43, 1, 1))
+
+        var result = search.search("\"amor 1\"")
+        assertEquals(emptyList<VerseUI>(), result.verses)
+        while (result.loadMore != null) result = result.loadMore!!()
+
+        assertEquals(listOf(1), result.verses.map { it.chapter })
+    }
 }
