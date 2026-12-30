@@ -344,6 +344,12 @@
     <string name="search_filter_none_new">신약에는 결과가 없습니다</string>
     <string name="search_meaning_loading">의미가 비슷한 구절을 찾는 중…</string>
     <string name="search_meaning_none">의미로 찾은 다른 구절이 없어요.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="other">%1$,d개 절을 찾았어요</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="other">의미로 %1$,d개 절을 찾았어요</item>
+    </plurals>
     <string name="search_report_link">이 결과가 도움이 되지 않았어요</string>
     <string name="search_report_title">이 검색어를 보낼까요?</string>
     <string name="search_report_intro">검색을 더 좋게 만드는 데 도움이 돼요. 아래에 보이는 내용만 계정 없이 전송되며, 90일 후에 삭제돼요.</string>

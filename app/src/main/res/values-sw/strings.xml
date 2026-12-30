@@ -352,6 +352,14 @@
     <string name="search_filter_none_new">Hakuna matokeo katika Agano Jipya</string>
     <string name="search_meaning_loading">Inatafuta mistari inayohusiana kwa maana…</string>
     <string name="search_meaning_none">Hakuna mistari mingine iliyopatikana kwa maana.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="one">Mstari %1$,d umepatikana</item>
+        <item quantity="other">Mistari %1$,d imepatikana</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">Mstari %1$,d umepatikana kwa maana</item>
+        <item quantity="other">Mistari %1$,d imepatikana kwa maana</item>
+    </plurals>
     <string name="search_report_link">Matokeo haya hayakusaidia</string>
     <string name="search_report_title">Tuma utafutaji huu?</string>
     <string name="search_report_intro">Hii hutusaidia kuboresha utafutaji. Kinachotumwa ni kilicho hapa chini tu, bila akaunti yako, na kinafutwa baada ya siku 90.</string>

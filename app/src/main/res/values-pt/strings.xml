@@ -358,6 +358,16 @@
     <string name="search_filter_none_new">Nenhum resultado no Novo Testamento</string>
     <string name="search_meaning_loading">Procurando versículos relacionados pelo significado…</string>
     <string name="search_meaning_none">Nenhum outro versículo encontrado pelo significado.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="one">%1$,d versículo encontrado</item>
+        <item quantity="many">%1$,d versículos encontrados</item>
+        <item quantity="other">%1$,d versículos encontrados</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">%1$,d versículo encontrado pelo significado</item>
+        <item quantity="many">%1$,d versículos encontrados pelo significado</item>
+        <item quantity="other">%1$,d versículos encontrados pelo significado</item>
+    </plurals>
     <string name="search_report_link">Esses resultados não ajudaram</string>
     <string name="search_report_title">Enviar esta pesquisa?</string>
     <string name="search_report_intro">Isso nos ajuda a melhorar a pesquisa. Só é enviado o que está abaixo, sem a sua conta, e é apagado após 90 dias.</string>

@@ -76,6 +76,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,11 +92,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -115,6 +114,7 @@ import com.application.bibleapp.R
 import com.application.bibleapp.components.AiCrisisCard
 import com.application.bibleapp.components.AskHelperCard
 import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
+import com.application.bibleapp.components.SearchAnnouncer
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.components.SearchReportSheet
 import com.application.bibleapp.components.SearchResultPlaceholder
@@ -154,8 +154,12 @@ import com.application.bibleapp.viewmodel.groupByPhrase
 import com.application.bibleapp.viewmodel.MeaningSearchState
 import com.application.bibleapp.viewmodel.MeaningSearchStatus
 import com.application.bibleapp.viewmodel.SearchMode
+import com.application.bibleapp.viewmodel.SearchOutcome
 import com.application.bibleapp.viewmodel.SearchUiState
 import com.application.bibleapp.viewmodel.TestamentFilter
+import com.application.bibleapp.viewmodel.announcementKey
+import com.application.bibleapp.viewmodel.meaningOutcome
+import com.application.bibleapp.viewmodel.wordsOutcome
 import java.text.NumberFormat
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -181,11 +185,21 @@ fun SearchView(
     val helplineUrl = rememberHelplineUrl()
     // Named and credited as the version the results came from, not the selected one (#646).
     val wordsVersionId = searchState.versionId ?: selectedVersion.id
+    // Counts the searches asked for with a key or a button: TalkBack answers each one, even when it
+    // ends as the one before did (#650).
+    var searchesAsked by rememberSaveable { mutableIntStateOf(0) }
+    val submitSearch: () -> Unit = {
+        searchesAsked++
+        bibleViewModel.onSearchSubmit()
+    }
     val words = WordsStatus(
         state = searchState,
         versionName = bibleViewModel.versionLabel(wordsVersionId),
-        onLoadMore = bibleViewModel::onSearchLoadMore,
-        onRetry = bibleViewModel::onSearchSubmit,
+        onLoadMore = {
+            searchesAsked++
+            bibleViewModel.onSearchLoadMore()
+        },
+        onRetry = submitSearch,
         publisherUrl = LicensedBibles.publisherUrl(wordsVersionId),
         notice = LicensedBibles.notice(wordsVersionId),
         onOpenLink = links::openPage
@@ -236,7 +250,7 @@ fun SearchView(
         SearchBar(
             searchText = searchText,
             onTextChange = { bibleViewModel.onSearchQueryChange(it) },
-            onSearch = { bibleViewModel.onSearchSubmit() },
+            onSearch = submitSearch,
             modifier = barModifier,
             placeholder = stringResource(R.string.search_verse_placeholder),
             // Search by meaning takes whole sentences: let them wrap (#443).
@@ -304,18 +318,31 @@ fun SearchView(
         // Placeholder results under it while nothing else is there yet (#438). Not held like the
         // bar: the results take their place the moment they arrive.
         val showPlaceholders = loading && showProgress
-        // Read out once when the bar appears: the placeholders say nothing to TalkBack (#438).
-        val searchingLabel = stringResource(
-            if (searchMode == SearchMode.MEANING) R.string.search_meaning_loading else R.string.search_searching
+        // The help card comes first in Exact words too, from the phone's own phrases (#435, #444).
+        val wordsCrisis = remember(searchState.query) {
+            searchState.query.isNotEmpty() && CrisisPhrases.matches(searchState.query)
+        }
+        val noResultsStep = remember(searchState, bookNames) { bibleViewModel.noResultsStep(searchState) }
+        val noResultsNote = noResultsNote(
+            state = searchState,
+            versionName = words.versionName,
+            nameOf = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" },
+            unsupportedReference = remember(searchState.query, bookNames) { bibleViewModel.isUnsupportedReference(searchState.query) },
+            step = noResultsStep
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clearAndSetSemantics {
-                    liveRegion = LiveRegionMode.Polite
-                    if (showProgress) contentDescription = searchingLabel
-                }
+        // What TalkBack hears (#650): the placeholders say nothing (#438), and the results only when explored.
+        val outcome = when (searchMode) {
+            SearchMode.WORDS -> wordsOutcome(searchState, typed = query)
+            SearchMode.MEANING -> meaningOutcome(meaningShown).takeIf { query.isNotEmpty() }
+        }
+        SearchAnnouncer(
+            key = outcome?.let { announcementKey(it, searchesAsked, searchMode, query, searchState.versionId) },
+            text = when {
+                outcome == null -> ""
+                searchMode == SearchMode.WORDS -> wordsAnnouncement(outcome, searchState, words.versionName, wordsCrisis, noResultsNote)
+                else -> meaningAnnouncement(outcome, meaningShown)
+            },
+            modifier = Modifier.fillMaxWidth().height(4.dp)
         ) {
             // The plain overload: inside this Column, the ColumnScope one (an expanding slide) would win.
             androidx.compose.animation.AnimatedVisibility(visible = showProgress, enter = fadeIn(), exit = fadeOut()) {
@@ -352,7 +379,7 @@ fun SearchView(
                         onOpenLink = links::openPage,
                         onSearch = {
                             keyboardController?.hide()
-                            bibleViewModel.onSearchSubmit()
+                            submitSearch()
                         },
                         onFindHelpline = onFindHelpline,
                         onAsk = onAskHelper?.let { ask -> { ask(query) } },
@@ -364,12 +391,8 @@ fun SearchView(
                 )
             }
             SearchMode.WORDS -> {
-                // The help card comes first in Exact words too, from the phone's own phrases (#435, #444).
-                val crisis = remember(searchState.query) {
-                    searchState.query.isNotEmpty() && CrisisPhrases.matches(searchState.query)
-                }
                 when {
-                    crisis || searchState.results.isNotEmpty() -> WordResultsList(
+                    wordsCrisis || searchState.results.isNotEmpty() -> WordResultsList(
                         query = searchState.query,
                         searchedVerses = searchState.results,
                         testament = if (isReference) TestamentFilter.WHOLE_BIBLE else testament,
@@ -378,13 +401,13 @@ fun SearchView(
                         bookNames = bookNames,
                         onVerseClicked = { bookId, chapter, verse -> openVerse(searchState.query, bookId, chapter, verse) },
                         words = words,
-                        onFindHelpline = onFindHelpline.takeIf { crisis },
+                        onFindHelpline = onFindHelpline.takeIf { wordsCrisis },
                         onShowAll = { testament = TestamentFilter.WHOLE_BIBLE },
                         placeholders = showPlaceholders
                     )
                     // A licensed version's first verses can all lack the phrase, with more to look at (#648).
                     searchState.isSearching || searchState.isFindingMore -> if (showPlaceholders) SearchPlaceholders()
-                    searchState.hasError || searchState.moreFailed -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
+                    searchState.hasError || searchState.moreFailed -> SearchErrorState(onRetry = submitSearch)
                     searchState.query.isEmpty() -> {
                         // The example verse is in the version's own book names (#88).
                         val reference = "${bookNames[JOHN_BOOK_ID] ?: BibleBooks.getBookById(JOHN_BOOK_ID)?.name ?: "John"} 3:16"
@@ -392,14 +415,12 @@ fun SearchView(
                     }
                     else -> SearchNoResultsState(
                         state = searchState,
-                        versionName = words.versionName,
-                        nameOf = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" },
-                        unsupportedReference = remember(searchState.query, bookNames) { bibleViewModel.isUnsupportedReference(searchState.query) },
-                        step = remember(searchState, bookNames) { bibleViewModel.noResultsStep(searchState) },
+                        note = noResultsNote,
+                        step = noResultsStep,
                         onStep = { step ->
                             keyboardController?.hide()
                             when (step) {
-                                NoResultsStep.RETRY -> bibleViewModel.onSearchSubmit()
+                                NoResultsStep.RETRY -> submitSearch()
                                 NoResultsStep.WITHOUT_QUOTES -> bibleViewModel.searchWithoutQuotes()
                                 NoResultsStep.MEANING -> bibleViewModel.onSearchModeChange(SearchMode.MEANING)
                             }
@@ -483,20 +504,10 @@ private fun WordsSummary(
     selected: TestamentFilter,
     onSelect: (TestamentFilter) -> Unit
 ) {
-    // Only what was found in the whole version is "in the BSB": not the saved chapters alone, nor
-    // close matches for a word it doesn't have. A note says so in the count's place.
-    val showCount = !state.savedChaptersOnly && state.closeMatchesFor == null
+    val showCount = state.countsWholeVersion
     val count: @Composable (Modifier) -> Unit = { countModifier ->
-        val found = state.results.size
-        val total = state.inBibleOrder?.total
         Text(
-            text = when {
-                state.isComplete -> pluralStringResource(R.plurals.search_count, found, found, versionName)
-                // Crossway says how many there are before they're all listed (#645).
-                total != null -> stringResource(R.string.search_count_of_total, total, versionName, found)
-                state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
-                else -> stringResource(R.string.search_count_so_far, found, versionName)
-            },
+            text = wordsCount(state, versionName),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = countModifier
@@ -524,6 +535,76 @@ private fun WordsSummary(
         }
     }
 }
+
+/**
+ * Only what was found in the whole version is "in the BSB": not the saved chapters alone, nor close
+ * matches for a word it doesn't have. A note says so in the count's place.
+ */
+private val SearchUiState.countsWholeVersion: Boolean get() = !savedChaptersOnly && closeMatchesFor == null
+
+/** "96 verses in the BSB", or as much as is known so far. */
+@Composable
+private fun wordsCount(state: SearchUiState, versionName: String): String {
+    val found = state.results.size
+    val total = state.inBibleOrder?.total
+    return when {
+        state.isComplete -> pluralStringResource(R.plurals.search_count, found, found, versionName)
+        // Crossway says how many there are before they're all listed (#645).
+        total != null -> stringResource(R.string.search_count_of_total, total, versionName, found)
+        state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
+        else -> stringResource(R.string.search_count_so_far, found, versionName)
+    }
+}
+
+/**
+ * What TalkBack says about an Exact words search (#650): what the screen shows in place of, or above,
+ * the verses. [crisis]: the help card is first on the screen, so it's heard first.
+ */
+@Composable
+private fun wordsAnnouncement(
+    outcome: SearchOutcome,
+    state: SearchUiState,
+    versionName: String,
+    crisis: Boolean,
+    noResultsNote: String?
+): String = spokenLines(
+    if (crisis) stringResource(R.string.ai_crisis_title) else null,
+    when (outcome) {
+        SearchOutcome.SEARCHING -> stringResource(R.string.search_searching)
+        SearchOutcome.FAILED -> stringResource(R.string.search_error)
+        // The help card has no room for the note, nor for a button to search another way.
+        SearchOutcome.NONE -> spokenLines(noResultsTitle(state), noResultsNote.takeUnless { crisis && !state.savedChaptersOnly })
+        SearchOutcome.FOUND -> spokenLines(
+            if (state.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, versionName) else null,
+            state.closeMatchesFor?.let { stringResource(R.string.search_close_matches, it) },
+            if (state.countsWholeVersion) wordsCount(state, versionName)
+            else pluralStringResource(R.plurals.search_spoken_found, state.results.size, state.results.size),
+            if (state.moreFailed) stringResource(R.string.search_more_failed) else null
+        )
+    }
+)
+
+/** The same for By meaning. A crisis has only the help card and its passages, whatever the server said (#643). */
+@Composable
+private fun meaningAnnouncement(outcome: SearchOutcome, state: MeaningSearchState): String {
+    val keyPassages = if (state.keyPassages.isEmpty()) null else stringResource(R.string.search_section_key_passages)
+    if (state.crisis) return spokenLines(stringResource(R.string.ai_crisis_title), keyPassages)
+    return when (outcome) {
+        SearchOutcome.SEARCHING -> stringResource(R.string.search_meaning_loading)
+        SearchOutcome.FAILED -> stringResource(
+            if (state.status == MeaningSearchStatus.OFFLINE) R.string.search_meaning_offline else R.string.search_meaning_unavailable
+        )
+        SearchOutcome.NONE -> stringResource(R.string.search_meaning_none)
+        SearchOutcome.FOUND -> spokenLines(
+            keyPassages,
+            if (state.results.isEmpty()) stringResource(R.string.search_meaning_none)
+            else pluralStringResource(R.plurals.search_spoken_found_meaning, state.results.size, state.results.size)
+        )
+    }
+}
+
+/** A line each, which TalkBack pauses between in every language. */
+private fun spokenLines(vararg lines: String?): String = lines.filterNotNull().joinToString("\n")
 
 /** "All · 96", "Old · 71", "New · 25". TalkBack reads the testament's whole name. */
 @Composable
@@ -852,20 +933,17 @@ private fun noResultsTitle(state: SearchUiState): String =
     if (state.truncated) stringResource(R.string.search_no_results_so_far, LicensedWordSearch.MAX_RESULTS, unquoted(state.query))
     else stringResource(R.string.search_no_results, unquoted(state.query))
 
-/**
- * Exact words found nothing (#649): why, when that's known, and the [step] most likely to help.
- */
+/** Why Exact words found nothing (#649), or what to try, when there's something to say. */
 @Composable
-private fun SearchNoResultsState(
+private fun noResultsNote(
     state: SearchUiState,
     versionName: String,
     nameOf: (bookId: Int) -> String,
     unsupportedReference: Boolean,
-    step: NoResultsStep?,
-    onStep: (NoResultsStep) -> Unit
-) {
+    step: NoResultsStep?
+): String? {
     val missing = state.missingPassage
-    val note = when {
+    return when {
         // It may well be in a chapter not opened yet (#378).
         state.savedChaptersOnly -> stringResource(R.string.search_saved_chapters_only, versionName)
         missing is MissingPassage.NoChapter ->
@@ -877,6 +955,11 @@ private fun SearchNoResultsState(
         step == NoResultsStep.MEANING -> stringResource(R.string.search_no_results_hint)
         else -> null
     }
+}
+
+/** Exact words found nothing (#649): the [note], and the [step] most likely to help. */
+@Composable
+private fun SearchNoResultsState(state: SearchUiState, note: String?, step: NoResultsStep?, onStep: (NoResultsStep) -> Unit) {
     SearchMessageState(icon = Icons.Outlined.SearchOff, title = noResultsTitle(state), note = note) {
         when (step) {
             NoResultsStep.RETRY -> Button(onClick = { onStep(step) }) { Text(stringResource(R.string.action_retry)) }

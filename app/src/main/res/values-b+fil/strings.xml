@@ -353,6 +353,14 @@
     <string name="search_filter_none_new">Walang resulta sa Bagong Tipan</string>
     <string name="search_meaning_loading">Naghahanap ng mga talatang kaugnay ayon sa kahulugan…</string>
     <string name="search_meaning_none">Wala nang ibang talatang nahanap ayon sa kahulugan.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="one">%1$,d talata ang nahanap</item>
+        <item quantity="other">%1$,d talata ang nahanap</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">%1$,d talata ang nahanap ayon sa kahulugan</item>
+        <item quantity="other">%1$,d talata ang nahanap ayon sa kahulugan</item>
+    </plurals>
     <string name="search_report_link">Hindi nakatulong ang mga resultang ito</string>
     <string name="search_report_title">Ipadala ang paghahanap na ito?</string>
     <string name="search_report_intro">Makatutulong ito sa amin na pagbutihin ang paghahanap. Ang nasa ibaba lang ang ipapadala, nang wala ang iyong account, at buburahin ito pagkalipas ng 90 araw.</string>
