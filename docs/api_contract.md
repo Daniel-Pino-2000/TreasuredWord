@@ -894,7 +894,8 @@ data class SemanticSearchResponse(
 ```
 
 `bookId` is 1–66 as in `VerseLocation`; `score` only orders the results. `results` is empty
-until the verses are loaded (`server/DEPLOY.md`).
+until the verses are loaded (`server/DEPLOY.md`), and for keys hit at random (#653, "asdfgh"), which
+get nothing else either: the app says there are no results.
 
 `keyPassages` (#320): when the query matches one of the hand-checked topic guides
 (`server/src/main/resources/ai/topics.md`, the Bible Helper's), the guide's passages as USFM

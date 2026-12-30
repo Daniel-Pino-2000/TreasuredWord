@@ -304,6 +304,8 @@ fun SearchView(
         }
 
         val query = searchText.trim()
+        // What Exact words just found nothing for, so By meaning's own "No results" doesn't send it back (#653).
+        var noWordsFor by rememberSaveable { mutableStateOf("") }
         // Results for another query (typing moved on) give way to the offer to search this one.
         val meaningShown = meaningState.takeIf { it.query == query } ?: MeaningSearchState()
         val loading = when (searchMode) {
@@ -364,6 +366,14 @@ fun SearchView(
             SearchMode.MEANING -> {
                 if (query.isEmpty()) {
                     MeaningEmptyState(recent = recent, onTopic = runSearch)
+                } else if (outcome == SearchOutcome.NONE && !meaningShown.suggestAsk) {
+                    MeaningNoResultsState(
+                        query = query,
+                        onExactWords = {
+                            keyboardController?.hide()
+                            bibleViewModel.onSearchModeChange(SearchMode.WORDS)
+                        }.takeIf { noWordsFor != query }
+                    )
                 } else MeaningResultsList(
                     query = query,
                     bookNames = bookNames,
@@ -421,7 +431,10 @@ fun SearchView(
                             when (step) {
                                 NoResultsStep.RETRY -> submitSearch()
                                 NoResultsStep.WITHOUT_QUOTES -> bibleViewModel.searchWithoutQuotes()
-                                NoResultsStep.MEANING -> bibleViewModel.onSearchModeChange(SearchMode.MEANING)
+                                NoResultsStep.MEANING -> {
+                                    noWordsFor = searchState.query
+                                    bibleViewModel.onSearchModeChange(SearchMode.MEANING)
+                                }
                             }
                         }
                     )
@@ -593,7 +606,10 @@ private fun meaningAnnouncement(outcome: SearchOutcome, state: MeaningSearchStat
         SearchOutcome.FAILED -> stringResource(
             if (state.status == MeaningSearchStatus.OFFLINE) R.string.search_meaning_offline else R.string.search_meaning_unavailable
         )
-        SearchOutcome.NONE -> stringResource(R.string.search_meaning_none)
+        SearchOutcome.NONE -> spokenLines(
+            stringResource(R.string.search_no_results, state.query),
+            stringResource(R.string.search_meaning_no_results_hint)
+        )
         SearchOutcome.FOUND -> spokenLines(
             keyPassages,
             if (state.results.isEmpty()) stringResource(R.string.search_meaning_none)
@@ -962,6 +978,21 @@ private fun SearchNoResultsState(state: SearchUiState, note: String?, step: NoRe
                 Text(stringResource(R.string.search_by_meaning), textAlign = TextAlign.Center, modifier = Modifier.padding(start = Spacing.sm))
             }
             null -> Unit
+        }
+    }
+}
+
+/** By meaning found nothing close (#653), as for "asdfgh". [onExactWords] is null when those found nothing either. */
+@Composable
+private fun MeaningNoResultsState(query: String, onExactWords: (() -> Unit)?) {
+    SearchMessageState(
+        icon = Icons.Outlined.SearchOff,
+        title = stringResource(R.string.search_no_results, query),
+        note = stringResource(R.string.search_meaning_no_results_hint)
+    ) {
+        if (onExactWords != null) Button(onClick = onExactWords) {
+            Icon(Icons.Outlined.TextFields, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Text(stringResource(R.string.search_exact_words), textAlign = TextAlign.Center, modifier = Modifier.padding(start = Spacing.sm))
         }
     }
 }

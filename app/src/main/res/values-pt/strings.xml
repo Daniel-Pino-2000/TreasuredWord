@@ -303,6 +303,8 @@
     <string name="search_no_results_hint">Verifique a ortografia ou pesquise pelo significado para encontrar versículos que dizem algo parecido.</string>
     <string name="search_by_meaning">Pesquisar pelo significado</string>
     <string name="search_without_quotes">Pesquisar sem aspas</string>
+    <string name="search_meaning_no_results_hint">Nenhum versículo tem um significado parecido. Verifique a ortografia ou diga de outra forma.</string>
+    <string name="search_exact_words">Pesquisar palavras exatas</string>
     <string name="search_no_results_so_far">Nenhum dos primeiros %1$,d versículos verificados contém \"%2$s\". Pode haver algum mais adiante. Adicione outra palavra para refinar a busca.</string>
     <plurals name="search_missing_chapter">
         <item quantity="one">%1$s tem só %2$d capítulo.</item>

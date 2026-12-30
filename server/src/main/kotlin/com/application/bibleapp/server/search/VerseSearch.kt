@@ -18,7 +18,8 @@ data class VerseHit(val book: Int, val chapter: Int, val verse: Int, val score: 
  * What a search found: the ranked [verses], a matching topic guide's [keyPassages] (#320), if any,
  * [crisis] when that guide is the crisis guide (#324), and [suggestAsk] when the query reads like a
  * request for help rather than a look-up, so the app offers the Bible Helper (#401). A [crisis] has
- * no [verses], only the guide's passages of comfort (#643).
+ * no [verses], only the guide's passages of comfort (#643). Nothing at all for
+ * [Nonsense] (#653).
  */
 data class SearchFound(
     val verses: List<VerseHit>,
@@ -81,6 +82,9 @@ class VerseSearch(
         // The verses closest to "I want to die" are the ones about wanting to die (Job 7:15): someone
         // in danger gets the help card and the guide's passages of comfort, and nothing else (#643).
         if (match.crisis) return SearchFound(emptyList(), match.passages, crisis = true)
+        // "asdfgh": the app says it found nothing, instead of 20 lists of names (#653). After the crisis
+        // check on purpose, so it can never hide the help card.
+        if (match.passages.isEmpty() && Nonsense.matches(query)) return SearchFound(emptyList())
         val (ranked, hits) = newSuspendedTransaction(Dispatchers.IO) {
             val connection = TransactionManager.current().connection.connection as Connection
             val ranked = rank(connection, provider.model, translation, vector, query, limit, topicSource)
@@ -165,6 +169,14 @@ class VerseSearch(
          */
         private const val BM25_K1 = 1.2
         private const val BM25_B = 0.75
+        /**
+         * How much of the query the Bible's words must cover, each counted by how rare it is (BM25's
+         * weight), for the keywords list to join. "The prodigal son" is about the word the BSB doesn't
+         * have, and by "son" alone the list was the family trees of Luke 3 and 1 Chronicles (#653).
+         * Below this the list's place goes to the topical one, which then counts twice. A third was
+         * measured to lose no query; at 0.4 results start to come lower.
+         */
+        private const val MIN_WORD_COVERAGE = 0.34
         /** ~0.01 neurons each, so 20,000 searches are ~200 of the 10,000 a day. */
         const val DAILY_CAP = 20_000
 
@@ -177,7 +189,8 @@ class VerseSearch(
          * the vectors ([QueryLanguage], #635). It orders them by BM25 ([BM25_K1], [BM25_B]; #399), with each word's verse
          * count and the translation's size computed once per query (MATERIALIZED: inlined, Postgres
          * re-ran the count for every matching row, 17 s for a long KJV phrase). The topical list ranks the matching entries' verses by their own closeness to
-         * the query, as the evaluation measured (`NAVES_PREFIX` variants in `search/eval`).
+         * the query, as the evaluation measured (`NAVES_PREFIX` variants in `search/eval`),
+         * and count twice when the Bible lacks the words that matter ([MIN_WORD_COVERAGE], #653).
          */
         fun rankVerses(
             connection: Connection,
@@ -230,6 +243,14 @@ class VerseSearch(
                     )::float8 AS verses
                     FROM query_words q
                 ),
+                coverage AS MATERIALIZED (
+                    SELECT COALESCE(SUM(weight) FILTER (WHERE verses > 0) / SUM(weight), 0) >= $MIN_WORD_COVERAGE AS enough,
+                           count(*) > 0 AS any_query_word
+                    FROM (
+                        SELECT c.verses, ln(1 + (st.verses - c.verses + 0.5) / (c.verses + 0.5)) AS weight
+                        FROM word_counts c CROSS JOIN stats st
+                    ) weighted
+                ),
                 by_words AS (
                     SELECT book, chapter, verse, row_number() OVER (ORDER BY relevance DESC, book, chapter, verse) AS rank
                     FROM (
@@ -244,7 +265,7 @@ class VerseSearch(
                         CROSS JOIN stats st
                         CROSS JOIN LATERAL unnest(s.words) AS t(lexeme, positions, weights)
                         JOIN word_counts c ON c.word = t.lexeme
-                        WHERE w.query IS NOT NULL AND s.translation = ? AND s.words @@ w.query
+                        WHERE w.query IS NOT NULL AND (SELECT enough FROM coverage) AND s.translation = ? AND s.words @@ w.query
                         GROUP BY s.book, s.chapter, s.verse
                         ORDER BY relevance DESC, s.book, s.chapter, s.verse LIMIT $CANDIDATES
                     ) matching
@@ -272,10 +293,16 @@ class VerseSearch(
                         ORDER BY distance, e.book, e.chapter, e.verse LIMIT $CANDIDATES
                     ) closest
                 )
-                SELECT book, chapter, verse, SUM(1.0 / ($RRF_K + rank)) AS score,
+                SELECT book, chapter, verse, SUM(weight / ($RRF_K + rank)) AS score,
                        (SELECT min(distance) FROM nearest_entries) AS topic_distance,
                        (SELECT min(distance) FROM by_meaning) AS verse_distance
-                FROM (SELECT book, chapter, verse, rank FROM by_meaning UNION ALL SELECT * FROM by_words UNION ALL SELECT * FROM by_topic) ranked
+                FROM (
+                    SELECT book, chapter, verse, rank, 1.0 AS weight FROM by_meaning
+                    UNION ALL SELECT book, chapter, verse, rank, 1.0 FROM by_words
+                    UNION ALL SELECT book, chapter, verse, rank,
+                                     (SELECT CASE WHEN any_query_word AND NOT enough THEN 2.0 ELSE 1.0 END FROM coverage)
+                              FROM by_topic
+                ) ranked
                 GROUP BY book, chapter, verse
                 ORDER BY score DESC, book, chapter, verse
                 LIMIT ?

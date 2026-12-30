@@ -319,6 +319,8 @@
     <string name="search_no_results_hint">Revisa la ortografía o busca por significado para encontrar versículos que digan algo parecido.</string>
     <string name="search_by_meaning">Buscar por significado</string>
     <string name="search_without_quotes">Buscar sin comillas</string>
+    <string name="search_meaning_no_results_hint">Ningún versículo tiene un significado parecido. Revisa la ortografía o dilo de otra manera.</string>
+    <string name="search_exact_words">Buscar palabras exactas</string>
     <string name="search_no_results_so_far">Ninguno de los primeros %1$,d versículos revisados contiene «%2$s». Puede haber alguno más adelante. Añade otra palabra para acotar la búsqueda.</string>
     <plurals name="search_missing_chapter">
         <item quantity="one">%1$s solo tiene %2$d capítulo.</item>

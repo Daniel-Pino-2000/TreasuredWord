@@ -293,6 +293,8 @@
     <string name="search_no_results_hint">Periksa ejaannya, atau cari menurut makna untuk menemukan ayat dengan isi yang serupa.</string>
     <string name="search_by_meaning">Cari menurut makna</string>
     <string name="search_without_quotes">Cari tanpa tanda kutip</string>
+    <string name="search_meaning_no_results_hint">Tidak ada ayat yang maknanya mendekati ini. Periksa ejaannya, atau gunakan kata-kata lain.</string>
+    <string name="search_exact_words">Cari kata persis</string>
     <string name="search_no_results_so_far">Tidak satu pun dari %1$,d ayat pertama yang diperiksa memuat \"%2$s\". Mungkin ada di ayat selanjutnya. Tambahkan kata lain untuk mempersempit pencarian.</string>
     <plurals name="search_missing_chapter">
         <item quantity="other">%1$s memiliki %2$d pasal.</item>

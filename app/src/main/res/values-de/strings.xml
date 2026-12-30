@@ -298,6 +298,8 @@
     <string name="search_no_results_hint">Prüf die Schreibweise oder such nach Bedeutung, um Verse mit ähnlicher Aussage zu finden.</string>
     <string name="search_by_meaning">Nach Bedeutung suchen</string>
     <string name="search_without_quotes">Ohne Anführungszeichen suchen</string>
+    <string name="search_meaning_no_results_hint">Keine Verse haben eine ähnliche Bedeutung. Prüf die Schreibweise oder formulier es anders.</string>
+    <string name="search_exact_words">Genauen Wortlaut suchen</string>
     <string name="search_no_results_so_far">In den ersten %1$,d durchsuchten Versen kommt „%2$s“ nicht vor. Vielleicht steht es weiter hinten. Füge ein weiteres Wort hinzu, um die Suche einzugrenzen.</string>
     <plurals name="search_missing_chapter">
         <item quantity="one">%1$s hat nur %2$d Kapitel.</item>
