@@ -17,7 +17,8 @@ data class VerseHit(val book: Int, val chapter: Int, val verse: Int, val score: 
 /**
  * What a search found: the ranked [verses], a matching topic guide's [keyPassages] (#320), if any,
  * [crisis] when that guide is the crisis guide (#324), and [suggestAsk] when the query reads like a
- * request for help rather than a look-up, so the app offers the Bible Helper (#401).
+ * request for help rather than a look-up, so the app offers the Bible Helper (#401). A [crisis] has
+ * no [verses], only the guide's passages of comfort (#643).
  */
 data class SearchFound(
     val verses: List<VerseHit>,
@@ -77,6 +78,9 @@ class VerseSearch(
         val started = System.nanoTime()
         // Not logged, not even as a count: which guide matched would hint at what was asked.
         val match = keyPassagesFor(vector)
+        // The verses closest to "I want to die" are the ones about wanting to die (Job 7:15): someone
+        // in danger gets the help card and the guide's passages of comfort, and nothing else (#643).
+        if (match.crisis) return SearchFound(emptyList(), match.passages, crisis = true)
         val (ranked, hits) = newSuspendedTransaction(Dispatchers.IO) {
             val connection = TransactionManager.current().connection.connection as Connection
             val ranked = rank(connection, provider.model, translation, vector, query, limit, topicSource)

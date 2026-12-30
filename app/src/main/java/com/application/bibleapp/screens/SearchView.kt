@@ -1146,8 +1146,8 @@ private val CARD_GAP = Spacing.sm
  * By meaning's results (#287, #435), from the server once the search is submitted. When the
  * query matched a topic guide, its "Key passages" card comes first (#320, #440), then the verses
  * "Related by meaning". When that guide is the crisis guide, the Bible Helper's help card and then
- * the key passages come first of all (#324); offline or unavailable, the card alone when the
- * phone's own crisis phrases match (#330).
+ * passages of comfort are all there is (#324, #643), also offline or unavailable when the phone's own
+ * crisis phrases match (#330).
  */
 @Composable
 private fun MeaningResultsList(
@@ -1194,6 +1194,9 @@ private fun MeaningResultsList(
                     )
                 }
                 keyPassagesSection(meaning, bookNames, onVerseClicked)
+                // No "Related by meaning": those verses sound like the search, so they'd be about
+                // wanting to die. No offline note either: a retry would bring nothing more (#643).
+                if (meaning.state.status == MeaningSearchStatus.DONE) reportLink(meaning.onReport)
             }
             if (offerAsk) {
                 // A search about someone's life: the Bible Helper answers it better than a list of
@@ -1205,7 +1208,7 @@ private fun MeaningResultsList(
                     )
                 }
             }
-            meaningSection(meaning, meaningSlow, bookNames, onVerseClicked)
+            if (!crisis) meaningSection(meaning, meaningSlow, bookNames, onVerseClicked)
         }
     }
 }
@@ -1292,8 +1295,7 @@ private fun LazyListScope.meaningSection(
     }
     // A matching topic guide's passages (#320): the ones that answer the query, above the verses
     // that are only close to it. They arrive with the results, so they never move the loading row.
-    // A crisis guide's are already at the top, under the help card (#324).
-    if (!state.crisis) keyPassagesSection(meaning, bookNames, onVerseClicked)
+    keyPassagesSection(meaning, bookNames, onVerseClicked)
     // A header only under key passages, to tell the two apart: the switch already says "By meaning" (#435).
     if (state.status == MeaningSearchStatus.DONE && state.keyPassages.isNotEmpty()) item(key = "meaning_header") {
         SectionHeader(stringResource(R.string.search_section_meaning))
@@ -1328,25 +1330,31 @@ private fun LazyListScope.meaningSection(
                     onClick = { onVerseClicked(verse.bookId, verse.chapter, verse.verse) }
                 )
             }
-            // Quiet, under everything the server found, and only once it answered: offline there's
-            // nothing to report, and the sheet says so if the connection drops before Send (#402).
-            meaning.onReport?.let { onReport ->
-                item(key = "meaning_report") {
-                    TextButton(
-                        onClick = onReport,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm)
-                    ) {
-                        Text(stringResource(R.string.search_report_link))
-                    }
-                }
-            }
+            reportLink(meaning.onReport)
         }
     }
 }
 
 /**
- * The "Key passages" card (#320, #440), when the search is done and a guide matched: one chip per
+ * "These results didn't help" (#402). Quiet, under everything the server found, and only once it
+ * answered: offline there's nothing to report, and the sheet says so if the connection drops before Send.
+ */
+private fun LazyListScope.reportLink(onReport: (() -> Unit)?) {
+    if (onReport == null) return
+    item(key = "meaning_report") {
+        TextButton(
+            onClick = onReport,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.sm)
+        ) {
+            Text(stringResource(R.string.search_report_link))
+        }
+    }
+}
+
+/**
+ * The "Key passages" card (#320, #440), when the search is done and a guide matched, or for a crisis
+ * even when the server didn't answer (#643): one chip per
  * passage, opening it in the reader. Only references, no verse text, so no version tag is owed.
  */
 private fun LazyListScope.keyPassagesSection(
@@ -1355,7 +1363,7 @@ private fun LazyListScope.keyPassagesSection(
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit
 ) {
     val state = meaning.state
-    if (state.status != MeaningSearchStatus.DONE || state.keyPassages.isEmpty()) return
+    if (state.keyPassages.isEmpty()) return
     item(key = "key_passages") {
         KeyPassagesCard(
             references = state.keyPassages.map { passage ->

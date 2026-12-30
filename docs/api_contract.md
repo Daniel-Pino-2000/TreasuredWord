@@ -882,7 +882,7 @@ data class SemanticSearchResult(val bookId: Int, val chapter: Int, val verse: In
 
 @Serializable
 data class SemanticSearchResponse(
-    val results: List<SemanticSearchResult>,   // up to 20, best first
+    val results: List<SemanticSearchResult>,   // up to 20, best first; none with `crisis` (#643)
     val keyPassages: List<String>? = null,     // #320: absent when no topic guide matches
     val crisis: Boolean? = null,               // #324: true for the crisis guide, absent otherwise
     val suggestAsk: Boolean? = null            // #401: true to offer the Bible Helper, absent otherwise
@@ -906,7 +906,10 @@ as ever.
 
 `crisis` (#324): `true` when the guide that matched is the crisis guide (marked `Alone: yes` in
 `topics.md`), whose passages are then the only key passages. The app shows the Bible Helper's help
-card (a kind word and Find A Helpline) above them. Left out, never `false`, otherwise.
+card (a kind word and Find A Helpline) above them. Left out, never `false`, otherwise. `results` is
+then always empty (#643): the verses closest to "I want to die" are about wanting to die (Job 7:15).
+The app shows only the card and the passages, also when just its own phrases recognize the crisis
+(its own verses of comfort then) and with a server from before #643 that still sends `results`.
 
 `suggestAsk` (#401): `true` when the query reads like a request for help (a life situation: "my
 dad is in the hospital and I'm scared") rather than a look-up, so the app offers to ask the Bible

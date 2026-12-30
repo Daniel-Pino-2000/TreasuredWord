@@ -104,6 +104,7 @@ class SearchRoutesTest {
         assertEquals(true, body.crisis, "#324: the app shows the help card")
         val crisis = TopicGuides.load().single { it.id == "crisis" }
         assertEquals(crisis.passages.map { it.first }, body.keyPassages)
+        assertEquals(emptyList(), body.results, "#643: never the verses about wanting to die")
     }
 
     @Test

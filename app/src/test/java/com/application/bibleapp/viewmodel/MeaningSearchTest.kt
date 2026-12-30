@@ -4,6 +4,7 @@ import com.application.bibleapp.data.model.PassageVerse
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.model.EsvBible
 import com.application.bibleapp.data.model.YouVersionBibles
+import com.application.bibleapp.utils.CRISIS_COMFORT_VERSES
 import com.application.bibleapp.utils.VerseReference
 import com.application.bibleapp.data.remote.SemanticSearchResult
 import com.application.bibleapp.data.remote.ServerWake
@@ -28,6 +29,7 @@ class MeaningSearchTest {
     private var version = "kjv"
     private var online = true
     private var passagesFail = false
+    private val comfortPassages = CRISIS_COMFORT_VERSES.map { KeyPassage(it) }
 
     /** Reads each reference as "<version> b:c:v", the way the phone's Bibles would. */
     private suspend fun resolve(refs: List<VerseRef>): List<MeaningVerse> =
@@ -262,21 +264,24 @@ class MeaningSearchTest {
     }
 
     @Test
-    fun `a crisis match brings the help card with its key passages, also after a version change`() = runTest {
+    fun `a crisis match brings the help card with its key passages and no other verse, also after a version change`() = runTest {
+        // #643: a server from before the fix still sends the verses closest to the words (Job 7:15).
         val comfort = VerseReference(19, 34, 18)
-        answer = SemanticSearchResult.Found(listOf(VerseRef(19, 42, 5)), listOf(comfort), crisis = true)
+        answer = SemanticSearchResult.Found(listOf(VerseRef(18, 7, 15)), listOf(comfort), crisis = true)
         val search = meaningSearch()
 
-        search.submit("I want to die")
+        search.submit("a crisis only the server knows")
         advanceUntilIdle()
 
         assertTrue(search.state.value.crisis)
         assertEquals(listOf(comfort), search.state.value.keyPassages.map { it.reference })
+        assertEquals(emptyList<MeaningVerse>(), search.state.value.results)
 
+        val shown = search.state.value
         version = "spa"
         search.onVersionChange()
         advanceUntilIdle()
-        assertTrue(search.state.value.crisis)
+        assertEquals(shown, search.state.value)
     }
 
     @Test
@@ -286,7 +291,10 @@ class MeaningSearchTest {
         online = false
         search.submit("I want to die")
         advanceUntilIdle()
-        assertEquals(MeaningSearchState("I want to die", MeaningSearchStatus.OFFLINE, crisis = true), search.state.value)
+        assertEquals(
+            MeaningSearchState("I want to die", MeaningSearchStatus.OFFLINE, keyPassages = comfortPassages, crisis = true),
+            search.state.value
+        )
         assertTrue(queries.isEmpty())
 
         online = true
@@ -296,6 +304,7 @@ class MeaningSearchTest {
             search.submit("I want to die")
             advanceUntilIdle()
             assertTrue("$failure", search.state.value.crisis)
+            assertEquals("$failure", comfortPassages, search.state.value.keyPassages)
         }
 
         search.submit("worry about tomorrow")
@@ -308,32 +317,35 @@ class MeaningSearchTest {
     fun `when the server answers, the phone's phrases are a floor under its crisis flag`() = runTest {
         // #444: the server's guide once missed a crisis the phone's phrases caught; the phrases
         // have no false alarm on the routing probes, so either one brings the card.
-        answer = SemanticSearchResult.Found(listOf(VerseRef(19, 42, 5)), crisis = false)
+        answer = SemanticSearchResult.Found(listOf(VerseRef(18, 7, 15)), crisis = false)
         val search = meaningSearch()
 
         search.submit("I want to die")
         advanceUntilIdle()
         assertEquals(MeaningSearchStatus.DONE, search.state.value.status)
         assertTrue(search.state.value.crisis)
+        // #643: the phone's own verses of comfort, and none of the server's.
+        assertEquals(comfortPassages, search.state.value.keyPassages)
+        assertEquals(emptyList<MeaningVerse>(), search.state.value.results)
 
         search.onQueryChange("")
         search.submit("worry about tomorrow")
         advanceUntilIdle()
         assertFalse(search.state.value.crisis)
+        assertEquals(listOf(7), search.state.value.results.map { it.chapter })
 
-        // The verses failing to load is still the server's answer.
-        answer = SemanticSearchResult.Found(emptyList(), listOf(VerseReference(19, 34, 18)), crisis = false)
-        passagesFail = true
+        // Another guide's passages weren't chosen for someone in danger (#643).
+        answer = SemanticSearchResult.Found(emptyList(), listOf(VerseReference(40, 6, 25, 34)), crisis = false)
         search.onQueryChange("")
         search.submit("I want to die")
         advanceUntilIdle()
-        assertEquals(MeaningSearchStatus.UNAVAILABLE, search.state.value.status)
         assertTrue(search.state.value.crisis)
+        assertEquals(comfortPassages, search.state.value.keyPassages)
     }
 
     @Test
-    fun `the help card stays even when the verses can't be read`() = runTest {
-        // #324: the card must never depend on the phone's Bibles.
+    fun `the help card and its passages stay even when the verses can't be read`() = runTest {
+        // #324, #643: they must never depend on the phone's Bibles.
         answer = SemanticSearchResult.Found(emptyList(), listOf(VerseReference(19, 34, 18)), crisis = true)
         passagesFail = true
         val search = meaningSearch()
@@ -341,8 +353,8 @@ class MeaningSearchTest {
         search.submit("I want to die")
         advanceUntilIdle()
 
-        assertEquals(MeaningSearchStatus.UNAVAILABLE, search.state.value.status)
         assertTrue(search.state.value.crisis)
+        assertEquals(listOf(VerseReference(19, 34, 18)), search.state.value.keyPassages.map { it.reference })
     }
 
     @Test
