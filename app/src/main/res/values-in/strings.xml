@@ -344,6 +344,12 @@
     <string name="search_filter_none_new">Tidak ada hasil di Perjanjian Baru</string>
     <string name="search_meaning_loading">Mencari ayat yang terkait menurut makna…</string>
     <string name="search_meaning_none">Tidak ada ayat lain yang ditemukan menurut makna.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="other">%1$,d ayat ditemukan</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="other">%1$,d ayat ditemukan menurut makna</item>
+    </plurals>
     <string name="search_report_link">Hasil ini tidak membantu</string>
     <string name="search_report_title">Kirim pencarian ini?</string>
     <string name="search_report_intro">Ini membantu kami memperbaiki pencarian. Hanya yang ada di bawah ini yang dikirim, tanpa akun Anda, dan dihapus setelah 90 hari.</string>

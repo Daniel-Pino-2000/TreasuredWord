@@ -351,6 +351,14 @@
     <string name="search_filter_none_new">Keine Treffer im Neuen Testament</string>
     <string name="search_meaning_loading">Suche nach inhaltlich verwandten Versen…</string>
     <string name="search_meaning_none">Keine weiteren inhaltlich verwandten Verse gefunden.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="one">%1$,d Vers gefunden</item>
+        <item quantity="other">%1$,d Verse gefunden</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">%1$,d inhaltlich verwandter Vers gefunden</item>
+        <item quantity="other">%1$,d inhaltlich verwandte Verse gefunden</item>
+    </plurals>
     <string name="search_report_link">Diese Ergebnisse haben nicht geholfen</string>
     <string name="search_report_title">Diese Suche senden?</string>
     <string name="search_report_intro">So können wir die Suche verbessern. Gesendet wird nur, was unten steht, ohne dein Konto, und es wird nach 90 Tagen gelöscht.</string>

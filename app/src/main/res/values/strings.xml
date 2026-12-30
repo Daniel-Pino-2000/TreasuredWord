@@ -400,6 +400,15 @@
     <!-- TalkBack reads this when a search by meaning takes a moment (#438); the screen shows placeholder results. -->
     <string name="search_meaning_loading">Looking for verses related by meaning…</string>
     <string name="search_meaning_none">No more verses found by meaning.</string>
+    <!-- Only TalkBack reads these two, when a search ends (#650). %1$d = how many verses. The first is for a search of the opened chapters only, or of a corrected spelling; the second for By meaning. -->
+    <plurals name="search_spoken_found">
+        <item quantity="one">%1$,d verse found</item>
+        <item quantity="other">%1$,d verses found</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">%1$,d verse found by meaning</item>
+        <item quantity="other">%1$,d verses found by meaning</item>
+    </plurals>
     <!-- Search (#402): "These results didn't help" under "Related by meaning", and its sheet, which shows everything sent before Send. -->
     <string name="search_report_link">These results didn\'t help</string>
     <string name="search_report_title">Send this search?</string>

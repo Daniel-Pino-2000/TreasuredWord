@@ -374,6 +374,16 @@
     <string name="search_filter_none_new">No hay resultados en el Nuevo Testamento</string>
     <string name="search_meaning_loading">Buscando versículos relacionados por significado…</string>
     <string name="search_meaning_none">No se encontraron más versículos por significado.</string>
+    <plurals name="search_spoken_found">
+        <item quantity="one">%1$,d versículo encontrado</item>
+        <item quantity="many">%1$,d versículos encontrados</item>
+        <item quantity="other">%1$,d versículos encontrados</item>
+    </plurals>
+    <plurals name="search_spoken_found_meaning">
+        <item quantity="one">%1$,d versículo encontrado por significado</item>
+        <item quantity="many">%1$,d versículos encontrados por significado</item>
+        <item quantity="other">%1$,d versículos encontrados por significado</item>
+    </plurals>
     <string name="search_report_link">Estos resultados no me ayudaron</string>
     <string name="search_report_title">¿Enviar esta búsqueda?</string>
     <string name="search_report_intro">Nos ayuda a mejorar la búsqueda. Solo se envía lo que ves abajo, sin tu cuenta, y se borra a los 90 días.</string>
