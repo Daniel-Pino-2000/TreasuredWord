@@ -344,6 +344,7 @@
     <string name="search_topic_strength_query">Ich brauche Kraft</string>
     <string name="search_recent_title">Zuletzt gesucht</string>
     <string name="search_recent_clear">Löschen</string>
+    <string name="search_recent_remove">Aus „Zuletzt gesucht“ entfernen</string>
     <string name="search_filter_whole_bible">Ganze Bibel</string>
     <string name="search_filter_old_testament">Altes Testament</string>
     <string name="search_filter_new_testament">Neues Testament</string>

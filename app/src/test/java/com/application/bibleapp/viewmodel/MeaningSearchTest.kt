@@ -25,6 +25,7 @@ import org.junit.Test
 class MeaningSearchTest {
 
     private val queries = mutableListOf<String>()
+    private val crises = mutableListOf<String>()
     private var answer: SemanticSearchResult = SemanticSearchResult.Found(listOf(VerseRef(40, 6, 34), VerseRef(20, 27, 1)))
     private var version = "kjv"
     private var online = true
@@ -47,7 +48,8 @@ class MeaningSearchTest {
         phoneIsOnline = { online },
         serverWake = serverWake,
         resolvePassages = ::resolvePassages,
-        isCrisis = { it == "I want to die" }
+        isCrisis = { it == "I want to die" },
+        onCrisis = { crises += it }
     )
 
     @Test
@@ -66,6 +68,24 @@ class MeaningSearchTest {
             ),
             search.state.value
         )
+    }
+
+    @Test
+    fun `every query that gets the help card is reported, so Recent can leave it out`() = runTest {
+        val search = meaningSearch()
+
+        search.submit("worry about tomorrow")
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), crises)
+
+        // #652: known only to the server, then only to the phone (offline).
+        answer = SemanticSearchResult.Found(emptyList(), crisis = true)
+        search.submit("a crisis only the server knows")
+        advanceUntilIdle()
+        online = false
+        search.submit("I want to die")
+        advanceUntilIdle()
+        assertEquals(listOf("a crisis only the server knows", "I want to die"), crises)
     }
 
     @Test

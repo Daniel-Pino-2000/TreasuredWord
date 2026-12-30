@@ -337,6 +337,7 @@
     <string name="search_topic_strength_query">어떻게 힘을 얻나요?</string>
     <string name="search_recent_title">최근 검색</string>
     <string name="search_recent_clear">지우기</string>
+    <string name="search_recent_remove">최근 검색에서 삭제</string>
     <string name="search_filter_whole_bible">성경 전체</string>
     <string name="search_filter_old_testament">구약</string>
     <string name="search_filter_new_testament">신약</string>

@@ -336,6 +336,7 @@
     <string name="search_topic_strength_query">关于力量的经文</string>
     <string name="search_recent_title">最近搜索</string>
     <string name="search_recent_clear">清除</string>
+    <string name="search_recent_remove">从最近搜索中移除</string>
     <string name="search_filter_whole_bible">整本圣经</string>
     <string name="search_filter_old_testament">旧约</string>
     <string name="search_filter_new_testament">新约</string>

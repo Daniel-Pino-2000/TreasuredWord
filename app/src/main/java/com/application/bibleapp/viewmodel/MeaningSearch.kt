@@ -81,6 +81,7 @@ data class MeaningSearchState(
  * version change. [isCrisis] is the phone's own check for the help card (#330): all there is when
  * the server can't answer, and online a floor under the server's crisis guide, which once missed
  * "Sana hindi na ako magising" (#444) while the phrases have no false alarm on the routing probes.
+ * [onCrisis] hears of every query that gets the help card, so Recent can leave it out (#652).
  */
 class MeaningSearch(
     private val scope: CoroutineScope,
@@ -90,7 +91,8 @@ class MeaningSearch(
     private val phoneIsOnline: () -> Boolean = { true },
     private val serverWake: ServerWake? = null,
     private val resolvePassages: suspend (List<VerseReference>) -> List<KeyPassage> = { emptyList() },
-    private val isCrisis: (query: String) -> Boolean = { false }
+    private val isCrisis: (query: String) -> Boolean = { false },
+    private val onCrisis: (query: String) -> Unit = {}
 ) {
     private val _state = MutableStateFlow(MeaningSearchState())
     val state: StateFlow<MeaningSearchState> = _state.asStateFlow()
@@ -171,6 +173,7 @@ class MeaningSearch(
      * read, so the card never waits for one or fails with it (#324).
      */
     private fun crisis(query: String, status: MeaningSearchStatus, found: SemanticSearchResult.Found? = null): MeaningSearchState {
+        onCrisis(query)
         val comfort = found?.takeIf { it.crisis }?.keyPassages.orEmpty().ifEmpty { CRISIS_COMFORT_VERSES }
         return MeaningSearchState(query, status, keyPassages = comfort.map { KeyPassage(it) }, crisis = true)
     }

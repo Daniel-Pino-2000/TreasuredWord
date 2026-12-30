@@ -337,6 +337,7 @@
     <string name="search_topic_strength_query">Aku butuh kekuatan</string>
     <string name="search_recent_title">Terbaru</string>
     <string name="search_recent_clear">Hapus</string>
+    <string name="search_recent_remove">Hapus dari Terbaru</string>
     <string name="search_filter_whole_bible">Seluruh Alkitab</string>
     <string name="search_filter_old_testament">Perjanjian Lama</string>
     <string name="search_filter_new_testament">Perjanjian Baru</string>

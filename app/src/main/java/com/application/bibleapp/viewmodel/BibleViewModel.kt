@@ -479,7 +479,8 @@ class BibleViewModel(
                 repository.getChapter(bookId, chapter, versionId)
             }
         },
-        isCrisis = CrisisPhrases::matches
+        isCrisis = CrisisPhrases::matches,
+        onCrisis = { recentSearchList.onCrisis(it) }
     )
 
     // Reporting a search whose results didn't help (#402): only from its sheet, on Send.
@@ -571,9 +572,10 @@ class BibleViewModel(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchExamples(checking = true))
 
-    private val _recentSearches = MutableStateFlow(repository.loadRecentSearches())
-    /** Search's "Recent" list (#440), newest first, on this phone only. */
-    val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
+    private val recentSearchList =
+        RecentSearchList(repository.loadRecentSearches(), repository::saveRecentSearches, CrisisPhrases::matches)
+    /** Search's "Recent" list (#440), newest first, on this phone only, without crisis searches (#652). */
+    val recentSearches: StateFlow<List<String>> = recentSearchList.searches
 
     private val _themeMode = MutableStateFlow(repository.loadThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -1973,18 +1975,13 @@ class BibleViewModel(
      * tile, a mode tap that runs By meaning) and when one of its results is opened, so a search
      * typed and read as it appears counts too, but not every half-typed word that ran on the way.
      */
-    fun rememberSearch(query: String) {
-        val updated = RecentSearches.add(_recentSearches.value, query)
-        if (updated == _recentSearches.value) return
-        _recentSearches.value = updated
-        repository.saveRecentSearches(updated)
-    }
+    fun rememberSearch(query: String) = recentSearchList.add(query)
+
+    /** "Remove from Recent" on one search (#652). */
+    fun removeRecentSearch(query: String) = recentSearchList.remove(query)
 
     /** Recent's Clear (#440). */
-    fun clearRecentSearches() {
-        _recentSearches.value = emptyList()
-        repository.saveRecentSearches(emptyList())
-    }
+    fun clearRecentSearches() = recentSearchList.clear()
 
     /** What reporting the current search would send (#402), or null until search by meaning has answered. */
     fun searchReportDraft(): SearchReportDraft? =

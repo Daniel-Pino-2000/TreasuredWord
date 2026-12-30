@@ -367,6 +367,7 @@
     <string name="search_topic_strength_query">Necesito fuerzas</string>
     <string name="search_recent_title">Recientes</string>
     <string name="search_recent_clear">Borrar</string>
+    <string name="search_recent_remove">Quitar de Recientes</string>
     <string name="search_filter_whole_bible">Toda la Biblia</string>
     <string name="search_filter_old_testament">Antiguo Testamento</string>
     <string name="search_filter_new_testament">Nuevo Testamento</string>
