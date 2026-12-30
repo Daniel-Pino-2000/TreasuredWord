@@ -290,6 +290,19 @@
     <string name="search_part_letters">서신서</string>
     <string name="search_suggestions_title">이런 단어는 어때요?</string>
     <string name="search_no_results">\'%1$s\'에 대한 결과가 없어요</string>
+    <string name="search_no_results_hint">맞춤법을 확인하거나, 의미로 검색해 비슷한 내용의 구절을 찾아보세요.</string>
+    <string name="search_by_meaning">의미로 검색</string>
+    <string name="search_without_quotes">따옴표 없이 검색</string>
+    <string name="search_no_results_so_far">처음 살펴본 %1$,d개 절에는 \'%2$s\'이(가) 없어요. 뒤쪽에 더 있을 수 있어요. 단어를 더 입력해 범위를 좁혀 보세요.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="other">%1$s에는 장이 %2$d개 있어요.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="other">%1$s장에는 절이 %2$d개 있어요.</item>
+    </plurals>
+    <string name="search_verse_left_out">이 절은 %1$s에 없어요. 일부 성경은 이 절을 빼거나 각주에 넣어요.</string>
+    <string name="search_reference_hint">%1$s처럼 한 번에 한 장이나 한 구절씩 찾아보세요.</string>
+    <string name="search_show_all_results">모든 결과 보기</string>
     <string name="search_error">지금은 검색할 수 없어요. 다시 시도해 주세요.</string>
     <string name="search_section_key_passages">핵심 구절</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

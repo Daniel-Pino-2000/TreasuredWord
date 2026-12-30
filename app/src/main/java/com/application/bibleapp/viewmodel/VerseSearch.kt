@@ -6,6 +6,7 @@ import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.data.repository.BibleOrder
 import com.application.bibleapp.data.repository.WordSearchPage
+import com.application.bibleapp.utils.MissingPassage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -49,7 +50,9 @@ data class SearchUiState(
     /** Which [results] have the words together, as a phrase typed without quotation marks (#648). */
     val phraseVerses: Set<VerseRef> = emptySet(),
     /** How far results that come in Bible order (the ESV's) have got (#645); null for all others. */
-    val inBibleOrder: BibleOrder? = null
+    val inBibleOrder: BibleOrder? = null,
+    /** Why the reference searched for isn't in the version (#649); null for anything else. */
+    val missingPassage: MissingPassage? = null
 ) {
     /** [results] are every verse there is, so they can be counted, per book too (#596). */
     val isComplete: Boolean get() = !canLoadMore && !truncated
@@ -329,7 +332,8 @@ class VerseSearch(
             closeMatchesFor = page.closeMatchesFor,
             truncated = page.truncated,
             phraseVerses = page.phraseVerses,
-            inBibleOrder = page.inBibleOrder
+            inBibleOrder = page.inBibleOrder,
+            missingPassage = page.missingPassage
         )
     }
 

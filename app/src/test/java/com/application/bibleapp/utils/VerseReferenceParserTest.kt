@@ -3,6 +3,8 @@ package com.application.bibleapp.utils
 import com.application.bibleapp.data.model.VerseUI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VerseReferenceParserTest {
@@ -105,5 +107,37 @@ class VerseReferenceParserTest {
         assertEquals(listOf(16, 17, 18), chapter.passage(VerseReference(43, 3, 16, 18)).map { it.verse })
         assertEquals(listOf(15, 16, 17, 18), chapter.passage(VerseReference(43, 3)).map { it.verse })
         assertEquals(emptyList<VerseUI>(), chapter.passage(VerseReference(43, 3, 40)))
+    }
+
+    @Test
+    fun `in a one-chapter book the number is the verse (#649)`() {
+        assertEquals(VerseReference(65, 1, 5), parse("Jude 5"))
+        for ((name, id) in listOf("Obadiah" to 31, "Philemon" to 57, "2 John" to 63, "3 John" to 64, "Jude" to 65)) {
+            assertEquals(VerseReference(id, 1, 4), parse("$name 4"))
+            assertEquals(VerseReference(id, 1), parse("$name 1"))
+            assertEquals(VerseReference(id, 1, 4), parse("$name 1:4"))
+        }
+        assertEquals(VerseReference(62, 4), parse("1 John 4"))
+        assertEquals(VerseReference(65, 2, 5), parse("Jude 2:5")) // doesn't exist, and is told so
+    }
+
+    @Test
+    fun `chapter ranges and lists are references Search can't look up (#649)`() {
+        fun unsupported(query: String) = isUnsupportedReference(query, spanish)
+        for (query in listOf("Matthew 5-7", "Matthew 5:3,5", "Juan 3:16; 4:2", "Jude 5-7", "1 Juan 4-5")) assertTrue(query, unsupported(query))
+        for (query in listOf("John 3:16", "Juan 3", "Matthew", "love 5-7", "forgivness", "5-7", "")) assertFalse(query, unsupported(query))
+    }
+
+    @Test
+    fun `a passage that isn't there says why (#649)`() {
+        val john3 = (1..36).filter { it != 20 }.map { VerseUI(id = it, text = "Made-up $it", bookId = 43, chapter = 3, verse = it) }
+
+        assertEquals(MissingPassage.NoVerse(43, 3, 36), missingPassage(VerseReference(43, 3, 99), john3, 21))
+        assertEquals(MissingPassage.LeftOut, missingPassage(VerseReference(43, 3, 20), john3, 21))
+        assertEquals(MissingPassage.NoChapter(43, 21), missingPassage(VerseReference(43, 50), emptyList(), 21))
+        assertEquals(MissingPassage.NoChapter(65, 1), missingPassage(VerseReference(65, 2, 5), emptyList(), 1))
+        // The chapter exists but couldn't be loaded (a licensed version offline), or the book is unknown.
+        assertNull(missingPassage(VerseReference(43, 3, 16), emptyList(), 21))
+        assertNull(missingPassage(VerseReference(43, 3), emptyList(), 0))
     }
 }

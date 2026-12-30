@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -126,6 +128,7 @@ import com.application.bibleapp.components.appSegmentedButtonColors
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.LicensedBibles
 import com.application.bibleapp.data.model.VerseUI
+import com.application.bibleapp.data.repository.LicensedWordSearch
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.ui.theme.HighlightColors
@@ -135,14 +138,17 @@ import com.application.bibleapp.ui.theme.topicTileFill
 import com.application.bibleapp.ui.theme.searchResultCard
 import com.application.bibleapp.utils.AppLanguage
 import com.application.bibleapp.utils.CrisisPhrases
+import com.application.bibleapp.utils.MissingPassage
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.formatVerseReference
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberHelplineUrl
 import com.application.bibleapp.utils.SearchQuery
 import com.application.bibleapp.utils.searchMatchRanges
+import com.application.bibleapp.utils.unquoted
 import com.application.bibleapp.viewmodel.BiblePart
 import com.application.bibleapp.viewmodel.BibleViewModel
+import com.application.bibleapp.viewmodel.NoResultsStep
 import com.application.bibleapp.viewmodel.SearchExamples
 import com.application.bibleapp.viewmodel.groupByPhrase
 import com.application.bibleapp.viewmodel.MeaningSearchState
@@ -179,6 +185,7 @@ fun SearchView(
         state = searchState,
         versionName = bibleViewModel.versionLabel(wordsVersionId),
         onLoadMore = bibleViewModel::onSearchLoadMore,
+        onRetry = bibleViewModel::onSearchSubmit,
         publisherUrl = LicensedBibles.publisherUrl(wordsVersionId),
         notice = LicensedBibles.notice(wordsVersionId),
         onOpenLink = links::openPage
@@ -372,7 +379,7 @@ fun SearchView(
                         onVerseClicked = { bookId, chapter, verse -> openVerse(searchState.query, bookId, chapter, verse) },
                         words = words,
                         onFindHelpline = onFindHelpline.takeIf { crisis },
-                        onRetry = { bibleViewModel.onSearchSubmit() },
+                        onShowAll = { testament = TestamentFilter.WHOLE_BIBLE },
                         placeholders = showPlaceholders
                     )
                     // A licensed version's first verses can all lack the phrase, with more to look at (#648).
@@ -384,8 +391,19 @@ fun SearchView(
                         WordsEmptyState(recent = recent, reference = reference, examples = examples, onSearch = runSearch)
                     }
                     else -> SearchNoResultsState(
-                        query = searchState.query,
-                        note = if (searchState.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, words.versionName) else null
+                        state = searchState,
+                        versionName = words.versionName,
+                        nameOf = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" },
+                        unsupportedReference = remember(searchState.query, bookNames) { bibleViewModel.isUnsupportedReference(searchState.query) },
+                        step = remember(searchState, bookNames) { bibleViewModel.noResultsStep(searchState) },
+                        onStep = { step ->
+                            keyboardController?.hide()
+                            when (step) {
+                                NoResultsStep.RETRY -> bibleViewModel.onSearchSubmit()
+                                NoResultsStep.WITHOUT_QUOTES -> bibleViewModel.searchWithoutQuotes()
+                                NoResultsStep.MEANING -> bibleViewModel.onSearchModeChange(SearchMode.MEANING)
+                            }
+                        }
                     )
                 }
             }
@@ -825,65 +843,101 @@ private fun WordTile(word: String, swatch: Color, onClick: () -> Unit, modifier:
 
 private val WORD_TILE_HEIGHT = 56.dp
 
+/**
+ * "No results for …". A licensed version's search looks at a limited number of verses, and a phrase
+ * may be in none of those (#645): then it can't say there are none.
+ */
 @Composable
-private fun SearchNoResultsState(query: String, note: String? = null) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(Spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.SearchOff,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(R.string.search_no_results, query),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = Spacing.lg)
-        )
-        // A licensed version searched without YouVersion: it may well be in a chapter not opened yet (#378).
-        if (note != null) {
-            Text(
-                text = note,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.md)
-            )
+private fun noResultsTitle(state: SearchUiState): String =
+    if (state.truncated) stringResource(R.string.search_no_results_so_far, LicensedWordSearch.MAX_RESULTS, unquoted(state.query))
+    else stringResource(R.string.search_no_results, unquoted(state.query))
+
+/**
+ * Exact words found nothing (#649): why, when that's known, and the [step] most likely to help.
+ */
+@Composable
+private fun SearchNoResultsState(
+    state: SearchUiState,
+    versionName: String,
+    nameOf: (bookId: Int) -> String,
+    unsupportedReference: Boolean,
+    step: NoResultsStep?,
+    onStep: (NoResultsStep) -> Unit
+) {
+    val missing = state.missingPassage
+    val note = when {
+        // It may well be in a chapter not opened yet (#378).
+        state.savedChaptersOnly -> stringResource(R.string.search_saved_chapters_only, versionName)
+        missing is MissingPassage.NoChapter ->
+            pluralStringResource(R.plurals.search_missing_chapter, missing.chapters, nameOf(missing.bookId), missing.chapters)
+        missing is MissingPassage.NoVerse ->
+            pluralStringResource(R.plurals.search_missing_verse, missing.lastVerse, "${nameOf(missing.bookId)} ${missing.chapter}", missing.lastVerse)
+        missing is MissingPassage.LeftOut -> stringResource(R.string.search_verse_left_out, versionName)
+        unsupportedReference -> stringResource(R.string.search_reference_hint, "${nameOf(JOHN_BOOK_ID)} 3:16-18")
+        step == NoResultsStep.MEANING -> stringResource(R.string.search_no_results_hint)
+        else -> null
+    }
+    SearchMessageState(icon = Icons.Outlined.SearchOff, title = noResultsTitle(state), note = note) {
+        when (step) {
+            NoResultsStep.RETRY -> Button(onClick = { onStep(step) }) { Text(stringResource(R.string.action_retry)) }
+            NoResultsStep.WITHOUT_QUOTES -> Button(onClick = { onStep(step) }) {
+                Text(stringResource(R.string.search_without_quotes), textAlign = TextAlign.Center)
+            }
+            NoResultsStep.MEANING -> Button(onClick = { onStep(step) }) {
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Text(stringResource(R.string.search_by_meaning), textAlign = TextAlign.Center, modifier = Modifier.padding(start = Spacing.sm))
+            }
+            null -> Unit
         }
     }
 }
 
 @Composable
 private fun SearchErrorState(onRetry: () -> Unit) {
+    SearchMessageState(icon = Icons.Outlined.ErrorOutline, title = stringResource(R.string.search_error)) {
+        Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+    }
+}
+
+/**
+ * A message in place of results, centered while it fits. The keyboard leaves little room for it, and
+ * in landscape almost none (#649): so it scrolls, and goes without its icon there and while typing,
+ * which keeps the [action] in view over a portrait keyboard. Scrolling it puts the keyboard away.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchMessageState(icon: ImageVector, title: String, note: String? = null, action: @Composable () -> Unit) {
+    val compact = isCompactHeight() || WindowInsets.isImeVisible
+    val scrollState = rememberScrollState()
+    HideKeyboardOnScroll(scrollState)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(Spacing.xl),
+            .verticalScroll(scrollState)
+            .padding(horizontal = Spacing.xl, vertical = if (compact) Spacing.sm else Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
+        if (!compact) Icon(
+            imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.padding(bottom = Spacing.lg).size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = stringResource(R.string.search_error),
+            text = title,
             style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        if (note != null) Text(
+            text = note,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.md)
+            modifier = Modifier.padding(top = Spacing.sm)
         )
-        TextButton(onClick = onRetry) {
-            Text(stringResource(R.string.action_retry))
-        }
+        Box(Modifier.padding(top = Spacing.md)) { action() }
     }
 }
 
@@ -913,6 +967,8 @@ private class WordsStatus(
     val state: SearchUiState,
     val versionName: String,
     val onLoadMore: () -> Unit,
+    /** Runs the whole search again: only saved chapters were searched, or it failed. */
+    val onRetry: () -> Unit,
     /** A licensed version's publisher site and notice, for the credit under its results (#377). */
     val publisherUrl: String? = null,
     val notice: String? = null,
@@ -939,7 +995,7 @@ private fun WordResultsList(
     onVerseClicked: (bookId: Int, chapter: Int, verse: Int) -> Unit,
     words: WordsStatus,
     onFindHelpline: (() -> Unit)?,
-    onRetry: () -> Unit,
+    onShowAll: () -> Unit,
     placeholders: Boolean
 ) {
     val shown = remember(searchedVerses, testament) { testament.apply(searchedVerses) }
@@ -973,8 +1029,8 @@ private fun WordResultsList(
                 }
                 if (searchedVerses.isEmpty()) when {
                     words.state.isSearching || words.state.isFindingMore -> if (placeholders) placeholderItems()
-                    words.state.hasError || words.state.moreFailed -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = onRetry) }
-                    else -> item(key = "words_none") { SectionNote(stringResource(R.string.search_no_results, query)) }
+                    words.state.hasError || words.state.moreFailed -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = words.onRetry) }
+                    else -> item(key = "words_none") { SectionNote(noResultsTitle(words.state)) }
                 }
             }
             wordsNotes(words)
@@ -984,7 +1040,9 @@ private fun WordResultsList(
                 SectionNote(
                     stringResource(
                         if (testament == TestamentFilter.OLD_TESTAMENT) R.string.search_filter_none_old else R.string.search_filter_none_new
-                    )
+                    ),
+                    onRetry = onShowAll,
+                    action = R.string.search_show_all_results
                 )
             }
             if (spreadShown) item(key = "words_spread") { BibleSpread(shown) }
@@ -1270,9 +1328,9 @@ private fun MeaningResultsList(
     }
 }
 
-/** Scrolling the results puts the keyboard away, so they get the whole screen. */
+/** Scrolling the results (or the message in their place, #649) puts the keyboard away, so they get the whole screen. */
 @Composable
-private fun HideKeyboardOnScroll(listState: LazyListState) {
+private fun HideKeyboardOnScroll(listState: ScrollableState) {
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) keyboardController?.hide()
@@ -1282,7 +1340,8 @@ private fun HideKeyboardOnScroll(listState: LazyListState) {
 /** Above the word results: only saved chapters were searched (#378), or a corrected spelling was (#382). */
 private fun LazyListScope.wordsNotes(words: WordsStatus) {
     if (words.state.savedChaptersOnly) item(key = "words_saved_only") {
-        SectionNote(stringResource(R.string.search_saved_chapters_only, words.versionName))
+        // The connection may be back: this list never becomes the whole search by itself (#649).
+        SectionNote(stringResource(R.string.search_saved_chapters_only, words.versionName), onRetry = words.onRetry)
     }
     words.state.closeMatchesFor?.let { typed ->
         item(key = "words_close_matches") { SectionNote(stringResource(R.string.search_close_matches, typed)) }
@@ -1506,9 +1565,9 @@ private fun SectionHeader(text: String) {
     )
 }
 
-/** One quiet line in place of a section's results, with Retry when trying again may help. */
+/** One quiet line in place of a section's results, with Retry (or another [action]) when it may help. */
 @Composable
-private fun SectionNote(text: String, onRetry: (() -> Unit)? = null) {
+private fun SectionNote(text: String, onRetry: (() -> Unit)? = null, action: Int = R.string.action_retry) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
         Text(
             text = text,
@@ -1516,7 +1575,7 @@ private fun SectionNote(text: String, onRetry: (() -> Unit)? = null) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (onRetry != null) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+            TextButton(onClick = onRetry) { Text(stringResource(action)) }
         }
     }
 }

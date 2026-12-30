@@ -302,4 +302,16 @@ class LicensedWordSearchTest {
         online = false
         assertTrue(search.search("amor").truncated) // offline too
     }
+
+    @Test
+    fun `a phrase none of the verses looked at have isn't said to be nowhere (#649)`() = runTest {
+        // Every verse has both words, never together.
+        repeat(10) { n -> pages += page(*refs(99, start = n * 99 + 1), next = "p${n + 2}") }
+
+        var result = search.search("\"amor el\"")
+        while (result.loadMore != null) result = result.loadMore!!()
+
+        assertEquals(emptyList<VerseUI>(), result.verses)
+        assertTrue(result.truncated)
+    }
 }

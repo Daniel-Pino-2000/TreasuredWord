@@ -26,18 +26,60 @@ data class VerseReference(
  * The book can be the selected version's own name for it ([bookNames], by book id), the English
  * name, a common English abbreviation, or the start of any of those ("Gen", "Yoh") as long as it
  * points at only one book. Case, accents, spaces and dots don't matter.
+ *
+ * In a book of one chapter the number is the verse, as people write it: "Jude 5" is Jude 1:5 (#649).
+ * "Jude 1" stays the chapter, which starts at that verse anyway.
  */
 fun parseVerseReference(query: String, bookNames: Map<Int, String>): VerseReference? {
     val match = REFERENCE.matchEntire(query.trim()) ?: return null
     val (bookText, chapterText, startText, endText) = match.destructured
     val bookId = findBook(bookText, bookNames) ?: return null
     val chapter = chapterText.toIntOrNull()?.takeIf { it > 0 } ?: return null
+    if (startText.isEmpty() && chapter > 1 && BibleBooks.getChapterCount(bookId) == 1) {
+        return VerseReference(bookId = bookId, chapter = 1, startVerse = chapter)
+    }
     return VerseReference(
         bookId = bookId,
         chapter = chapter,
         startVerse = startText.toIntOrNull()?.takeIf { it > 0 },
         endVerse = endText.toIntOrNull()?.takeIf { it > 0 }
     )
+}
+
+/**
+ * Whether [query] is a book and numbers in a form [parseVerseReference] doesn't read: chapter ranges
+ * ("Matthew 5-7") and lists ("Matthew 5:3,5"). No verse has those words, so Search says how to ask (#649).
+ */
+fun isUnsupportedReference(query: String, bookNames: Map<Int, String>): Boolean {
+    val bookText = BOOK_AND_NUMBERS.matchEntire(query.trim())?.groupValues?.get(1) ?: return false
+    return findBook(bookText, bookNames) != null && parseVerseReference(query, bookNames) == null
+}
+
+/** Why a reference finds nothing in a version that could be read (#649). */
+sealed interface MissingPassage {
+    /** The book ends before that chapter: it has [chapters]. */
+    data class NoChapter(val bookId: Int, val chapters: Int) : MissingPassage
+
+    /** The chapter ends before that verse, at verse [lastVerse]. */
+    data class NoVerse(val bookId: Int, val chapter: Int, val lastVerse: Int) : MissingPassage
+
+    /** The chapter goes on past that verse, but the version leaves it out (Acts 8:37 in many). */
+    data object LeftOut : MissingPassage
+}
+
+/**
+ * Why [reference] has no verses, given what its [chapter] has and how many chapters its book has; null
+ * when that isn't known, as with a licensed version's chapter that couldn't be fetched.
+ */
+fun missingPassage(reference: VerseReference, chapter: List<VerseUI>, chapterCount: Int): MissingPassage? {
+    val lastVerse = chapter.mapNotNull { it.verse }.maxOrNull()
+    val start = reference.startVerse
+    return when {
+        lastVerse == null -> MissingPassage.NoChapter(reference.bookId, chapterCount).takeIf { chapterCount in 1 until reference.chapter }
+        start == null -> null
+        start > lastVerse -> MissingPassage.NoVerse(reference.bookId, reference.chapter, lastVerse)
+        else -> MissingPassage.LeftOut
+    }
 }
 
 /**
@@ -62,6 +104,9 @@ private const val LEGACY_PARAGRAPH_MARKER = "¶ "
 // reads as book "1 John" and plain numbers don't parse. Verses follow a ":" or "." (and "," in
 // some languages' convention), a range a hyphen or dash.
 private val REFERENCE = Regex("""^(.*\p{L}.*?)\s*(\d+)(?:\s*[:.,]\s*(\d+)(?:\s*[-–—]\s*(\d+))?)?$""")
+
+/** A name, then only numbers and what goes between them. */
+private val BOOK_AND_NUMBERS = Regex("""^(.*\p{L}.*?)\s*\d[\d\s:.,;–—-]*$""")
 
 /**
  * The book [bookText] names: one of [bookNames] (a version's own names, by book id), the English

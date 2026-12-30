@@ -300,6 +300,23 @@
     <string name="search_part_letters">Lettres</string>
     <string name="search_suggestions_title">Essaie l’un de ceux-ci</string>
     <string name="search_no_results">Aucun résultat pour « %1$s »</string>
+    <string name="search_no_results_hint">Vérifiez l\'orthographe, ou cherchez par le sens pour trouver des versets qui disent quelque chose de semblable.</string>
+    <string name="search_by_meaning">Chercher par le sens</string>
+    <string name="search_without_quotes">Chercher sans guillemets</string>
+    <string name="search_no_results_so_far">Aucun des %1$,d premiers versets examinés ne contient « %2$s ». Il y en a peut-être plus loin. Ajoutez un mot pour préciser la recherche.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="one">%1$s n\'a que %2$d chapitre.</item>
+        <item quantity="many">%1$s a %2$d chapitres.</item>
+        <item quantity="other">%1$s a %2$d chapitres.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="one">%1$s n\'a que %2$d verset.</item>
+        <item quantity="many">%1$s a %2$d versets.</item>
+        <item quantity="other">%1$s a %2$d versets.</item>
+    </plurals>
+    <string name="search_verse_left_out">Ce verset ne figure pas dans la %1$s. Certaines Bibles l\'omettent ou le placent en note de bas de page.</string>
+    <string name="search_reference_hint">Cherchez un seul chapitre ou passage à la fois, par exemple %1$s.</string>
+    <string name="search_show_all_results">Afficher tous les résultats</string>
     <string name="search_error">Impossible de lancer la recherche pour le moment. Réessaie.</string>
     <string name="search_section_key_passages">Passages clés</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

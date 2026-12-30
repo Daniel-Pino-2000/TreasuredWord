@@ -2,6 +2,7 @@ package com.application.bibleapp.data.repository
 
 import com.application.bibleapp.data.model.RecentPlace
 import com.application.bibleapp.data.model.RecentPlaces
+import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.viewmodel.RecentSearches
 import android.content.Context
 import android.util.Log
@@ -66,6 +67,7 @@ import com.application.bibleapp.ui.theme.ReadingSettings
 import com.application.bibleapp.ui.theme.VerseTextScale
 import com.application.bibleapp.utils.NetworkUtils
 import com.application.bibleapp.utils.isoTimestampNow
+import com.application.bibleapp.utils.missingPassage
 import com.application.bibleapp.utils.parseVerseReference
 import com.application.bibleapp.utils.passage
 import com.application.bibleapp.worker.DailyVerseScheduler
@@ -321,15 +323,25 @@ class BibleRepository(
     suspend fun hasSearchMatch(query: String, versionId: String): Boolean =
         BibleDatabaseManager.hasSearchMatch(context, query, versionId)
 
-    /** A reference ("John 3:16", "Jn 3", the version's own book name) finds that passage; anything
-     *  else, or a reference to verses this version doesn't have, is a word search (#59). A licensed
+    /** A reference ("John 3:16", "Jn 3", the version's own book name) finds that passage, or says why
+     *  this version doesn't have it (#649); anything else is a word search (#59). A licensed
      *  version's chapter is fetched for a reference if it isn't saved, and its word search goes
      *  through YouVersion ([LicensedWordSearch], #382), or the ESV's through Crossway ([EsvWordSearch], #377). */
     suspend fun searchVerses(query: String, versionId: String): WordSearchPage =
         withContext(Dispatchers.IO) {
             if (query.isBlank()) return@withContext WordSearchPage(emptyList())
             val reference = parseVerseReference(query, BibleDatabaseManager.getBookNames(context, versionId))
-            val passage = reference?.let { ref -> loadChapter(ref.bookId, ref.chapter, versionId).verses.passage(ref) }
+            val structure = if (reference != null) getChapterStructure(versionId) else emptyMap()
+            // A chapter the version is known not to have is never asked for: a licensed one's would be a request.
+            val chapter = reference
+                ?.takeUnless { ref -> structure[ref.bookId]?.let { ref.chapter !in it } == true }
+                ?.let { ref -> loadChapter(ref.bookId, ref.chapter, versionId).verses }
+                .orEmpty()
+            val passage = reference?.let { chapter.passage(it) }
+            if (reference != null && passage.isNullOrEmpty()) {
+                missingPassage(reference, chapter, structure.chapterCount(reference.bookId))
+                    ?.let { return@withContext WordSearchPage(emptyList(), missingPassage = it) }
+            }
             when {
                 !passage.isNullOrEmpty() -> WordSearchPage(passage)
                 EsvBible.isEsv(versionId) && esv.isAvailable -> esvWordSearch().search(query)

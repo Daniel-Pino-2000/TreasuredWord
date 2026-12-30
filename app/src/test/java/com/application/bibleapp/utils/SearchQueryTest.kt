@@ -105,4 +105,17 @@ class SearchQueryTest {
         assertEquals("\"god s\" love", crosswayQuery("God’s love"))
         assertEquals("\"mercy seat\"", crosswayQuery("mercy-seat"))
     }
+
+    @Test
+    fun `the same words without their quotation marks (#649)`() {
+        assertEquals("love one another", withoutQuotes("\"love one another\""))
+        assertEquals("amor de Dios", withoutQuotes("«amor de Dios»"))
+        assertEquals("Liebe Gottes", withoutQuotes("„Liebe Gottes“"))
+        assertEquals("彼此 相爱", withoutQuotes("「彼此」 相爱"))
+        assertEquals("love one another", withoutQuotes("love \"one another\""))
+        assertTrue(hasQuotes("love \"one"))
+        assertEquals("love one another", unquoted("\"love one another\""))
+        for (query in listOf("love \"one another\"", "\"love\" \"one\"", "\"love", "love", "")) assertEquals(query, unquoted(query))
+        assertFalse(hasQuotes("God's love"))
+    }
 }

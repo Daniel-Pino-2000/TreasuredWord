@@ -329,6 +329,28 @@
     <string name="search_part_letters">Letters</string>
     <string name="search_suggestions_title">Try one of these</string>
     <string name="search_no_results">No results for \"%1$s\"</string>
+    <!-- Exact words found nothing (#649): the line under "No results for …", and the buttons that search the same words another way. -->
+    <string name="search_no_results_hint">Check the spelling, or search by meaning to find verses that say something similar.</string>
+    <string name="search_by_meaning">Search by meaning</string>
+    <string name="search_without_quotes">Search without quotation marks</string>
+    <!-- In place of "No results": a licensed version's search stops after %1$d verses, and none of those had it. %2$s = what was typed. -->
+    <string name="search_no_results_so_far">None of the first %1$,d verses we looked at have \"%2$s\". There may be some further on. Add another word to narrow it down.</string>
+    <!-- Under "No results" for a chapter that doesn't exist ("John 50"). %1$s = the book, %2$d = how many chapters it has. -->
+    <plurals name="search_missing_chapter">
+        <item quantity="one">%1$s has only %2$d chapter.</item>
+        <item quantity="other">%1$s has %2$d chapters.</item>
+    </plurals>
+    <!-- The same for a verse that doesn't exist ("John 3:99"). %1$s = the book and chapter ("John 3"), %2$d = how many verses it has. -->
+    <plurals name="search_missing_verse">
+        <item quantity="one">%1$s has only %2$d verse.</item>
+        <item quantity="other">%1$s has %2$d verses.</item>
+    </plurals>
+    <!-- The same for a verse this version leaves out, such as Acts 8:37. %1$s = the version's short name (BSB). -->
+    <string name="search_verse_left_out">This verse isn\'t in the %1$s. Some Bibles leave it out or put it in a footnote.</string>
+    <!-- The same for "Matthew 5-7" or "Matthew 5:3,5", which can't be looked up. %1$s = an example, "John 3:16-18". -->
+    <string name="search_reference_hint">Look up one chapter or passage at a time, such as %1$s.</string>
+    <!-- Under "No results in the Old Testament" (or New): back to the whole Bible's. -->
+    <string name="search_show_all_results">Show all results</string>
     <string name="search_error">Couldn\'t search right now. Please try again.</string>
     <!-- Search (#320): above "Related by meaning", the passages of the topic guide a search matched. -->
     <string name="search_section_key_passages">Key passages</string>

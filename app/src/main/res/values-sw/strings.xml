@@ -296,6 +296,21 @@
     <string name="search_part_letters">Nyaraka</string>
     <string name="search_suggestions_title">Jaribu mojawapo ya haya</string>
     <string name="search_no_results">Hakuna matokeo ya \"%1$s\"</string>
+    <string name="search_no_results_hint">Angalia tahajia, au tafuta kwa maana ili kupata mistari inayosema jambo linalofanana.</string>
+    <string name="search_by_meaning">Tafuta kwa maana</string>
+    <string name="search_without_quotes">Tafuta bila alama za nukuu</string>
+    <string name="search_no_results_so_far">Hakuna hata mmoja kati ya mistari %1$,d ya kwanza iliyoangaliwa wenye \"%2$s\". Huenda upo mbele zaidi. Ongeza neno lingine ili kupunguza matokeo.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="one">%1$s ina sura %2$d tu.</item>
+        <item quantity="other">%1$s ina sura %2$d.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="one">%1$s ina mstari %2$d tu.</item>
+        <item quantity="other">%1$s ina mistari %2$d.</item>
+    </plurals>
+    <string name="search_verse_left_out">Mstari huu haumo katika %1$s. Baadhi ya Biblia huuacha au huuweka katika tanbihi.</string>
+    <string name="search_reference_hint">Tafuta sura moja au kifungu kimoja kwa wakati mmoja, kama vile %1$s.</string>
+    <string name="search_show_all_results">Onyesha matokeo yote</string>
     <string name="search_error">Imeshindwa kutafuta kwa sasa. Tafadhali jaribu tena.</string>
     <string name="search_section_key_passages">Vifungu muhimu</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->
