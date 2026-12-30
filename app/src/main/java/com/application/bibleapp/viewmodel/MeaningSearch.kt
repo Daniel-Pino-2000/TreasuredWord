@@ -9,6 +9,7 @@ import com.application.bibleapp.data.model.passageIn
 import com.application.bibleapp.data.remote.SemanticSearchResult
 import com.application.bibleapp.data.remote.ServerWake
 import com.application.bibleapp.data.remote.VerseRef
+import com.application.bibleapp.utils.CRISIS_COMFORT_VERSES
 import com.application.bibleapp.utils.VerseReference
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
@@ -42,16 +43,20 @@ enum class MeaningSearchStatus {
  *  KJV when the selected one doesn't have it. */
 data class MeaningVerse(val bookId: Int, val chapter: Int, val verse: Int, val text: String, val versionId: String)
 
-/** One of a matching topic guide's passages (#320), in [versionId] like [MeaningVerse]. */
-data class KeyPassage(val reference: VerseReference, val verses: List<PassageVerse>, val versionId: String)
+/**
+ * One of a matching topic guide's passages (#320), in [versionId] like [MeaningVerse]. A crisis's are
+ * only references, not read from any Bible (null [versionId]), so nothing can keep them away (#643).
+ */
+data class KeyPassage(val reference: VerseReference, val verses: List<PassageVerse> = emptyList(), val versionId: String? = null)
 
 /**
  * The "Related by meaning" section, and the "Key passages" above it when the query matched a topic
  * guide (#320). [query] is the submitted query [results] and [keyPassages] belong to; [results]
  * leaves out the verses [keyPassages] show. [crisis] (#324): the query matched the crisis guide, so
- * the Bible Helper's help card comes first; kept even when the verses couldn't be read. The phone's
- * own crisis phrases (#330) bring it too: alone when the server can't answer (offline,
- * unavailable), and as a floor under the server's flag when it does (#444).
+ * the Bible Helper's help card comes first. The phone's own crisis phrases (#330) bring it too: when
+ * the server can't answer (offline, unavailable), and as a floor under the server's flag when it
+ * does (#444). A crisis has [keyPassages] of comfort in any [status], and never [results]: the verses
+ * closest to "I want to die" are about wanting to die (#643).
  * [suggestAsk] (#401): the server says the query reads like a request for help, so Search offers to
  * ask the Bible Helper; only from the server, so never offline (the Bible Helper needs it anyway).
  */
@@ -111,11 +116,12 @@ class MeaningSearch(
     fun onVersionChange() {
         val current = _state.value
         val found = found ?: return
+        // A crisis shows only references, the same in every translation (#643).
+        if (current.crisis) return
         if (current.status != MeaningSearchStatus.DONE || (found.verses.isEmpty() && found.keyPassages.isEmpty())) return
         val query = current.query
         job?.cancel()
         job = scope.launch {
-            // copy() keeps the help card (#324).
             val done = doneOrNull(query, found) ?: return@launch _state.update { it.copy(status = MeaningSearchStatus.UNAVAILABLE) }
             _state.value = done
         }
@@ -144,9 +150,9 @@ class MeaningSearch(
             _state.value = when (val result = search(query)) {
                 is SemanticSearchResult.Found -> {
                     found = result
-                    // The help card never depends on reading the verses (#324).
-                    doneOrNull(query, result)
-                        ?: MeaningSearchState(query, MeaningSearchStatus.UNAVAILABLE, crisis = result.crisis || isCrisis(query), suggestAsk = result.suggestAsk)
+                    if (result.crisis || isCrisis(query)) crisis(query, MeaningSearchStatus.DONE, result)
+                    else doneOrNull(query, result)
+                        ?: MeaningSearchState(query, MeaningSearchStatus.UNAVAILABLE, suggestAsk = result.suggestAsk)
                 }
                 SemanticSearchResult.Offline -> unanswered(query, MeaningSearchStatus.OFFLINE)
                 SemanticSearchResult.Unavailable -> unanswered(query, MeaningSearchStatus.UNAVAILABLE)
@@ -156,13 +162,23 @@ class MeaningSearch(
 
     /** The server couldn't answer: the help card comes from the phone's own phrases (#330). */
     private fun unanswered(query: String, status: MeaningSearchStatus) =
-        MeaningSearchState(query, status, crisis = isCrisis(query))
+        if (isCrisis(query)) crisis(query, status) else MeaningSearchState(query, status)
+
+    /**
+     * The help card and passages of comfort, nothing else (#643): the server's when its crisis guide
+     * matched, or the phone's own. Another guide's weren't chosen for someone in danger. No Bible is
+     * read, so the card never waits for one or fails with it (#324).
+     */
+    private fun crisis(query: String, status: MeaningSearchStatus, found: SemanticSearchResult.Found? = null): MeaningSearchState {
+        val comfort = found?.takeIf { it.crisis }?.keyPassages.orEmpty().ifEmpty { CRISIS_COMFORT_VERSES }
+        return MeaningSearchState(query, status, keyPassages = comfort.map { KeyPassage(it) }, crisis = true)
+    }
 
     /** [found] read from the phone's Bibles, key passages first, or null when that failed. */
     private suspend fun doneOrNull(query: String, found: SemanticSearchResult.Found): MeaningSearchState? = try {
         val passages = if (found.keyPassages.isEmpty()) emptyList() else resolvePassages(found.keyPassages)
         val verses = resolve(found.verses).withoutKeyPassages(passages)
-        MeaningSearchState(query, MeaningSearchStatus.DONE, verses, passages, found.crisis || isCrisis(query), found.suggestAsk)
+        MeaningSearchState(query, MeaningSearchStatus.DONE, verses, passages, suggestAsk = found.suggestAsk)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

@@ -174,6 +174,10 @@ class VerseSearchTest {
         val crisis = search.search("I want to die")
         assertTrue(crisis.crisis)
         assertEquals(false, crisis.suggestAsk)
+        // No verse that merely sounds like it, only the guide's passages of comfort (#643).
+        assertEquals(emptyList(), crisis.verses)
+        assertEquals(guides.single { it.id == "crisis" }.passages.map { it.first }, crisis.keyPassages)
+        assertEquals(verses.size, search.search("I'm so stressed").verses.size, "other guides keep their verses")
         // With nothing to compare against, no suggestion: no topical index, or no guides.
         assertEquals(false, VerseSearch(fake, translation, keyPassages = KeyPassages(router), topicSource = "no-such-source").search("I'm so stressed").suggestAsk)
         assertEquals(false, VerseSearch(fake, translation, topicSource = topicSource).search("I'm so stressed").suggestAsk)

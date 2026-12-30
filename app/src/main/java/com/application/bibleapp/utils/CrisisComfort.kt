@@ -4,6 +4,7 @@ package com.application.bibleapp.utils
  * The verses of comfort the crisis help card shows (#282). The server's instructions (v5) don't
  * name them, so the card uses one the answer happens to cite, or Psalm 34:18, listed first as the
  * one shown otherwise. If later instructions ask the AI to choose from a list, keep it this list.
+ * Search shows them all under its help card when only the phone recognized the crisis (#643).
  */
 val CRISIS_COMFORT_VERSES: List<VerseReference> = listOf(
     VerseReference(bookId = 19, chapter = 34, startVerse = 18), // despair, wanting to die, self-harm
