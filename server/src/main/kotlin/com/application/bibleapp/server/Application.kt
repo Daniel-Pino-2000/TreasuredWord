@@ -18,6 +18,7 @@ import com.application.bibleapp.server.plugins.configureSecurity
 import com.application.bibleapp.server.plugins.configureSerialization
 import com.application.bibleapp.server.search.EmbeddingProvider
 import com.application.bibleapp.server.search.KeyPassages
+import com.application.bibleapp.server.search.TopicTiles
 import com.application.bibleapp.server.search.VerseSearch
 import com.application.bibleapp.server.search.WorkersAiEmbeddingProvider
 import io.ktor.server.application.Application
@@ -102,7 +103,11 @@ fun Application.serverModule(
     configureRateLimiting(clock)
     configureDatabases()
     startRetentionCleanup(clock)
-    val search = embeddingProvider?.let { VerseSearch(it, clock = clock, keyPassages = keyPassagesRouter?.let(::KeyPassages)) }
+    // Without the tiles' file the app's topic tiles are ordinary searches (#647); never a reason not to start.
+    val tiles = runCatching { TopicTiles.fromResources(VerseSearch.MODEL) }
+        .onFailure { log.warn("Topic tiles off: {}", it.message) }.getOrNull()
+    val keyPassages = keyPassagesRouter?.let { KeyPassages(it, tiles) }
+    val search = embeddingProvider?.let { VerseSearch(it, clock = clock, keyPassages = keyPassages) }
     // Matching a question spends one embedding from search's daily cap (#319).
     val guides = topicRouter?.let { router -> search?.let { TopicGuideMatcher(router, it::embedQuery) } }
     configureRouting(emailSender, aiProvider, search, clock, guides, esv, esvQuota)

@@ -860,7 +860,11 @@ together (reciprocal rank fusion, k = 60), as `docs/semantic_search_eval.md` mea
 query is close to an entry of Nave's Topical Bible (#394), that entry's verses join the fusion as a
 third list; the response is the same either way. A life situation of three or more words that
 matches a topic guide ("my mother died"), and that no verse nearly says already, is ranked by
-closeness to the query and to the guide's passages instead (#592): there the shared words mislead. A
+closeness to the query and to the guide's passages instead (#592): there the shared words mislead.
+A verse "nearly says it" at 0.70 or closer, unless the guide is 0.15 closer still (#647).
+The app's six topic tiles have their guides fixed in `ai/tile_vectors.tsv`: a search at 0.94 or closer to a
+tile's gets that guide's key passages and ranking whatever its length (#647). The crisis guide still
+comes first, except for a tile's own exact words. A
 search in another language gets no full-text list, which only reads English (#635). Only
 references come back: the app shows each verse in the reader's own translation. The query is
 never stored or logged.

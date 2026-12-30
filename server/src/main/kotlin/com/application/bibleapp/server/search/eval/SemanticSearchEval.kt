@@ -9,6 +9,7 @@ import com.application.bibleapp.server.search.EmbeddingKind
 import com.application.bibleapp.server.search.EmbeddingProvider
 import com.application.bibleapp.server.search.Embeddings
 import com.application.bibleapp.server.search.KeyPassages
+import com.application.bibleapp.server.search.TopicTiles
 import com.application.bibleapp.server.search.VerseSearch
 import com.application.bibleapp.server.search.WorkersAiEmbeddingProvider
 import kotlinx.coroutines.delay
@@ -405,7 +406,7 @@ fun main(args: Array<String>) {
     // The guides' phrase vectors are bge-m3's, so Key passages can only be scored with that model.
     val live = variants.firstOrNull { it.name == LIVE_VARIANT }
     if (model == VerseSearch.MODEL && live != null) {
-        val keyPassages = KeyPassages(TopicRouter.fromResources(model))
+        val keyPassages = KeyPassages(TopicRouter.fromResources(model), TopicTiles.fromResources(model))
         fun withPassages(variant: VariantResult) =
             variant.results.map { KeyPassagesResult(it.query, keyPassages.forQuery(queryVectors.vectors.getValue(it.query.id)), it) }
         val onLive = withPassages(live)

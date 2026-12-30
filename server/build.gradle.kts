@@ -167,6 +167,21 @@ tasks.register<JavaExec>("semanticSearchEvalDb") {
     )
 }
 
+// The topic tiles' query vectors (#647), from the evaluation's cache into resources/ai/tile_vectors.tsv.
+// Run it after a tile's search is reworded in the app and docs/semantic_search_eval_tiles.md, once
+// semanticSearchEval has embedded it. No network and no neurons.
+tasks.register<JavaExec>("tileVectors") {
+    group = "build"
+    description = "Copies the topic tiles' cached query vectors into resources/ai/tile_vectors.tsv."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.application.bibleapp.server.search.eval.TileVectorsKt")
+    args(
+        rootProject.file("docs/semantic_search_eval_tiles.md").path,
+        layout.buildDirectory.dir("semantic-search-eval/cache").get().asFile.path,
+        file("src/main/resources/ai/tile_vectors.tsv").path
+    )
+}
+
 tasks.register<JavaExec>("loadVerseSearch") {
     group = "application"
     description = "Loads the search-by-meaning verses and vectors into the database (#287)."

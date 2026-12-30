@@ -76,19 +76,33 @@ class GuideSteering(private val model: String, private val translation: String) 
         const val MIN_WORDS = 3
         /**
          * When a verse is this close, the Bible already says nearly what was typed ("honor your
-         * father and mother", "I'm afraid of dying"), and the ordinary ranking finds it.
+         * father and mother", "I'm afraid of dying"), and the ordinary ranking finds it. Unless the
+         * guide is clearly closer still: see [GUIDE_LEAD].
          */
         const val CLOSE_VERSE = 0.70
+        /**
+         * With a verse that close, the guide still ranks when its nearest phrase is closer than the
+         * verse by this much (#647). A short sentence about a feeling is near some verse whatever it
+         * says: "I feel anxious" and Job 20:2 share little more than their shape.
+         */
+        const val GUIDE_LEAD = 0.15
 
         private val passagePattern = Regex("""^([1-3]?[A-Z]{2,3}) (\d+)(?::(\d+)(?:-(\d+))?)?$""")
         private val han = Regex("""\p{IsHan}""")
 
-        /** Whether [query] is a life situation the matched guide should rank; never the crisis guide's. */
+        /**
+         * Whether [query] is a life situation the matched guide should rank; never the crisis guide's.
+         * A topic tile's search always is, even in two words ("Necesito fuerzas", #647).
+         */
         fun steers(query: String, match: KeyPassages.Match, ranked: Ranked): Boolean =
             match.bestGuidePassages.isNotEmpty() &&
                 VerseSearch.suggestsAsk(match, ranked.closestTopic) &&
-                words(query) >= MIN_WORDS &&
-                ranked.closestVerse != null && ranked.closestVerse < CLOSE_VERSE
+                (match.tile || (words(query) >= MIN_WORDS && !aVerseSaysIt(match, ranked)))
+
+        private fun aVerseSaysIt(match: KeyPassages.Match, ranked: Ranked): Boolean {
+            val verse = ranked.closestVerse ?: return true
+            return verse >= CLOSE_VERSE && (match.closestAsk ?: 0.0) - verse < GUIDE_LEAD
+        }
 
         /** Words by spaces; Chinese has none, so about two characters count as one. */
         internal fun words(query: String): Int {
