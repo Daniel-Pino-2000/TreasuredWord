@@ -1,6 +1,7 @@
 package com.application.bibleapp.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -28,6 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -39,8 +45,8 @@ import com.application.bibleapp.ui.theme.isCompactHeight
 
 /**
  * Outlined search field. Callers filter or search as [searchText] changes; the keyboard's Search
- * key calls [onSearch] (e.g. to skip a debounce) and hides the keyboard, and the trailing ✕ clears
- * the text through [onTextChange].
+ * key, or Enter on a physical keyboard, calls [onSearch] (e.g. to skip a debounce) and hides the
+ * keyboard, and the trailing ✕ clears the text through [onTextChange].
  *
  * With [maxLines] above 1 a long query wraps instead of scrolling sideways out of sight (#443),
  * like Google's search box, and the pill becomes a rounded rectangle once the text takes more
@@ -65,6 +71,11 @@ fun SearchBar(
     val shape = if (!oneLine && lineCount > 1) MaterialTheme.shapes.large else RoundedCornerShape(percent = 50)
 
     val interactionSource = remember { MutableInteractionSource() }
+    val fieldFocused by interactionSource.collectIsFocusedAsState()
+    val submit = {
+        onSearch()
+        keyboardController?.hide()
+    }
     val colors = OutlinedTextFieldDefaults.colors()
     val label: @Composable () -> Unit = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     val leadingIcon: @Composable () -> Unit = { Icon(Icons.Default.Search, contentDescription = null) }
@@ -81,6 +92,17 @@ fun SearchBar(
         // A search is one line: the Search key never adds a new line, and pasted ones become spaces.
         onValueChange = { onTextChange(it.replace(LINE_BREAKS, " ")) },
         modifier = modifier
+            // A field that can wrap takes a physical Enter as a line break, and KeyboardActions only
+            // hears the on-screen key (#651). Not while the ✕ inside the field has the focus: there
+            // Enter presses the ✕.
+            .onPreviewKeyEvent { event ->
+                if (!fieldFocused || (event.key != Key.Enter && event.key != Key.NumPadEnter)) {
+                    return@onPreviewKeyEvent false
+                }
+                // Once per press, however long the key is held.
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submit()
+                true
+            }
             .fillMaxWidth()
             .padding(Spacing.sm)
             // Room for the label where it sits on the border, as OutlinedTextField leaves.
@@ -92,10 +114,7 @@ fun SearchBar(
         textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = {
-            onSearch()
-            keyboardController?.hide()
-        }),
+        keyboardActions = KeyboardActions(onSearch = { submit() }),
         // Never toggles singleLine: that restarts the keyboard's input, which in landscape reopened
         // the keyboard as soon as it closed (#443). Only the height changes.
         singleLine = maxLines <= 1,
