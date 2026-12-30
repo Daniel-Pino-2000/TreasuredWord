@@ -190,7 +190,6 @@ class EsvBibleSource(
 
     companion object {
         private const val TAG = "EsvSource"
-        const val SEARCH_PAGE_SIZE = 20
         private const val MAX_QUERY_LENGTH = 100
         private val WHITESPACE = Regex("""\s+""")
 

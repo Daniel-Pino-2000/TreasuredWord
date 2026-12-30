@@ -279,6 +279,7 @@
         <item quantity="other">Mistari %1$,d katika %2$s</item>
     </plurals>
     <string name="search_count_so_far">Zaidi ya mistari %1$,d katika %2$s</string>
+    <string name="search_count_finding_more">Zaidi ya mistari %1$,d, inatafuta zaidi…</string>
     <string name="search_filter_all">Yote</string>
     <string name="search_filter_old">Kale</string>
     <string name="search_filter_new">Jipya</string>

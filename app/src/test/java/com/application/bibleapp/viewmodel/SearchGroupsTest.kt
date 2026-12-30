@@ -59,6 +59,15 @@ class SearchGroupsTest {
     }
 
     @Test
+    fun `the count says more are being found until all are, or one try fails (#636)`() {
+        assertTrue(SearchUiState(canLoadMore = true).isFindingMore)
+        assertTrue(SearchUiState(canLoadMore = true, isLoadingMore = true, loadsDone = 3).isFindingMore)
+        assertFalse(SearchUiState(canLoadMore = true, moreFailed = true).isFindingMore)
+        assertFalse(SearchUiState(loadsDone = 3).isFindingMore)
+        assertFalse(SearchUiState(truncated = true).isFindingMore)
+    }
+
+    @Test
     fun `the examples are grace and a phrase, and the rest are more to try`() {
         val phrases = searchPhrasesFor("kjv", emptyList())
         val examples = searchExamples(searchSuggestionsFor("kjv", emptyList()) + phrases, phrases)

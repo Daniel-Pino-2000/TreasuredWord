@@ -280,6 +280,7 @@
         <item quantity="other">%1$,d talata sa %2$s</item>
     </plurals>
     <string name="search_count_so_far">Mahigit %1$,d talata sa %2$s</string>
+    <string name="search_count_finding_more">Mahigit %1$,d talata, naghahanap pa…</string>
     <string name="search_filter_all">Lahat</string>
     <string name="search_filter_old">Luma</string>
     <string name="search_filter_new">Bago</string>

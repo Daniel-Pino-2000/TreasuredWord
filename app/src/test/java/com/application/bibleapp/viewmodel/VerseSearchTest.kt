@@ -4,6 +4,7 @@ import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.repository.WordSearchPage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -253,5 +254,98 @@ class VerseSearchTest {
         search.submit() // back to Exact words
         advanceUntilIdle()
         assertEquals("I feel alone" to "kjv", fake.calls.last())
+    }
+
+    /** A licensed version's search: [total] verses, one more with each load, each taking [LOAD_MILLIS]. */
+    private class FakePagedSearch(private val total: Int) {
+        val loads = mutableListOf<String>()
+        var failAt: Int? = null
+
+        fun search(query: String): WordSearchPage = page(query, 1, failed = false)
+
+        private fun page(query: String, count: Int, failed: Boolean): WordSearchPage = WordSearchPage(
+            verses = (1..count).map { VerseUI(id = null, text = "$query $it", bookId = 1, chapter = 1, verse = it) },
+            loadMore = if (count == total) null else ({
+                loads += query
+                delay(LOAD_MILLIS)
+                if (failAt == count + 1) page(query, count, failed = true) else page(query, count + 1, failed = false)
+            }),
+            moreFailed = failed
+        )
+    }
+
+    @Test
+    fun `all results load without a scroll while the screen is shown (#636)`() = runTest {
+        val fake = FakePagedSearch(total = 5)
+        val search = VerseSearch(this, { query, _ -> fake.search(query) }, { "yv-89" })
+        val screen = launch { search.loadAll() }
+
+        search.onQueryChange("amor")
+        search.submit()
+        runCurrent()
+        assertEquals(1, search.state.value.results.size)
+        assertTrue(search.state.value.isFindingMore)
+
+        advanceTimeBy(LOAD_MILLIS + 1)
+        assertEquals(2, search.state.value.results.size)
+        assertFalse(search.state.value.isComplete)
+
+        advanceUntilIdle()
+        assertEquals(5, search.state.value.results.size)
+        assertTrue(search.state.value.isComplete)
+        assertEquals(4, fake.loads.size)
+        screen.cancel()
+    }
+
+    @Test
+    fun `a failed load stops until Retry, which then finds the rest (#636)`() = runTest {
+        val fake = FakePagedSearch(total = 5).apply { failAt = 3 }
+        val search = VerseSearch(this, { query, _ -> fake.search(query) }, { "yv-89" })
+        val screen = launch { search.loadAll() }
+
+        search.onQueryChange("amor")
+        advanceUntilIdle()
+        assertTrue(search.state.value.moreFailed)
+        assertEquals(2, search.state.value.results.size)
+        assertEquals(2, fake.loads.size) // never asked again by itself
+
+        fake.failAt = null
+        search.loadMore()
+        advanceUntilIdle()
+        assertEquals(5, search.state.value.results.size)
+        assertTrue(search.state.value.isComplete)
+        screen.cancel()
+    }
+
+    @Test
+    fun `leaving the screen or searching something else stops the loading (#636)`() = runTest {
+        val fake = FakePagedSearch(total = 50)
+        val search = VerseSearch(this, { query, _ -> fake.search(query) }, { "yv-89" })
+        val screen = launch { search.loadAll() }
+        search.onQueryChange("amor")
+        search.submit()
+        advanceTimeBy(LOAD_MILLIS * 3 + 1)
+
+        search.onQueryChange("gracia")
+        val before = fake.loads.count { it == "amor" }
+        advanceTimeBy(VerseSearch.DEBOUNCE_MILLIS + LOAD_MILLIS * 2 + 1)
+        assertEquals(before, fake.loads.count { it == "amor" })
+        assertTrue(fake.loads.count { it == "gracia" } > 1)
+
+        screen.cancel()
+        advanceUntilIdle()
+        val left = fake.loads.size
+        advanceTimeBy(LOAD_MILLIS * 10)
+        assertEquals(left, fake.loads.size)
+        assertFalse(search.state.value.isComplete)
+
+        val back = launch { search.loadAll() } // coming back carries on
+        advanceUntilIdle()
+        assertTrue(search.state.value.isComplete)
+        back.cancel()
+    }
+
+    private companion object {
+        const val LOAD_MILLIS = 1_000L
     }
 }

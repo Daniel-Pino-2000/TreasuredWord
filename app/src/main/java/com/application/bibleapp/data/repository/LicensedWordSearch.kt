@@ -36,9 +36,11 @@ data class WordSearchPage(
  * it's saved, else fetched and saved the way the reader does it ([loadChapter]), so the next search
  * or read of it costs nothing.
  *
- * To keep requests to YouVersion's per-key limit low, results are resolved [BATCH_SIZE] at a time,
- * the next batch only when the list scrolls near its end, and a batch's missing chapters at most
- * [PARALLEL_CHAPTERS] at once.
+ * Results are resolved [BATCH_SIZE] at a time, so the first ones show at once; the Search screen
+ * then asks for batch after batch until all are found (#636). YouVersion's limit is per app key and
+ * unpublished, so requests are kept low: references come 99 a page, a batch's missing chapters are
+ * fetched at most [PARALLEL_CHAPTERS] at once, a search never looks at more than [MAX_RESULTS]
+ * references (six pages and, if no chapter were saved, about 500 chapters), and the first 429 stops it until Retry.
  *
  * YouVersion ranks the verses that have the words first, then verses that only relate to them
  * ("Melquisedec": its ten verses, then the rest of Hebrews 7). Only the first kind is kept, matched
@@ -78,6 +80,7 @@ class LicensedWordSearch(
         private var pageToken = first.nextPageToken
         private val shown = mutableListOf<VerseUI>()
         private val chapters = mutableMapOf<Pair<Int, Int>, List<VerseUI>>()
+        private var looked = 0
         private var ended = false
         private var full = false
 
@@ -113,8 +116,9 @@ class LicensedWordSearch(
                 kept++
             }
             repeat(resolved) { queue.removeFirst() }
+            looked += resolved
             if (resolved > 0 && kept == 0 && closeMatchesFor == null) ended = true // only related verses from here on
-            if (shown.size >= MAX_RESULTS && !ended) {
+            if (looked >= MAX_RESULTS && !ended) {
                 ended = true
                 full = true
             }
@@ -125,20 +129,33 @@ class LicensedWordSearch(
         private suspend fun loadChapters(batch: List<VerseRef>): Boolean {
             val missing = batch.map { it.bookId to it.chapter }.distinct().filter { it !in chapters }
             val permits = Semaphore(PARALLEL_CHAPTERS)
+            var stop = false // a 429 or offline: don't send the rest of the batch after it (#636)
             val loads = coroutineScope {
-                missing.map { key -> async { permits.withPermit { key to loadChapter(key.first, key.second) } } }.awaitAll()
-            }
+                missing.map { key ->
+                    async {
+                        permits.withPermit {
+                            if (stop) return@withPermit null
+                            val load = loadChapter(key.first, key.second)
+                            if (load.verses.isEmpty() && load.problem.isWorthRetrying) stop = true
+                            key to load
+                        }
+                    }
+                }.awaitAll()
+            }.filterNotNull()
             var failed = false
             loads.forEach { (key, load) ->
                 when {
                     load.verses.isNotEmpty() -> chapters[key] = load.verses
                     // Offline or busy: worth trying again. Anything else won't change, so its verses are skipped.
-                    load.problem == ChapterProblem.OFFLINE || load.problem == ChapterProblem.BUSY -> failed = true
+                    load.problem.isWorthRetrying -> failed = true
                     else -> chapters[key] = emptyList()
                 }
             }
             return failed
         }
+
+        private val ChapterProblem?.isWorthRetrying: Boolean
+            get() = this == ChapterProblem.OFFLINE || this == ChapterProblem.BUSY
 
         private fun page(failed: Boolean): WordSearchPage {
             val left = queue.isNotEmpty() || pageToken != null
@@ -154,10 +171,10 @@ class LicensedWordSearch(
     }
 
     companion object {
-        /** About a screen of results, so the first batch fills the screen and the next waits for a scroll. */
+        /** About a screen of results, so the first ones show without waiting for the rest. */
         const val BATCH_SIZE = 8
         const val PARALLEL_CHAPTERS = 3
-        /** The most a licensed version's search lists, its saved chapters' too. */
+        /** The most references a licensed version's search looks at, and the most its saved chapters' lists. */
         const val MAX_RESULTS = 500
     }
 }

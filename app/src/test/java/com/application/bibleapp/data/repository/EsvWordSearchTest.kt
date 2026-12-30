@@ -30,7 +30,7 @@ class EsvWordSearchTest {
     }
 
     @Test
-    fun `the first page is shown, and the next asked for only when the list scrolls`() = runTest {
+    fun `the first page is shown, and the next asked for by loadMore`() = runTest {
         val (search, asked) = search { page -> EsvSearchPage(listOf(result(page * 2 - 1), result(page * 2)), hasMore = page < 2) }
 
         val first = search.search("made")
@@ -70,6 +70,18 @@ class EsvWordSearchTest {
         assertTrue(failed.moreFailed)
         assertEquals(listOf(1), failed.verses.map { it.verse })
         assertNotNull(failed.loadMore)
+    }
+
+    @Test
+    fun `the server's page of a hundred is a whole search in one query (#636)`() = runTest {
+        val (search, asked) = search { EsvSearchPage((1..100).map { result(it) }, hasMore = true) }
+
+        val page = search.search("made")
+
+        assertEquals(100, page.verses.size)
+        assertNull(page.loadMore)
+        assertTrue(page.truncated)
+        assertEquals(listOf(1), asked)
     }
 
     @Test

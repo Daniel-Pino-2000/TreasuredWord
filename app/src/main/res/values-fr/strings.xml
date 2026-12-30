@@ -283,6 +283,7 @@
         <item quantity="other">%1$,d versets dans %2$s</item>
     </plurals>
     <string name="search_count_so_far">Plus de %1$,d versets dans %2$s</string>
+    <string name="search_count_finding_more">Plus de %1$,d versets, recherche en cours…</string>
     <string name="search_filter_all">Tout</string>
     <string name="search_filter_old">Ancien</string>
     <string name="search_filter_new">Nouveau</string>

@@ -141,7 +141,7 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
   `ESV_BUSY` (HTTP 429) instead of asking Crossway. Each IP also gets at most 20 a minute and 200
   an hour, so one phone can't use up everyone's share. Over a limit the reader shows its "try
   again in a minute" message, and search falls back to the saved chapters. There's no read-ahead
-  for the ESV, and search asks for one page of 20 at a time, as the list scrolls. Render's free
+  for the ESV, and a search asks for one page of 100, Crossway's longest and all the app lists (#636). Render's free
   plan handles this: a chapter is one small request, and nothing is charged at any limit.
 - **Audio (#422):** the API's `GET /v3/passage/audio/?q=…` answers with a redirect to an MP3 of
   Crossway's own recording, read by a person. The server reads that redirect without following
@@ -427,7 +427,7 @@ as for bible.helloao.org, but recheck the form whenever this changes (as with th
 
 - The server's `EsvApiClient` (#377): `GET /v3/passage/html/?q=BBCCC001-BBCCC999` for one chapter
   (verse ids, so one-chapter books need no special name), header `Authorization: Token <key>`;
-  `GET /v3/passage/search/?q=…&page-size=20&page=N` for word search, which returns each verse's
+  `GET /v3/passage/search/?q=…&page-size=100&page=N` for word search, which returns each verse's
   text. The app's `EsvBibleSource` calls our server's `/api/v1/esv/…` routes (docs/api_contract.md)
   and parses the HTML itself (`EsvHtmlParser`); it asks `GET /api/v1/esv/status` twice a day, in
   the background, and offers the ESV only once that says yes. Adding the ESV saves the KJV's book names and verse counts (the API has no index); a
@@ -443,9 +443,12 @@ as for bible.helloao.org, but recheck the form whenever this changes (as with th
   clear the saved chapters of the YouVersion versions in the same release (delete their rows in
   `downloaded_verses`/`downloaded_footnotes`; the book list stays), so they're fetched again.
 - Word search in a YouVersion version uses `GET /v1/search-verses?bible_id=…&query=…&user_intent=text`
-  (#382), which returns references only, most relevant first, 25 a page. `LicensedWordSearch`
-  resolves 8 at a time as the list scrolls: from saved chapters, else by fetching and saving the
-  chapter as the reader does. YouVersion lists verses that only relate to the words after the ones
+  (#382), which returns references only, most relevant first, 99 a page (the API's most). `LicensedWordSearch`
+  resolves 8 at a time, one batch after another while Search is on screen (#636): from saved
+  chapters, else by fetching and saving the chapter as the reader does, 3 at a time. One search
+  looks at about 500 references at most, so it makes at most 6 search requests and, with none of
+  the chapters saved, about 500 chapter requests; a rarer word makes far fewer, and the same search
+  again almost none. The first 429 stops it until the reader taps Retry. YouVersion lists verses that only relate to the words after the ones
   that have them; those are dropped, matched as the phone's own search matches. Offline, or on a 429
   or other failure, it searches the saved chapters instead and says so (#378). The license texts
   put no limit on search, and YouVersion offers this endpoint for licensed Bibles.

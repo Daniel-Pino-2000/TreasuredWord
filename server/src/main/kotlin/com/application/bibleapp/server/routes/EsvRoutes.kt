@@ -30,8 +30,8 @@ import kotlinx.coroutines.CancellationException
 /** The longest ESV search: a few words, as the app sends them. */
 const val ESV_SEARCH_MAX_CHARS = 100
 
-/** The last page the app may ask for: 20 results a page, so 1,000 verses. */
-const val ESV_SEARCH_MAX_PAGE = 50
+/** The last page the app may ask for: 100 results a page, so 1,000 verses. */
+const val ESV_SEARCH_MAX_PAGE = 10
 
 /**
  * The ESV, read through this server (#377), so the ESV API key stays here instead of in every

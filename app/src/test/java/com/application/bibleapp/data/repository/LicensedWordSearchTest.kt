@@ -24,6 +24,7 @@ class LicensedWordSearchTest {
     private val chapterRequests = mutableListOf<Pair<Int, Int>>()
     private val saved = mutableSetOf<Pair<Int, Int>>()
     private val busyChapters = mutableSetOf<Pair<Int, Int>>()
+    private var busyAsked = 0
     private var online = true
     private var searchFails: Exception? = null
     /** Verses whose text has the word "amor"; null: every verse has it. */
@@ -48,7 +49,10 @@ class LicensedWordSearchTest {
             val key = bookId to chapter
             when {
                 key in saved -> ChapterLoad(chapterText(bookId, chapter))
-                key in busyChapters -> ChapterLoad(emptyList(), ChapterProblem.BUSY)
+                key in busyChapters -> {
+                    busyAsked++
+                    ChapterLoad(emptyList(), ChapterProblem.BUSY)
+                }
                 else -> {
                     chapterRequests += key
                     saved += key
@@ -88,7 +92,7 @@ class LicensedWordSearchTest {
     }
 
     @Test
-    fun `only the first batch is resolved, the rest as the list scrolls`() = runTest {
+    fun `the first batch comes at once, the rest a batch at a time`() = runTest {
         pages += page(*refs(20))
 
         val first = search.search("amor")
@@ -195,5 +199,32 @@ class LicensedWordSearchTest {
         assertEquals(12, retried.verses.size)
         assertFalse(retried.moreFailed)
         assertNull(retried.loadMore)
+    }
+
+    @Test
+    fun `after a 429 the rest of the batch isn't asked for (#636)`() = runTest {
+        pages += page(*refs(16))
+        val first = search.search("amor")
+        busyChapters += (9..16).map { 43 to it }
+        chapterRequests.clear()
+
+        val failed = first.loadMore!!()
+
+        assertTrue(failed.moreFailed)
+        assertEquals(8, failed.verses.size)
+        assertEquals(1, busyAsked) // the fake answers at once, so the first refusal stops the rest
+    }
+
+    @Test
+    fun `one search never looks at more than its limit (#636)`() = runTest {
+        matching = (1..2000).filter { it % 8 == 1 }.map { VerseRef(43, it, 1) }.toSet() // one in eight has the word
+        repeat(10) { n -> pages += page(*refs(99, start = n * 99 + 1), next = "p${n + 2}") }
+
+        var result = search.search("amor")
+        while (result.loadMore != null) result = result.loadMore!!()
+
+        assertTrue(result.truncated)
+        assertEquals(6, pageRequests.size)
+        assertTrue(chapterRequests.size < LicensedWordSearch.MAX_RESULTS + LicensedWordSearch.BATCH_SIZE)
     }
 }

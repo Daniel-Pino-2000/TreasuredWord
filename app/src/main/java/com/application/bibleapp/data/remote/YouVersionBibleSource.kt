@@ -113,7 +113,7 @@ class YouVersionBibleSource(
         val path = buildString {
             append("/v1/search-verses?bible_id=").append(yvId)
             append("&query=").append(query.take(MAX_QUERY_LENGTH).encodeURLParameter())
-            append("&user_intent=text&page_size=").append(pageSize.coerceIn(1, 99))
+            append("&user_intent=text&page_size=").append(pageSize.coerceIn(1, SEARCH_PAGE_SIZE))
             if (pageToken != null) append("&page_token=").append(pageToken.encodeURLParameter())
         }
         val page = HttpClientProvider.json.decodeFromString(SearchDto.serializer(), get(path))
@@ -180,7 +180,8 @@ class YouVersionBibleSource(
         const val TAG = "YouVersionAPI"
         const val CHAPTER_TIMEOUT_MS = 20_000L
         const val INDEX_TIMEOUT_MS = 60_000L
-        const val SEARCH_PAGE_SIZE = 25
+        /** The API's most (developers.youversion.com/api/search, 2026-12-29): fewer requests a search (#636). */
+        const val SEARCH_PAGE_SIZE = 99
         const val MAX_QUERY_LENGTH = 100
     }
 }

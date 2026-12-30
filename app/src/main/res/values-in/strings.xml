@@ -273,6 +273,7 @@
         <item quantity="other">%1$,d ayat di %2$s</item>
     </plurals>
     <string name="search_count_so_far">Lebih dari %1$,d ayat di %2$s</string>
+    <string name="search_count_finding_more">Lebih dari %1$,d ayat, mencari lagi…</string>
     <string name="search_filter_all">Semua</string>
     <string name="search_filter_old">Lama</string>
     <string name="search_filter_new">Baru</string>
