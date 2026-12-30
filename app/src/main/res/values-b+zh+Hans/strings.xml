@@ -289,6 +289,19 @@
     <string name="search_part_letters">书信</string>
     <string name="search_suggestions_title">试试这些</string>
     <string name="search_no_results">没有找到“%1$s”的结果</string>
+    <string name="search_no_results_hint">请检查拼写，或按意思搜索，查找内容相近的经文。</string>
+    <string name="search_by_meaning">按意思搜索</string>
+    <string name="search_without_quotes">不加引号搜索</string>
+    <string name="search_no_results_so_far">在查看的前 %1$,d 节经文中没有找到“%2$s”，后面可能还有。再加一个词可缩小范围。</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="other">%1$s共有 %2$d 章。</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="other">%1$s 章共有 %2$d 节。</item>
+    </plurals>
+    <string name="search_verse_left_out">%1$s 中没有这节经文。有些圣经会省略它，或把它放在脚注中。</string>
+    <string name="search_reference_hint">请一次只查找一章或一段经文，例如 %1$s。</string>
+    <string name="search_show_all_results">显示所有结果</string>
     <string name="search_error">暂时无法搜索，请重试。</string>
     <string name="search_section_key_passages">重点经文</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

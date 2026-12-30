@@ -297,6 +297,21 @@
     <string name="search_part_letters">Mga sulat</string>
     <string name="search_suggestions_title">Subukan ang isa sa mga ito</string>
     <string name="search_no_results">Walang resulta para sa \"%1$s\"</string>
+    <string name="search_no_results_hint">Tingnan ang baybay, o maghanap ayon sa kahulugan para makakita ng mga talatang may katulad na sinasabi.</string>
+    <string name="search_by_meaning">Maghanap ayon sa kahulugan</string>
+    <string name="search_without_quotes">Maghanap nang walang panipi</string>
+    <string name="search_no_results_so_far">Wala sa unang %1$,d talatang tiningnan ang may \"%2$s\". Baka mayroon pa sa mga kasunod. Magdagdag ng isa pang salita para paliitin ang paghahanap.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="one">%2$d lang ang kabanata ng %1$s.</item>
+        <item quantity="other">May %2$d kabanata ang %1$s.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="one">%2$d lang ang talata ng %1$s.</item>
+        <item quantity="other">May %2$d talata ang %1$s.</item>
+    </plurals>
+    <string name="search_verse_left_out">Wala ang talatang ito sa %1$s. May mga Bibliang hindi ito isinasama o inilalagay ito sa talababa.</string>
+    <string name="search_reference_hint">Maghanap ng isang kabanata o sipi sa bawat pagkakataon, gaya ng %1$s.</string>
+    <string name="search_show_all_results">Ipakita ang lahat ng resulta</string>
     <string name="search_error">Hindi makapaghanap ngayon. Pakisubukan ulit.</string>
     <string name="search_section_key_passages">Mga pangunahing talata</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

@@ -111,7 +111,9 @@ import com.application.bibleapp.R
 import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.CrisisPhrases
 import com.application.bibleapp.utils.VerseReference
+import com.application.bibleapp.utils.isUnsupportedReference
 import com.application.bibleapp.utils.parseVerseReference
+import com.application.bibleapp.utils.withoutQuotes
 import com.application.bibleapp.data.local.NoContentException
 import com.application.bibleapp.data.local.NoInternetException
 
@@ -1935,6 +1937,20 @@ class BibleViewModel(
     /** A verse reference ("John 3:16"): its result is the passage itself, so no words are marked
      *  in it and the testament chips have nothing to filter (#440). */
     fun isVerseReference(query: String): Boolean = parseVerseReference(query, _bookNames.value) != null
+
+    /** What the "No results" page offers for [state] (#649); null when nothing would help. */
+    fun noResultsStep(state: SearchUiState): NoResultsStep? =
+        noResultsStep(state) { isVerseReference(it) || isUnsupportedReference(it) }
+
+    /** Several chapters or a list of verses ("Matthew 5-7"), which Search can't look up yet (#649). */
+    fun isUnsupportedReference(query: String): Boolean = isUnsupportedReference(query, _bookNames.value)
+
+    /** Searches the same words without their quotation marks (#649), still as Exact words. */
+    fun searchWithoutQuotes() {
+        searchModeChoice = SearchMode.WORDS
+        onSearchQueryChange(withoutQuotes(verseSearch.query.value))
+        onSearchSubmit()
+    }
 
     /** Retry after more results couldn't be loaded (a licensed version, #382). */
     fun onSearchLoadMore() = verseSearch.loadMore()

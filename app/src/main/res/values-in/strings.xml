@@ -290,6 +290,19 @@
     <string name="search_part_letters">Surat-surat</string>
     <string name="search_suggestions_title">Coba salah satu ini</string>
     <string name="search_no_results">Tidak ada hasil untuk \"%1$s\"</string>
+    <string name="search_no_results_hint">Periksa ejaannya, atau cari menurut makna untuk menemukan ayat dengan isi yang serupa.</string>
+    <string name="search_by_meaning">Cari menurut makna</string>
+    <string name="search_without_quotes">Cari tanpa tanda kutip</string>
+    <string name="search_no_results_so_far">Tidak satu pun dari %1$,d ayat pertama yang diperiksa memuat \"%2$s\". Mungkin ada di ayat selanjutnya. Tambahkan kata lain untuk mempersempit pencarian.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="other">%1$s memiliki %2$d pasal.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="other">%1$s memiliki %2$d ayat.</item>
+    </plurals>
+    <string name="search_verse_left_out">Ayat ini tidak ada di %1$s. Beberapa Alkitab menghilangkannya atau menaruhnya di catatan kaki.</string>
+    <string name="search_reference_hint">Cari satu pasal atau bagian saja sekali jalan, misalnya %1$s.</string>
+    <string name="search_show_all_results">Tampilkan semua hasil</string>
     <string name="search_error">Tidak dapat mencari saat ini. Coba lagi.</string>
     <string name="search_section_key_passages">Ayat-ayat kunci</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

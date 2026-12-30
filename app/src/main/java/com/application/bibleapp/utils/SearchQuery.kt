@@ -9,6 +9,19 @@ internal const val OPENING_QUOTES = "\"“”„«»‹›「『"
 /** Any of them may end one too („…“ in German, »…«), and these only end one. */
 private const val CLOSING_QUOTES = "$OPENING_QUOTES」』"
 
+/** Whether [query] keeps words together with quotation marks (#648). */
+fun hasQuotes(query: String): Boolean = query.any { it in OPENING_QUOTES }
+
+/** [query] to show inside quotation marks: without its own, when they're around all of it (#649). */
+fun unquoted(query: String): String {
+    val inside = query.drop(1).dropLast(1)
+    return if (hasQuotes(query.take(1)) && query.last() in CLOSING_QUOTES && withoutQuotes(query) == inside) inside else query
+}
+
+/** [query] with its words free to be anywhere in the verse: the next try when a phrase finds nothing (#649). */
+fun withoutQuotes(query: String): String =
+    query.map { if (it in CLOSING_QUOTES) ' ' else it }.joinToString("").trim().replace("\\s+".toRegex(), " ")
+
 /**
  * One thing an Exact words search looks for: a word, or words that must stand together, in order.
  * [parts] are normalized ([normalizeForSearch]). More than one is a phrase in quotation marks

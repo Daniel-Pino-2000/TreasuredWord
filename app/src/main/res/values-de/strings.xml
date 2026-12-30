@@ -295,6 +295,21 @@
     <string name="search_part_letters">Briefe</string>
     <string name="search_suggestions_title">Probier eins davon</string>
     <string name="search_no_results">Keine Ergebnisse für „%1$s“</string>
+    <string name="search_no_results_hint">Prüf die Schreibweise oder such nach Bedeutung, um Verse mit ähnlicher Aussage zu finden.</string>
+    <string name="search_by_meaning">Nach Bedeutung suchen</string>
+    <string name="search_without_quotes">Ohne Anführungszeichen suchen</string>
+    <string name="search_no_results_so_far">In den ersten %1$,d durchsuchten Versen kommt „%2$s“ nicht vor. Vielleicht steht es weiter hinten. Füge ein weiteres Wort hinzu, um die Suche einzugrenzen.</string>
+    <plurals name="search_missing_chapter">
+        <item quantity="one">%1$s hat nur %2$d Kapitel.</item>
+        <item quantity="other">%1$s hat %2$d Kapitel.</item>
+    </plurals>
+    <plurals name="search_missing_verse">
+        <item quantity="one">%1$s hat nur %2$d Vers.</item>
+        <item quantity="other">%1$s hat %2$d Verse.</item>
+    </plurals>
+    <string name="search_verse_left_out">Dieser Vers steht nicht in der %1$s. Manche Bibeln lassen ihn weg oder setzen ihn in eine Fußnote.</string>
+    <string name="search_reference_hint">Such immer nur ein Kapitel oder eine Stelle auf einmal, zum Beispiel %1$s.</string>
+    <string name="search_show_all_results">Alle Ergebnisse anzeigen</string>
     <string name="search_error">Die Suche hat gerade nicht geklappt. Bitte versuch es noch einmal.</string>
     <string name="search_section_key_passages">Wichtige Bibelstellen</string>
     <!-- Search's offer of the Bible Helper when a search reads like a request for help (#401) -->

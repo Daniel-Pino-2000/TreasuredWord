@@ -3,6 +3,7 @@ package com.application.bibleapp.data.repository
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.data.remote.YouVersionSearchPage
+import com.application.bibleapp.utils.MissingPassage
 import com.application.bibleapp.utils.SearchQuery
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
  * find, so its size isn't how many the version has (#596). [phraseVerses] are the ones with the
  * search's words together, when several were typed without quotation marks (#648), see [markPhrases].
  * [inBibleOrder] is there when more results come in Bible order (the ESV's), not best first.
+ * [missingPassage] is why a reference found nothing, when the version doesn't have it (#649).
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
@@ -32,7 +34,8 @@ data class WordSearchPage(
     val closeMatchesFor: String? = null,
     val truncated: Boolean = false,
     val phraseVerses: Set<VerseRef> = emptySet(),
-    val inBibleOrder: BibleOrder? = null
+    val inBibleOrder: BibleOrder? = null,
+    val missingPassage: MissingPassage? = null
 )
 
 /**
