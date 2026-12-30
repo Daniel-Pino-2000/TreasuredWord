@@ -141,7 +141,11 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
   `ESV_BUSY` (HTTP 429) instead of asking Crossway. Each IP also gets at most 20 a minute and 200
   an hour, so one phone can't use up everyone's share. Over a limit the reader shows its "try
   again in a minute" message, and search falls back to the saved chapters. There's no read-ahead
-  for the ESV, and a search asks for one page of 100, Crossway's longest and all the app lists (#636). Render's free
+  for the ESV. A search asks for pages of 100, Crossway's longest (#636), one after another while
+  Search is on screen, up to the 500 verses one page may show (#645): one query for a word in up to
+  100 verses, three for "wicked", five at most (words in over 400 verses, like "love"). So a minute
+  has room for 12 searches of the commonest words by everyone together (4 from one IP), an hour for
+  200 and a day for 1,000; past a limit the list keeps what it has and offers Retry. Render's free
   plan handles this: a chapter is one small request, and nothing is charged at any limit.
 - **Audio (#422):** the API's `GET /v3/passage/audio/?q=…` answers with a redirect to an MP3 of
   Crossway's own recording, read by a person. The server reads that redirect without following
@@ -162,7 +166,7 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
 | For individuals and non-commercial organizations, consistent with the statement of faith on api.esv.org | The developer, as an individual, for a free app; the same Core Beliefs basics the app confirmed to YouVersion |
 | Mobile apps allowed "without formal permission" when the general conditions are met; the "license to organizations, not to individuals" policy is for formal licenses beyond them | Nothing beyond the standard conditions is used |
 | **Store at most 500 verses, or half of any book, whichever is less** | The server keeps no ESV text at all: each chapter goes straight back to the app, and the ESV routes are left out of the request log (`Monitoring.kt`). On the phone, `EsvStorage`: after each saved chapter the oldest go until at most 500 verses remain and no book has more than half its verses saved. A chapter that's more than half its book (Jude and the other one-chapter books, Haggai 2) is shown but never saved, only held in memory while the app runs (`unsavedEsvChapters`). Crossway "encourages" clearing the cache periodically; dropping the oldest does that |
-| Display at most 500 verses, or half a book, on one page | A chapter at a time (Psalm 119 is 176 verses); search lists at most 100 results (`EsvWordSearch.MAX_RESULTS`) |
+| Display at most 500 verses, or half a book, on one page | A chapter at a time (Psalm 119 is 176 verses); search lists at most 500 verses (`EsvWordSearch.MAX_RESULTS`, #645), from the whole Bible in Bible order: a word common enough to be in half of a book fills the 500 across many books, or stops early in a long one |
 | Don't change the words; headings, footnotes and verse numbers may be left out | `EsvHtmlParser` only drops the markup and the printed numbers. Footnotes and headings are kept |
 | **The ESV copyright notice and "ESV" with the text; a link to www.esv.org on each page that uses it** | The chapter credit shows Crossway's current notice word for word (`EsvBible.NOTICE`, from crossway.org/permissions) with an esv.org link; word-search results end with the "ESV" tag linked to esv.org and the notice; Copy and Share add "(ESV)" and `https://www.esv.org` |
 | Not translated in whole or in part into any other language | Nothing translates Bible text |

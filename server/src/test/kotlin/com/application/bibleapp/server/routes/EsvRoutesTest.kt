@@ -75,7 +75,7 @@ class EsvRoutesTest {
         }
         override suspend fun search(query: String, page: Int): EsvSearchResults {
             calls += "search $query $page"
-            return EsvSearchResults(page, 2, listOf(EsvSearchHit("John 1:1", "made-up")))
+            return EsvSearchResults(page, 2, listOf(EsvSearchHit("John 1:1", "made-up")), totalResults = 145)
         }
         override suspend fun chapterAudioUrl(bookId: Int, chapter: Int): String? {
             calls += "audio $bookId:$chapter"
@@ -202,6 +202,7 @@ class EsvRoutesTest {
         val body = response.body<EsvSearchResponse>()
         assertEquals(2, body.page)
         assertEquals(2, body.totalPages)
+        assertEquals(145, body.totalResults)
         assertEquals("John 1:1", body.results.single().reference)
         assertEquals(listOf("search in the beginning 2"), fake.calls, "trimmed")
     }

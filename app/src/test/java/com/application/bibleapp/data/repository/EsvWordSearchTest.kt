@@ -72,28 +72,61 @@ class EsvWordSearchTest {
         assertNotNull(failed.loadMore)
     }
 
+    /** A hundred made-up verses a page, as the server sends them: a chapter of [book] each. */
+    private fun fullPage(page: Int, book: Int = page, total: Int? = null, hasMore: Boolean = true) =
+        EsvSearchPage((1..100).map { EsvSearchResult(VerseRef(book, page, it), "Made-up verse") }, hasMore, total)
+
     @Test
-    fun `the server's page of a hundred is a whole search in one query (#636)`() = runTest {
-        val (search, asked) = search { EsvSearchPage((1..100).map { result(it) }, hasMore = true) }
+    fun `a common word is listed whole, a query for every hundred verses (#645)`() = runTest {
+        val (search, asked) = search { page ->
+            if (page < 3) fullPage(page, total = 245) else EsvSearchPage((1..45).map { result(it) }, hasMore = false, total = 245)
+        }
 
-        val page = search.search("made")
+        var page = search.search("made")
+        assertEquals(BibleOrder(VerseRef(1, 1, 100), total = 245, fits = true), page.inBibleOrder)
+        assertFalse(page.truncated)
+        while (page.loadMore != null) page = page.loadMore!!.invoke()
 
-        assertEquals(100, page.verses.size)
-        assertNull(page.loadMore)
-        assertTrue(page.truncated)
-        assertEquals(listOf(1), asked)
+        assertEquals(245, page.verses.size)
+        assertFalse(page.truncated)
+        assertEquals(listOf(1, 2, 3), asked)
     }
 
     @Test
-    fun `no more than a hundred results are listed`() = runTest {
-        val (search, _) = search { page -> EsvSearchPage((1..20).map { result((page - 1) * 20 + it) }, hasMore = true) }
+    fun `no more than five hundred are listed, for five queries, and it says where it stopped (#645)`() = runTest {
+        val (search, asked) = search { page -> fullPage(page, total = 1234) }
 
         var page = search.search("made")
         while (page.loadMore != null) page = page.loadMore!!.invoke()
 
         assertEquals(EsvWordSearch.MAX_RESULTS, page.verses.size)
-        assertTrue(page.truncated) // so Search doesn't say the ESV has just a hundred (#596)
+        assertTrue(page.truncated) // so Search doesn't say the ESV has just five hundred (#596)
         assertFalse(page.moreFailed)
+        assertEquals(BibleOrder(VerseRef(5, 5, 100), total = 1234, fits = false), page.inBibleOrder)
+        assertEquals(listOf(1, 2, 3, 4, 5), asked)
+    }
+
+    @Test
+    fun `verses left out never cost more queries, and end the exact total (#645)`() = runTest {
+        val (search, asked) = search { page ->
+            val sent = fullPage(page, total = 1234)
+            sent.copy(results = sent.results.map { if (it.ref.verse % 2 == 0) it.copy(text = "Another verse") else it })
+        }
+
+        var page = search.search("made")
+        assertNull(page.inBibleOrder!!.total)
+        while (page.loadMore != null) page = page.loadMore!!.invoke()
+
+        assertEquals(250, page.verses.size)
+        assertTrue(page.truncated)
+        assertEquals(5, asked.size)
+    }
+
+    @Test
+    fun `a result that couldn't be read ends the exact total too (#645)`() = runTest {
+        val (search, _) = search { EsvSearchPage(listOf(result(1)), hasMore = true, total = 300, received = 2) }
+
+        assertNull(search.search("made").inBibleOrder!!.total)
     }
 
     @Test

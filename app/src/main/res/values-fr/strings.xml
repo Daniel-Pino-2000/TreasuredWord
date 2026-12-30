@@ -284,6 +284,12 @@
     </plurals>
     <string name="search_count_so_far">Plus de %1$,d versets dans %2$s</string>
     <string name="search_count_finding_more">Plus de %1$,d versets, recherche en cours…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%1$,d versets dans %2$s, les %3$,d premiers sont affichés</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">Les %1$,d premiers versets sont affichés, jusqu\'à %2$s. Ajoutez un mot pour préciser la recherche.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">Les %1$,d premiers versets sont affichés. Ajoutez un mot pour préciser la recherche.</string>
     <string name="search_group_phrase">Versets avec cette expression</string>
     <string name="search_group_words">Autres versets avec tous les mots</string>
     <string name="search_filter_all">Tout</string>

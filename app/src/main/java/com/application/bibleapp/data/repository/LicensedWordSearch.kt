@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
  * corrected spelling instead. [truncated] is a list that stopped at its limit with more verses to
  * find, so its size isn't how many the version has (#596). [phraseVerses] are the ones with the
  * search's words together, when several were typed without quotation marks (#648), see [markPhrases].
+ * [inBibleOrder] is there when more results come in Bible order (the ESV's), not best first.
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
@@ -30,8 +31,16 @@ data class WordSearchPage(
     val savedChaptersOnly: Boolean = false,
     val closeMatchesFor: String? = null,
     val truncated: Boolean = false,
-    val phraseVerses: Set<VerseRef> = emptySet()
+    val phraseVerses: Set<VerseRef> = emptySet(),
+    val inBibleOrder: BibleOrder? = null
 )
+
+/**
+ * How far a search that goes through the Bible in order has got (#645): every result as far as
+ * [upTo] is there, and none after it. [total] is how many there are in the whole version, when that's
+ * known; [fits] when all of them will be listed.
+ */
+data class BibleOrder(val upTo: VerseRef, val total: Int? = null, val fits: Boolean = false)
 
 /**
  * This search with its [WordSearchPage.phraseVerses], now and after every load, for all kinds of

@@ -49,7 +49,7 @@ class EsvApiClientTest {
             body = """{"page":2,"total_pages":3,"total_results":45,"results":[{"reference":"John 1:1","content":"made-up"}]}"""
         ).search("word", 2)
 
-        assertEquals(EsvSearchResults(2, 3, listOf(EsvSearchHit("John 1:1", "made-up"))), found)
+        assertEquals(EsvSearchResults(2, 3, listOf(EsvSearchHit("John 1:1", "made-up")), totalResults = 45), found)
         assertEquals("word", requests.single().url.parameters["q"])
         assertEquals("100", requests.single().url.parameters["page-size"])
     }

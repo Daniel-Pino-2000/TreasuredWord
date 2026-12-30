@@ -453,7 +453,8 @@ private fun SearchModeSwitch(
 /**
  * Over Exact words' results (#596): how many verses there are, and the testament chips. Side by
  * side in landscape, which has no room for two lines. Until a licensed version has listed all it
- * has, the count is "20+", "finding more" while it does (#636), and the chips have none.
+ * has, the count is "20+", "finding more" while it does (#636), or the ESV's own total (#645), and the
+ * chips have none.
  */
 @Composable
 private fun WordsSummary(
@@ -467,9 +468,12 @@ private fun WordsSummary(
     val showCount = !state.savedChaptersOnly && state.closeMatchesFor == null
     val count: @Composable (Modifier) -> Unit = { countModifier ->
         val found = state.results.size
+        val total = state.inBibleOrder?.total
         Text(
             text = when {
                 state.isComplete -> pluralStringResource(R.plurals.search_count, found, found, versionName)
+                // Crossway says how many there are before they're all listed (#645).
+                total != null -> stringResource(R.string.search_count_of_total, total, versionName, found)
                 state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
                 else -> stringResource(R.string.search_count_so_far, found, versionName)
             },
@@ -942,9 +946,10 @@ private fun WordResultsList(
     val groups = remember(shown, phraseVerses, paged) { groupByPhrase(shown, phraseVerses, paged) }
     val searched = remember(query) { SearchQuery.parse(query) }
     // While a licensed version's results arrive, the bar is there from the first one and fills in
-    // (#636), so it never pushes the list down later. Not for a single load that hit its limit (the
-    // ESV's): its first hundred say little about the rest.
-    val spreadShown = showSpread && if (paged) shown.isNotEmpty() else words.state.isComplete && shown.size > 1
+    // (#636), so it never pushes the list down later.
+    val spreadShown = showSpread && words.state.canShowSpread(testament) && if (paged) shown.isNotEmpty() else shown.size > 1
+    // Paged results repeat a book's header, unless they come in Bible order.
+    val countBooks = words.state.isComplete && (!paged || words.state.inBibleOrder != null)
     val nameOf: (Int) -> String = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
     // A fresh scroll position per query and testament: new results start at the top, while Back
     // from a verse still restores where the user was in these results.
@@ -971,8 +976,9 @@ private fun WordResultsList(
                 }
             }
             wordsNotes(words)
-            // The chosen testament has none of what was found (yet: a licensed version finds more below).
-            if (searchedVerses.isNotEmpty() && shown.isEmpty()) item(key = "words_none_in_testament") {
+            // Only when there are none, not when none were found yet or before the list's limit (#645):
+            // the rows at the end say that.
+            if (searchedVerses.isNotEmpty() && shown.isEmpty() && words.state.isCompleteFor(testament)) item(key = "words_none_in_testament") {
                 SectionNote(
                     stringResource(
                         if (testament == TestamentFilter.OLD_TESTAMENT) R.string.search_filter_none_old else R.string.search_filter_none_new
@@ -991,7 +997,7 @@ private fun WordResultsList(
                 val marked = if (group.marksPhrase) searched.asPhrase ?: searched else searched
                 for (book in group.books) {
                     if (!isReference) stickyHeader(key = book.key) {
-                        BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { words.state.isComplete && !paged })
+                        BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { countBooks })
                     }
                     // One row per verse makes this unique, unlike VerseUI.id's string hash.
                     items(book.verses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
@@ -1007,6 +1013,15 @@ private fun WordResultsList(
                 }
             }
             moreWords(words)
+            // Where a list that hit its limit stopped (#645), unless the chosen testament is all there.
+            if (words.state.truncated && searchedVerses.isNotEmpty() && !words.state.isCompleteFor(testament)) item(key = "words_truncated") {
+                val listed = searchedVerses.size
+                val upTo = words.state.inBibleOrder?.upTo
+                SectionNote(
+                    if (upTo != null) stringResource(R.string.search_truncated_up_to, listed, nameOf(upTo.bookId))
+                    else stringResource(R.string.search_truncated, listed)
+                )
+            }
             if (searchedVerses.isNotEmpty()) wordsCredit(words)
         }
     }

@@ -2,6 +2,7 @@ package com.application.bibleapp.data.repository
 
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.EsvSearchPage
+import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.utils.SearchQuery
 import com.application.bibleapp.utils.crosswayQuery
 import kotlinx.coroutines.CancellationException
@@ -10,10 +11,12 @@ import kotlinx.coroutines.CancellationException
  * Word search in the ESV (#377). The phone may keep only 500 ESV verses, so searching them finds
  * little; Crossway's search covers the whole ESV and sends each verse's text with it. That text is
  * shown, never saved, so it costs nothing against the 500-verse limit. Every page is one of the
- * key's 5,000 queries a day, so the server asks for Crossway's longest, 100 verses (#636): one
- * query is a whole search, as no more than [MAX_RESULTS] are listed, well under the 500 verses
- * Crossway lets one screen show. How long a page is stays the server's business: shorter ones are
- * asked for one after another.
+ * key's 5,000 queries a day, so the server asks for Crossway's longest, 100 verses (#636). The
+ * Search screen asks for page after page until all are found, up to the [MAX_RESULTS] Crossway lets
+ * one screen show (#645): one query for most words, five at most for the commonest.
+ *
+ * Crossway lists them in Bible order, so a list that stops early lacks the end of the Bible, not
+ * the least fitting verses: [WordSearchPage.inBibleOrder] says how far it got.
  *
  * Crossway keeps a phrase together itself when asked its way ([crosswayQuery], #644, #648); what it
  * sends is still held to the phone's own rule, so every version finds the same kind of verse.
@@ -45,15 +48,22 @@ class EsvWordSearch(
         private val shown = mutableListOf<VerseUI>()
         private val seen = mutableSetOf<Triple<Int, Int, Int>>() // the screen keys rows by reference: never twice
         private var lastPage = 0
+        private var looked = 0
+        private var upTo: VerseRef? = null
+        private var total: Int? = null
 
         fun add(found: EsvSearchPage, number: Int): WordSearchPage {
             lastPage = number
+            looked += found.received
+            found.results.lastOrNull()?.let { upTo = it.ref }
             found.results.forEach { result ->
                 if (shown.size < MAX_RESULTS && words.matches(result.text) && seen.add(Triple(result.ref.bookId, result.ref.chapter, result.ref.verse))) {
                     shown += VerseUI(id = null, text = result.text, bookId = result.ref.bookId, chapter = result.ref.chapter, verse = result.ref.verse)
                 }
             }
-            val full = shown.size >= MAX_RESULTS
+            total = found.total
+            // Counts what Crossway sent, not what's shown, so a search never costs more than its five queries.
+            val full = looked >= MAX_RESULTS
             return page(more = found.hasMore && !full, failed = false, truncated = found.hasMore && full)
         }
 
@@ -69,12 +79,20 @@ class EsvWordSearch(
             verses = shown.toList(),
             loadMore = if (more) ::next else null,
             moreFailed = failed,
-            truncated = truncated
+            truncated = truncated,
+            inBibleOrder = upTo?.let { upTo ->
+                BibleOrder(
+                    upTo = upTo,
+                    // Crossway's count is only the screen's while every verse it sent is on it.
+                    total = total.takeIf { shown.size == looked },
+                    fits = total?.let { it <= MAX_RESULTS } == true
+                )
+            }
         )
     }
 
     companion object {
-        /** One of Crossway's pages; its terms let a screen show up to 500 verses. */
-        const val MAX_RESULTS = 100
+        /** The most Crossway's terms let one screen show (docs/bible-licensing.md): five of its pages. */
+        const val MAX_RESULTS = 500
     }
 }

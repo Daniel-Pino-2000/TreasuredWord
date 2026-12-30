@@ -114,6 +114,7 @@ fun Route.esvRoutes(source: EsvSource?, quota: EsvQuota, audioLinks: EsvAudioLin
                     call.respond(HttpStatusCode.OK, EsvSearchResponse(
                         page = found.page,
                         totalPages = found.totalPages,
+                        totalResults = found.totalResults,
                         results = found.hits.map { EsvSearchResult(it.reference, it.content) }
                     ))
                 }

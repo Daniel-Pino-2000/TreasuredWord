@@ -155,7 +155,7 @@ class EsvBibleSourceTest {
     @Test
     fun `a search is posted, so its words stay out of the URL`() = runTest {
         val page = source {
-            json(HttpStatusCode.OK, """{"page":1,"totalPages":2,"results":[{"reference":"John 3:16","content":"Made-up  words"}]}""")
+            json(HttpStatusCode.OK, """{"page":1,"totalPages":2,"totalResults":45,"results":[{"reference":"John 3:16","content":"Made-up  words"}]}""")
         }.search("  so loved ", 1)
 
         val request = sent.single()
@@ -165,6 +165,7 @@ class EsvBibleSourceTest {
         assertNull(request.headers[HttpHeaders.Authorization])
         assertEquals(listOf(EsvSearchResult(VerseRef(43, 3, 16), "Made-up words")), page.results)
         assertTrue(page.hasMore)
+        assertEquals(45, page.total)
     }
 
     @Test

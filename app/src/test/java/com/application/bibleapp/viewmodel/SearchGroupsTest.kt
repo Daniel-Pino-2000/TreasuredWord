@@ -2,6 +2,7 @@ package com.application.bibleapp.viewmodel
 
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
+import com.application.bibleapp.data.repository.BibleOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -89,6 +90,38 @@ class SearchGroupsTest {
         assertFalse(SearchUiState(canLoadMore = true, moreFailed = true).isFindingMore)
         assertFalse(SearchUiState(loadsDone = 3).isFindingMore)
         assertFalse(SearchUiState(truncated = true).isFindingMore)
+    }
+
+    @Test
+    fun `a testament is said to have none only once all of it was searched (#645)`() {
+        val old = TestamentFilter.OLD_TESTAMENT
+        val new = TestamentFilter.NEW_TESTAMENT
+        val inPsalms = SearchUiState(truncated = true, inBibleOrder = BibleOrder(VerseRef(19, 68, 2)))
+        assertFalse(inPsalms.isCompleteFor(old))
+        assertFalse(inPsalms.isCompleteFor(new))
+        // Past Malachi, the whole Old Testament is there, whether more is coming, failed or was cut.
+        val inMatthew = BibleOrder(VerseRef(40, 21, 31))
+        for (state in listOf(SearchUiState(truncated = true), SearchUiState(canLoadMore = true), SearchUiState(canLoadMore = true, moreFailed = true))) {
+            assertTrue(state.copy(inBibleOrder = inMatthew).isCompleteFor(old))
+            assertFalse(state.copy(inBibleOrder = inMatthew).isCompleteFor(new))
+            assertFalse(state.copy(inBibleOrder = inMatthew).isCompleteFor(TestamentFilter.WHOLE_BIBLE))
+            assertFalse(state.isCompleteFor(old)) // best first: any book may still come
+        }
+        assertTrue(SearchUiState().isCompleteFor(new))
+    }
+
+    @Test
+    fun `the bar is there only when it's whole, or sure to fill up (#645)`() {
+        val whole = TestamentFilter.WHOLE_BIBLE
+        val fits = BibleOrder(VerseRef(19, 68, 2), total = 245, fits = true)
+        assertTrue(SearchUiState(canLoadMore = true, inBibleOrder = fits).canShowSpread(whole))
+        assertTrue(SearchUiState(loadsDone = 2, inBibleOrder = fits).canShowSpread(whole))
+        assertFalse(SearchUiState(canLoadMore = true, moreFailed = true, inBibleOrder = fits).canShowSpread(whole))
+        val tooMany = BibleOrder(VerseRef(19, 68, 2), total = 551)
+        assertFalse(SearchUiState(canLoadMore = true, inBibleOrder = tooMany).canShowSpread(whole))
+        assertFalse(SearchUiState(truncated = true, loadsDone = 4, inBibleOrder = tooMany).canShowSpread(whole))
+        // Best-first results keep theirs from the first batch (#636).
+        assertTrue(SearchUiState(canLoadMore = true).canShowSpread(whole))
     }
 
     @Test

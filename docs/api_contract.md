@@ -1001,10 +1001,12 @@ data class EsvSearchRequest(val q: String, val page: Int = 1) // q: 1–100 char
 data class EsvSearchResult(val reference: String, val content: String) // "John 3:16", the verse's text
 
 @Serializable
-data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>)
+data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>, val totalResults: Int? = null)
 ```
 
 100 results a page (Crossway's most, #636); there are more while `page < totalPages`.
+`totalResults` is how many verses Crossway found on all pages, null if it didn't say (#645). The app
+asks for five pages at most.
 
 ### `GET /api/v1/esv/audio/{bookId}/{chapter}`
 Auth: none (#422). Where Crossway's recording of the chapter streams from: the address its audio

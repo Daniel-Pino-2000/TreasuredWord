@@ -280,6 +280,12 @@
     </plurals>
     <string name="search_count_so_far">Zaidi ya mistari %1$,d katika %2$s</string>
     <string name="search_count_finding_more">Zaidi ya mistari %1$,d, inatafuta zaidi…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">Mistari %1$,d katika %2$s, inaonyesha %3$,d ya kwanza</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">Inaonyesha mistari %1$,d ya kwanza, hadi %2$s. Ongeza neno lingine ili kupunguza matokeo.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">Inaonyesha mistari %1$,d ya kwanza. Ongeza neno lingine ili kupunguza matokeo.</string>
     <string name="search_group_phrase">Mistari yenye kifungu hiki cha maneno</string>
     <string name="search_group_words">Mistari mingine yenye maneno yote</string>
     <string name="search_filter_all">Yote</string>
