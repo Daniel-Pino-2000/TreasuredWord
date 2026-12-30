@@ -139,11 +139,12 @@ import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.formatVerseReference
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberHelplineUrl
+import com.application.bibleapp.utils.SearchQuery
 import com.application.bibleapp.utils.searchMatchRanges
 import com.application.bibleapp.viewmodel.BiblePart
 import com.application.bibleapp.viewmodel.BibleViewModel
 import com.application.bibleapp.viewmodel.SearchExamples
-import com.application.bibleapp.viewmodel.groupByBook
+import com.application.bibleapp.viewmodel.groupByPhrase
 import com.application.bibleapp.viewmodel.MeaningSearchState
 import com.application.bibleapp.viewmodel.MeaningSearchStatus
 import com.application.bibleapp.viewmodel.SearchMode
@@ -285,7 +286,7 @@ fun SearchView(
         // Results for another query (typing moved on) give way to the offer to search this one.
         val meaningShown = meaningState.takeIf { it.query == query } ?: MeaningSearchState()
         val loading = when (searchMode) {
-            SearchMode.WORDS -> searchState.isSearching
+            SearchMode.WORDS -> searchState.isSearching || (searchState.results.isEmpty() && searchState.isFindingMore)
             SearchMode.MEANING -> query.isNotEmpty() && meaningShown.isLoading
         }
         // Always reserves its height so results don't jump when a search starts or ends. Delayed
@@ -372,8 +373,9 @@ fun SearchView(
                         onRetry = { bibleViewModel.onSearchSubmit() },
                         placeholders = showPlaceholders
                     )
-                    searchState.isSearching -> if (showPlaceholders) SearchPlaceholders()
-                    searchState.hasError -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
+                    // A licensed version's first verses can all lack the phrase, with more to look at (#648).
+                    searchState.isSearching || searchState.isFindingMore -> if (showPlaceholders) SearchPlaceholders()
+                    searchState.hasError || searchState.moreFailed -> SearchErrorState(onRetry = { bibleViewModel.onSearchSubmit() })
                     searchState.query.isEmpty() -> {
                         // The example verse is in the version's own book names (#88).
                         val reference = "${bookNames[JOHN_BOOK_ID] ?: BibleBooks.getBookById(JOHN_BOOK_ID)?.name ?: "John"} 3:16"
@@ -913,7 +915,8 @@ private class WordsStatus(
 
 /**
  * Exact words' results (#435), as cards with the searched words marked (#440), in the chosen
- * [testament]: a bar of where in the Bible they fall, then each book's under its header (#596).
+ * [testament]: a bar of where in the Bible they fall, then each book's under its header (#596). Verses
+ * with the words together, as a phrase, come before the ones that only have them somewhere (#648).
  * A verse looked up by its reference ([isReference]) is just its cards. [onFindHelpline] is there when the phone's own crisis phrases match the query
  * (#444): the Bible Helper's help card comes first, before any verse, and stays even when no
  * verse has these words.
@@ -935,7 +938,9 @@ private fun WordResultsList(
 ) {
     val shown = remember(searchedVerses, testament) { testament.apply(searchedVerses) }
     val paged = words.state.isPaged
-    val books = remember(shown, paged) { groupByBook(shown, paged) }
+    val phraseVerses = words.state.phraseVerses
+    val groups = remember(shown, phraseVerses, paged) { groupByPhrase(shown, phraseVerses, paged) }
+    val searched = remember(query) { SearchQuery.parse(query) }
     // While a licensed version's results arrive, the bar is there from the first one and fills in
     // (#636), so it never pushes the list down later. Not for a single load that hit its limit (the
     // ESV's): its first hundred say little about the rest.
@@ -960,8 +965,8 @@ private fun WordResultsList(
                     )
                 }
                 if (searchedVerses.isEmpty()) when {
-                    words.state.isSearching -> if (placeholders) placeholderItems()
-                    words.state.hasError -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = onRetry) }
+                    words.state.isSearching || words.state.isFindingMore -> if (placeholders) placeholderItems()
+                    words.state.hasError || words.state.moreFailed -> item(key = "words_error") { SectionNote(stringResource(R.string.search_error), onRetry = onRetry) }
                     else -> item(key = "words_none") { SectionNote(stringResource(R.string.search_no_results, query)) }
                 }
             }
@@ -975,20 +980,30 @@ private fun WordResultsList(
                 )
             }
             if (spreadShown) item(key = "words_spread") { BibleSpread(shown) }
-            for (book in books) {
-                if (!isReference) stickyHeader(key = book.key) {
-                    BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { words.state.isComplete && !paged })
-                }
-                // One row per verse makes this unique, unlike VerseUI.id's string hash.
-                items(book.verses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
-                    WordResultCard(
-                        reference = "${nameOf(book.bookId)} ${verse.chapter}:${verse.verse}",
-                        // The count names the version for the rest; a licensed one's tag stays with its text (#383).
-                        versionName = words.versionName.takeIf { isReference || words.publisherUrl != null },
-                        text = verse.text,
-                        query = query.takeUnless { isReference },
-                        onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
+            for (group in groups) {
+                if (group.withPhrase != null) item(key = "words_group_${group.withPhrase}") {
+                    WordsGroupHeader(
+                        stringResource(if (group.withPhrase) R.string.search_group_phrase else R.string.search_group_words),
+                        count = group.verses.size.takeIf { words.state.isComplete }
                     )
+                }
+                // The phrase is marked as one piece; elsewhere each word on its own.
+                val marked = if (group.marksPhrase) searched.asPhrase ?: searched else searched
+                for (book in group.books) {
+                    if (!isReference) stickyHeader(key = book.key) {
+                        BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { words.state.isComplete && !paged })
+                    }
+                    // One row per verse makes this unique, unlike VerseUI.id's string hash.
+                    items(book.verses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
+                        WordResultCard(
+                            reference = "${nameOf(book.bookId)} ${verse.chapter}:${verse.verse}",
+                            // The count names the version for the rest; a licensed one's tag stays with its text (#383).
+                            versionName = words.versionName.takeIf { isReference || words.publisherUrl != null },
+                            text = verse.text,
+                            query = marked.takeUnless { isReference },
+                            onClick = { onVerseClicked(verse.bookId!!, verse.chapter!!, verse.verse!!) }
+                        )
+                    }
                 }
             }
             moreWords(words)
@@ -1053,6 +1068,31 @@ private val SPREAD_BAR_HEIGHT = 8.dp
 private val SPREAD_DOT_SIZE = 8.dp
 private const val MIN_SPREAD_SHARE = 0.015f
 
+/** "Verses with this phrase  17" over its books (#648), in the accent like the screen's other section titles. */
+@Composable
+private fun WordsGroupHeader(title: String, count: Int?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { heading() }
+            .padding(start = Spacing.lg + Spacing.xs, end = Spacing.lg + Spacing.xs, top = Spacing.lg)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        if (count != null) Text(
+            text = localNumber(count),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = Spacing.sm)
+        )
+    }
+}
+
 /** "Psalms  23", pinned while its verses scroll under it, in the bold serif the book picker and
  *  About this book use for their first level (#593, #594). [count] is null while more may come. */
 @Composable
@@ -1090,7 +1130,7 @@ private fun BookHeader(name: String, count: Int?) {
  * within a shade of the page, so the cards vanished into it.
  */
 @Composable
-private fun WordResultCard(reference: String, versionName: String?, text: String, query: String?, onClick: () -> Unit) {
+private fun WordResultCard(reference: String, versionName: String?, text: String, query: SearchQuery?, onClick: () -> Unit) {
     val mark = SpanStyle(
         background = MaterialTheme.colorScheme.searchMark,
         color = MaterialTheme.colorScheme.onPrimaryContainer,

@@ -40,10 +40,10 @@ import com.application.bibleapp.data.repository.BibleRepository
 import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.data.remote.encodeToJson as encodeVerseLocationsToJson
 import com.application.bibleapp.utils.NetworkUtils
+import com.application.bibleapp.utils.SearchQuery
+import com.application.bibleapp.utils.SearchTerm
 import com.application.bibleapp.utils.TextUtils.isWrittenWithoutSpaces
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
-import com.application.bibleapp.utils.TextUtils.searchPattern
-import com.application.bibleapp.utils.TextUtils.wholeWordPattern
 import com.application.bibleapp.utils.isoTimestampNow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1108,10 +1108,10 @@ object BibleDatabaseManager {
     private fun verseTable(version: String) = if (version == "kjv") "KJV_verses" else "downloaded_verses"
 
     /**
-     * The WHERE clause and arguments shared by [hasSearchMatch] and [searchVerses]: every word of
-     * the normalized [query] must appear in the verse's `search_text` as [searchPattern] says,
-     * at the start of a word in most languages (#95). [SPACED_SEARCH_TEXT] puts a space on each
-     * side so a verse's first and last words count too.
+     * The WHERE clause and arguments shared by [hasSearchMatch] and [searchVerses]: every term of
+     * [query] must be in the verse's `search_text` as [SearchTerm] says, at the start of a word in
+     * most languages (#95). [SPACED_SEARCH_TEXT] puts a space on each side so a verse's first and
+     * last words count too. Needles hold only letters, digits and spaces, so never a LIKE wildcard.
      *
      * A plain `LIKE '%love%'` runs first and the word-start check only on the verses it lets
      * through: SQLite skips ahead to a pattern's first letter, so "%love%" is fast, while
@@ -1122,35 +1122,34 @@ object BibleDatabaseManager {
      * (downloaded_verses is UNIQUE on it, and the KJV asset has 31,102 rows for 31,102 verses),
      * so rows are matched directly instead of grouped into verses first.
      */
-    private fun searchCondition(query: String, version: String): Pair<String, Array<String>>? {
-        val words = query.normalizeForSearch().split(" ").filter { it.isNotBlank() }
-        if (words.isEmpty()) return null
+    private fun searchCondition(query: SearchQuery, version: String): Pair<String, Array<String>>? {
+        if (query.terms.isEmpty()) return null
         val isKjv = version == "kjv"
         val conditions = buildList {
             if (!isKjv) add("version = ?")
-            words.forEach { _ -> add("search_text LIKE ? AND $SPACED_SEARCH_TEXT LIKE ?") }
+            query.terms.forEach { add(if (it.ignoresSpaces) "$UNSPACED_SEARCH_TEXT LIKE ?" else "search_text LIKE ? AND $SPACED_SEARCH_TEXT LIKE ?") }
         }.joinToString(" AND ")
         val args = buildList {
             if (!isKjv) add(version)
-            words.forEach {
-                add("%$it%")
-                add(it.searchPattern())
+            query.terms.forEach {
+                if (!it.ignoresSpaces) add("%${it.needle.trim()}%")
+                add("%${it.needle}%")
             }
         }.toTypedArray()
         return conditions to args
     }
 
     private const val SPACED_SEARCH_TEXT = "(' ' || search_text || ' ')"
+    private const val UNSPACED_SEARCH_TEXT = "REPLACE(search_text, ' ', '')"
 
     /**
      * Ranks search results: 0 for a verse with every word of [query] as a whole word, 1 for the
      * rest, which only have words starting with them. So "amor" lists its verses about love
      * before those about the Amorites ("amorreus"), and Bible order applies within each group (#95).
      */
-    private fun wholeWordRank(query: String): Pair<String, Array<String>> {
-        val words = query.normalizeForSearch().split(" ").filter { it.isNotBlank() }
-        val condition = words.joinToString(" AND ") { "$SPACED_SEARCH_TEXT LIKE ?" }
-        return "CASE WHEN $condition THEN 0 ELSE 1 END" to words.map { it.wholeWordPattern() }.toTypedArray()
+    private fun wholeWordRank(query: SearchQuery): Pair<String, Array<String>> {
+        val condition = query.terms.joinToString(" AND ") { "${if (it.ignoresSpaces) UNSPACED_SEARCH_TEXT else SPACED_SEARCH_TEXT} LIKE ?" }
+        return "CASE WHEN $condition THEN 0 ELSE 1 END" to query.terms.map { "%${it.wholeNeedle}%" }.toTypedArray()
     }
 
     /**
@@ -1166,11 +1165,12 @@ object BibleDatabaseManager {
      * [searchVerses] matches, with LIMIT 1 so it's cheap enough to run for each Search
      * suggestion (#88). A Chinese suggestion must also be written in the version's own script:
      * search finds "爱" and "愛" in every Chinese Bible (#96), but the chip should show the one
-     * the reader sees in the text.
+     * the reader sees in the text. A phrase must be there as a phrase, as its example promises (#648).
      */
     suspend fun hasSearchMatch(context: Context, query: String, version: String): Boolean = withContext(Dispatchers.IO) {
         val db = getDatabase(context)
-        var (conditions, args) = searchCondition(query, version) ?: return@withContext false
+        val words = SearchQuery.parse(query)
+        var (conditions, args) = searchCondition(words.asPhrase ?: words, version) ?: return@withContext false
         if (query.isWrittenWithoutSpaces()) {
             conditions += " AND text LIKE ?"
             args += "%${query.trim()}%"
@@ -1189,8 +1189,9 @@ object BibleDatabaseManager {
         if (query.isBlank()) return@withContext emptyList()
 
         val db = dbInstance ?: throw IllegalStateException("DB not initialized")
-        val (conditions, args) = searchCondition(query, version) ?: return@withContext emptyList()
-        val (rank, rankArgs) = wholeWordRank(query)
+        val words = SearchQuery.parse(query)
+        val (conditions, args) = searchCondition(words, version) ?: return@withContext emptyList()
+        val (rank, rankArgs) = wholeWordRank(words)
 
         try {
             ensureSearchText(db, version)

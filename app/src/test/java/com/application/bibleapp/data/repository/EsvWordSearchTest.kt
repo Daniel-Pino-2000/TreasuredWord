@@ -95,4 +95,33 @@ class EsvWordSearchTest {
         assertTrue(page.truncated) // so Search doesn't say the ESV has just a hundred (#596)
         assertFalse(page.moreFailed)
     }
+
+    @Test
+    fun `a phrase is asked for Crossway's way, and verses without it are left out (#644, #648)`() = runTest {
+        val asked = mutableListOf<String>()
+        val search = EsvWordSearch(
+            searchPage = { query, _ ->
+                asked += query
+                EsvSearchPage(listOf(result(1), EsvSearchResult(VerseRef(43, 1, 2), "A verse made up")), hasMore = false)
+            },
+            searchSaved = { saved },
+            isOnline = { true }
+        )
+
+        assertEquals(listOf(1), search.search("“made up verse”").verses.map { it.verse })
+        assertEquals(listOf("\"made up verse\""), asked)
+    }
+
+    @Test
+    fun `the verses with several words together are known, on every page (#648)`() = runTest {
+        val (search, _) = search { page ->
+            EsvSearchPage(listOf(result(page), EsvSearchResult(VerseRef(43, 2, page), "A verse made up")), hasMore = page < 2)
+        }
+
+        val first = search.search("made up verse").markPhrases("made up verse")
+        assertEquals(2, first.verses.size)
+        assertEquals(setOf(VerseRef(43, 1, 1)), first.phraseVerses)
+        assertEquals(setOf(VerseRef(43, 1, 1), VerseRef(43, 1, 2)), first.loadMore!!.invoke().phraseVerses)
+        assertTrue(search.search("made").markPhrases("made").phraseVerses.isEmpty())
+    }
 }

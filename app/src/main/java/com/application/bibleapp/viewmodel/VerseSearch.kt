@@ -3,6 +3,7 @@ package com.application.bibleapp.viewmodel
 import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.VerseUI
+import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.data.repository.WordSearchPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +37,9 @@ data class SearchUiState(
     /** YouVersion searched a corrected spelling of this query (#382). */
     val closeMatchesFor: String? = null,
     /** The list stopped at its limit with more to find; see [WordSearchPage]. */
-    val truncated: Boolean = false
+    val truncated: Boolean = false,
+    /** Which [results] have the words together, as a phrase typed without quotation marks (#648). */
+    val phraseVerses: Set<VerseRef> = emptySet()
 ) {
     /** [results] are every verse there is, so they can be counted, per book too (#596). */
     val isComplete: Boolean get() = !canLoadMore && !truncated
@@ -278,7 +281,8 @@ class VerseSearch(
             moreFailed = page.moreFailed,
             savedChaptersOnly = page.savedChaptersOnly,
             closeMatchesFor = page.closeMatchesFor,
-            truncated = page.truncated
+            truncated = page.truncated,
+            phraseVerses = page.phraseVerses
         )
     }
 

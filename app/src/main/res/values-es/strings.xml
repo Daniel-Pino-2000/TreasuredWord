@@ -300,6 +300,8 @@
     </plurals>
     <string name="search_count_so_far">Más de %1$,d versículos en %2$s</string>
     <string name="search_count_finding_more">Más de %1$,d versículos, buscando más…</string>
+    <string name="search_group_phrase">Versículos con esta frase</string>
+    <string name="search_group_words">Otros versículos con todas las palabras</string>
     <string name="search_filter_all">Todo</string>
     <string name="search_filter_old">Antiguo</string>
     <string name="search_filter_new">Nuevo</string>

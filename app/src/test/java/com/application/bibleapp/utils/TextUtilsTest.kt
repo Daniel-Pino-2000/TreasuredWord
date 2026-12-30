@@ -1,10 +1,7 @@
 package com.application.bibleapp.utils
 
 import com.application.bibleapp.utils.TextUtils.isWrittenWithoutSpaces
-import com.application.bibleapp.utils.TextUtils.matchesSearchWords
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
-import com.application.bibleapp.utils.TextUtils.searchPattern
-import com.application.bibleapp.utils.TextUtils.wholeWordPattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,18 +9,12 @@ import org.junit.Test
 
 class TextUtilsTest {
 
-    /**
-     * What search does: every word of the normalized query must match the normalized verse, with
-     * a space on each side, by its LIKE pattern. Patterns are always "%...%", so LIKE is a
-     * substring test.
-     */
-    private fun finds(query: String, verse: String, pattern: (String) -> String = { it.searchPattern() }): Boolean {
-        val text = " " + verse.normalizeForSearch() + " "
-        return query.normalizeForSearch().split(" ").all { text.contains(pattern(it).removeSurrounding("%")) }
-    }
+    /** What search does with [query] ([SearchQuery]). */
+    private fun finds(query: String, verse: String) = SearchQuery.parse(query).matches(verse)
 
     /** Whether the verse would be listed among the first results, with every word whole. */
-    private fun ranksFirst(query: String, verse: String) = finds(query, verse) { it.wholeWordPattern() }
+    private fun ranksFirst(query: String, verse: String) =
+        SearchQuery.parse(query).terms.all { it.wholeNeedle in " ${verse.normalizeForSearch()} " }
 
     @Test
     fun `accents are removed in every Latin language, not just Spanish`() {
@@ -104,7 +95,6 @@ class TextUtilsTest {
         assertTrue(ranksFirst("lord's house", "the LORD’s house"))
         assertFalse(ranksFirst("lord house", "the LORD’s household"))
         assertTrue(ranksFirst("爱", "神爱世人"))
-        assertEquals("% amor %", "amor".wholeWordPattern())
     }
 
     @Test
@@ -122,8 +112,6 @@ class TextUtilsTest {
         assertTrue("ความรัก".isWrittenWithoutSpaces())
         assertFalse("사랑".isWrittenWithoutSpaces())
         assertFalse("love".isWrittenWithoutSpaces())
-        assertEquals("%爱%", "爱".searchPattern())
-        assertEquals("% amor%", "amor".searchPattern())
     }
 
     @Test
@@ -159,13 +147,13 @@ class TextUtilsTest {
     }
 
     @Test
-    fun `matchesSearchWords matches every word at a word's start, as the phone's search does (#382)`() {
-        assertTrue(matchesSearchWords("un día Dios amó a su pueblo", "Dios amo"))
-        assertTrue(matchesSearchWords("the God of all grace", "GRÂCE"))
-        assertTrue(matchesSearchWords("they loved not their lives", "love"))
-        assertFalse(matchesSearchWords("my beloved son", "love"))
-        assertFalse(matchesSearchWords("el amor de Dios", "amor paz"))
-        assertFalse(matchesSearchWords("anything", "?!"))
-        assertTrue(matchesSearchWords("神爱世人", "爱"))
+    fun `a search matches every word at a word's start, as the phone's search does (#382)`() {
+        assertTrue(finds("Dios amo", "un día Dios amó a su pueblo"))
+        assertTrue(finds("GRÂCE", "the God of all grace"))
+        assertTrue(finds("love", "they loved not their lives"))
+        assertFalse(finds("love", "my beloved son"))
+        assertFalse(finds("amor paz", "el amor de Dios"))
+        assertFalse(finds("?!", "anything"))
+        assertTrue(finds("爱", "神爱世人"))
     }
 }

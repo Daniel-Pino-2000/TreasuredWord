@@ -5,26 +5,23 @@ import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 
 /**
  * Where [query]'s words are in [text], as character ranges of [text], for Exact words' result
- * cards to mark them (#440). Found the way word search finds them ([TextUtils.matchesSearchWords]):
- * accents, case and Chinese script ignored, and a word must start a word of the verse, which is
- * then marked whole ("love" marks "loved"). Scripts written without spaces mark just the match.
- * Ranges are sorted and never overlap.
+ * cards to mark them (#440). Found the way word search finds them ([SearchQuery]): accents, case
+ * and Chinese script ignored, and a word must start a word of the verse, which is then marked whole
+ * ("love" marks "loved"). A phrase in quotation marks (#648), or "God's" (#644), is marked as one
+ * piece. Scripts written without spaces mark just the match. Ranges are sorted and never overlap.
  */
-fun searchMatchRanges(text: String, query: String): List<IntRange> {
-    val words = query.normalizeForSearch().split(" ").filter { it.isNotBlank() }
-    if (words.isEmpty() || text.isEmpty()) return emptyList()
+fun searchMatchRanges(text: String, query: SearchQuery): List<IntRange> {
+    if (query.terms.isEmpty() || text.isEmpty()) return emptyList()
+    val tokens = wordTokens(text)
+    if (tokens.isEmpty()) return emptyList()
     val ranges = mutableListOf<IntRange>()
-    for (token in wordTokens(text)) {
-        val normalized = token.pieces.joinToString("") { it.normalized }
-        for (word in words) {
-            if (word.isWrittenWithoutSpaces()) {
-                var from = normalized.indexOf(word)
-                while (from >= 0) {
-                    token.originalRange(from, from + word.length)?.let { ranges += it }
-                    from = normalized.indexOf(word, from + word.length)
-                }
-            } else if (normalized.startsWith(word)) {
-                ranges += token.start until token.end
+    for (term in query.terms) when {
+        term.ignoresSpaces -> ranges += Token(tokens.flatMap { it.pieces }).rangesOf(term.needle)
+        term.parts.size == 1 && term.parts.single().isWrittenWithoutSpaces() ->
+            tokens.forEach { ranges += it.rangesOf(term.needle) }
+        else -> for (first in 0..tokens.size - term.parts.size) {
+            if (term.parts.indices.all { term.partMatches(it, tokens[first + it].normalized) }) {
+                ranges += tokens[first].start until tokens[first + term.parts.lastIndex].end
             }
         }
     }
@@ -37,6 +34,16 @@ private class Piece(val start: Int, val end: Int, val normalized: String)
 private class Token(val pieces: List<Piece>) {
     val start get() = pieces.first().start
     val end get() = pieces.last().end
+    val normalized = pieces.joinToString("") { it.normalized }
+
+    /** Everywhere [part] is in it, starting at any character. */
+    fun rangesOf(part: String): List<IntRange> = buildList {
+        var from = normalized.indexOf(part)
+        while (from >= 0) {
+            originalRange(from, from + part.length)?.let { add(it) }
+            from = normalized.indexOf(part, from + part.length)
+        }
+    }
 
     /** The original characters behind normalized characters [from] until [to]. */
     fun originalRange(from: Int, to: Int): IntRange? {

@@ -2,6 +2,8 @@ package com.application.bibleapp.data.repository
 
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.EsvSearchPage
+import com.application.bibleapp.utils.SearchQuery
+import com.application.bibleapp.utils.crosswayQuery
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -12,6 +14,9 @@ import kotlinx.coroutines.CancellationException
  * query is a whole search, as no more than [MAX_RESULTS] are listed, well under the 500 verses
  * Crossway lets one screen show. How long a page is stays the server's business: shorter ones are
  * asked for one after another.
+ *
+ * Crossway keeps a phrase together itself when asked its way ([crosswayQuery], #644, #648); what it
+ * sends is still held to the phone's own rule, so every version finds the same kind of verse.
  *
  * Offline, or when Crossway can't answer (throttled and the rest), it searches the saved chapters
  * instead and says so, as a YouVersion version's search does (#378).
@@ -24,7 +29,7 @@ class EsvWordSearch(
     suspend fun search(query: String): WordSearchPage {
         if (!isOnline()) return savedChapters(query)
         val first = try {
-            searchPage(query, 1)
+            searchPage(crosswayQuery(query), 1)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -36,6 +41,7 @@ class EsvWordSearch(
     private suspend fun savedChapters(query: String) = WordSearchPage(searchSaved(query), savedChaptersOnly = true)
 
     private inner class Run(private val query: String) {
+        private val words = SearchQuery.parse(query)
         private val shown = mutableListOf<VerseUI>()
         private val seen = mutableSetOf<Triple<Int, Int, Int>>() // the screen keys rows by reference: never twice
         private var lastPage = 0
@@ -43,7 +49,7 @@ class EsvWordSearch(
         fun add(found: EsvSearchPage, number: Int): WordSearchPage {
             lastPage = number
             found.results.forEach { result ->
-                if (shown.size < MAX_RESULTS && seen.add(Triple(result.ref.bookId, result.ref.chapter, result.ref.verse))) {
+                if (shown.size < MAX_RESULTS && words.matches(result.text) && seen.add(Triple(result.ref.bookId, result.ref.chapter, result.ref.verse))) {
                     shown += VerseUI(id = null, text = result.text, bookId = result.ref.bookId, chapter = result.ref.chapter, verse = result.ref.verse)
                 }
             }
@@ -52,7 +58,7 @@ class EsvWordSearch(
         }
 
         private suspend fun next(): WordSearchPage = try {
-            add(searchPage(query, lastPage + 1), lastPage + 1)
+            add(searchPage(crosswayQuery(query), lastPage + 1), lastPage + 1)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -10,6 +10,7 @@ import com.application.bibleapp.data.remote.SemanticSearchResult
 import com.application.bibleapp.data.remote.ServerWake
 import com.application.bibleapp.data.remote.VerseRef
 import com.application.bibleapp.utils.CRISIS_COMFORT_VERSES
+import com.application.bibleapp.utils.OPENING_QUOTES
 import com.application.bibleapp.utils.VerseReference
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
@@ -204,9 +205,6 @@ fun isWordsOnly(query: String, isReference: (String) -> Boolean): Boolean {
     if (text.isEmpty()) return false
     return text.first() in OPENING_QUOTES || isReference(text)
 }
-
-/** Quotation marks a phrase search may start with, in the app's languages. */
-private const val OPENING_QUOTES = "\"“”„«»‹›「『"
 
 /** [verses] without the ones [passages] already show (#320): each verse appears once in the section. */
 fun List<MeaningVerse>.withoutKeyPassages(passages: List<KeyPassage>): List<MeaningVerse> {
