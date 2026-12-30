@@ -173,12 +173,14 @@ fun SearchView(
     val keyboardController = LocalSoftwareKeyboardController.current
     val links = rememberExternalLinks { bibleViewModel.showMessage(it) }
     val helplineUrl = rememberHelplineUrl()
+    // Named and credited as the version the results came from, not the selected one (#646).
+    val wordsVersionId = searchState.versionId ?: selectedVersion.id
     val words = WordsStatus(
         state = searchState,
-        versionName = bibleViewModel.versionLabel(selectedVersion.id),
+        versionName = bibleViewModel.versionLabel(wordsVersionId),
         onLoadMore = bibleViewModel::onSearchLoadMore,
-        publisherUrl = LicensedBibles.publisherUrl(selectedVersion.id),
-        notice = LicensedBibles.notice(selectedVersion.id),
+        publisherUrl = LicensedBibles.publisherUrl(wordsVersionId),
+        notice = LicensedBibles.notice(wordsVersionId),
         onOpenLink = links::openPage
     )
     // A licensed version's results come in batches: find them all without waiting for a scroll, so
@@ -383,7 +385,7 @@ fun SearchView(
                     }
                     else -> SearchNoResultsState(
                         query = searchState.query,
-                        note = if (searchState.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, bibleViewModel.versionLabel(selectedVersion.id)) else null
+                        note = if (searchState.savedChaptersOnly) stringResource(R.string.search_saved_chapters_only, words.versionName) else null
                     )
                 }
             }
@@ -951,9 +953,9 @@ private fun WordResultsList(
     // Paged results repeat a book's header, unless they come in Bible order.
     val countBooks = words.state.isComplete && (!paged || words.state.inBibleOrder != null)
     val nameOf: (Int) -> String = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
-    // A fresh scroll position per query and testament: new results start at the top, while Back
+    // A fresh scroll position per query, version (#646) and testament: new results start at the top, while Back
     // from a verse still restores where the user was in these results.
-    key(query, testament) {
+    key(query, words.state.versionId, testament) {
         val listState = rememberLazyListState()
         HideKeyboardOnScroll(listState)
         // The list keeps the item it shows at the top, so a bar that arrives above it (the landscape

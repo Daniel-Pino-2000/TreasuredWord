@@ -2177,11 +2177,12 @@ class BibleViewModel(
 
     private suspend fun switchToVersion(versionId: String, verse: Int = 1) {
         _selectedVersion.value = SelectedBibleVersion(id = versionId)
+        // Before anything that takes time: the old version's results must not outlast it (#646).
+        verseSearch.onVersionChange()
         repository.saveSelectedVersion(versionId)
         _bookNames.value = repository.getBookNames(versionId)
         _chapterStructure.value = repository.getChapterStructure(versionId)
         requestedChapter().let { loadChapter(it.bookId, it.chapter, verse) }
-        verseSearch.onVersionChange()
         meaningSearch.onVersionChange()
         prepareSearch(versionId)
         // Re-resolve (not re-fetch) so the card matches the newly selected translation
