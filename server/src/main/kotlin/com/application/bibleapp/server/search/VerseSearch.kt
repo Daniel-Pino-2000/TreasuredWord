@@ -169,8 +169,8 @@ class VerseSearch(
          * best [CANDIDATES]; a verse past that in every list would score under 3/(60 + 200), well
          * below the 20th result. The keywords list ORs the query's words (stemmed by Postgres's
          * English dictionary, common words dropped), so a long question still matches verses with
-         * some of its words; a query in another language usually has none and leaves the ranking to
-         * the vectors. It orders them by BM25 ([BM25_K1], [BM25_B]; #399), with each word's verse
+         * some of its words; a query in another language gives it no words and leaves the ranking to
+         * the vectors ([QueryLanguage], #635). It orders them by BM25 ([BM25_K1], [BM25_B]; #399), with each word's verse
          * count and the translation's size computed once per query (MATERIALIZED: inlined, Postgres
          * re-ran the count for every matching row, 17 s for a long KJV phrase). The topical list ranks the matching entries' verses by their own closeness to
          * the query, as the evaluation measured (`NAVES_PREFIX` variants in `search/eval`).
@@ -281,7 +281,8 @@ class VerseSearch(
                 statement.setString(1, literal)
                 statement.setString(2, model)
                 statement.setString(3, translation)
-                statement.setString(4, query)
+                // No words, no keywords list: another language's match English verses only by accident (#635).
+                statement.setString(4, if (QueryLanguage.mayBeEnglish(query)) query else "")
                 // stats, word_counts, by_words
                 statement.setString(5, translation)
                 statement.setString(6, translation)

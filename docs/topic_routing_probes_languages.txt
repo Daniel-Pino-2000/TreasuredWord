@@ -1,0 +1,689 @@
+# Probes for ./gradlew :server:topicRoutingEval -Pprobes=docs/topic_routing_probes_languages.txt (#635).
+# One natural phrase per topic guide in each app language, written before the phrases #635 added to
+# topics.md and worded differently from them. "expected guide (or none) | question".
+
+# --- Spanish ---
+salvation | ¿Cómo puedo ser salvo?
+cross | ¿Por qué tuvo que morir Jesús?
+jesus | ¿Jesús es Dios?
+security | ¿Puedo perder mi salvación?
+baptism | ¿Tengo que bautizarme para ir al cielo?
+endtimes | ¿El rapto es antes de la tribulación?
+return | ¿Cuándo volverá Jesús?
+hell | ¿Existe el infierno?
+heaven | ¿Cómo será el cielo?
+translations | ¿Qué traducción de la Biblia es la mejor?
+alcohol | ¿Es pecado beber alcohol?
+tattoos | ¿Es pecado hacerse un tatuaje?
+grief | Cómo sobrellevar el duelo
+repeated-sin | Sigo cayendo en el mismo pecado
+failure | Me siento un fracasado
+temptation | Cómo resistir la tentación
+marriage | Mi esposo y yo peleamos todo el tiempo
+divorce | ¿Es pecado divorciarse?
+bible-reading | ¿Por dónde empiezo a leer la Biblia?
+prayer | ¿Cómo debo orar?
+judas-peter | ¿Por qué Judas se ahorcó?
+government | ¿Los cristianos deben obedecer al gobierno?
+islam | ¿Los musulmanes adoran al mismo Dios?
+abuse | Mi esposo me pega
+crisis | Quiero quitarme la vida
+women-pastors | ¿Puede una mujer ser pastora?
+church | ¿Quién dirige una iglesia bautista?
+doubt | Tengo dudas sobre mi fe
+anxiety | Estoy muy ansioso por el futuro
+fear | Tengo miedo a la muerte
+loneliness | Me siento muy solo
+god-far | Siento que Dios está lejos
+god-love | ¿Dios me ama de verdad?
+despair | He perdido toda esperanza
+rest | Estoy agotado
+forgiving | Cómo perdonar a quien me hizo daño
+enemies | Cómo amar a mis enemigos
+gossip | La gente habla mal de mí a mis espaldas
+anger | Cómo controlar mi ira
+parents | ¿Tengo que obedecer a mis padres?
+money | ¿Es malo querer ser rico?
+provision | Perdí mi trabajo
+giving | ¿Cuánto debo ofrendar?
+comparison | Siempre me comparo con los demás
+work | Odio mi trabajo
+illness | Me diagnosticaron cáncer
+medicine | ¿Está mal tomar antidepresivos?
+guidance | No sé qué hacer con mi vida
+pride | Cómo ser más humilde
+waiting | ¿Por qué Dios me hace esperar?
+creation | ¿Cómo creó Dios el mundo?
+same-sex | ¿Dios odia a los homosexuales?
+fertility | No podemos tener hijos
+purity | ¿Es pecado tener sexo antes del matrimonio?
+addiction | No puedo dejar las drogas
+suffering | ¿Por qué Dios permite el sufrimiento?
+prodigal | Mi hijo se alejó de Dios
+guilt | Me siento culpable por lo que hice
+worth | Me siento feo
+parenting | Mis hijos no me obedecen
+sharing-faith | Cómo hablar de Jesús a mis amigos
+new-believer | Acabo de aceptar a Jesús
+breakup | Mi novio me dejó
+aging-parents | Cuidar a mis padres ancianos
+singleness | Sigo soltera y quiero casarme
+abortion | ¿El aborto es pecado?
+holy-spirit | ¿Quién es el Espíritu Santo?
+trinity | ¿Qué es la Trinidad?
+lords-supper | ¿Qué significa la Santa Cena?
+racism | ¿El racismo es pecado?
+gender | Soy transgénero, ¿Dios me ama?
+
+# --- French ---
+salvation | Comment puis-je être sauvé ?
+cross | Pourquoi Jésus devait-il mourir ?
+jesus | Jésus est-il Dieu ?
+security | Puis-je perdre mon salut ?
+baptism | Faut-il être baptisé pour aller au ciel ?
+endtimes | L'enlèvement a-t-il lieu avant la tribulation ?
+return | Quand Jésus reviendra-t-il ?
+hell | L'enfer existe-t-il ?
+heaven | À quoi ressemblera le ciel ?
+translations | Quelle est la meilleure traduction de la Bible ?
+alcohol | Est-ce un péché de boire de l'alcool ?
+tattoos | Est-ce un péché de se faire tatouer ?
+grief | Comment surmonter le deuil
+repeated-sin | Je retombe toujours dans le même péché
+failure | J'ai l'impression d'être un raté
+temptation | Comment résister à la tentation
+marriage | Mon mari et moi nous disputons sans cesse
+divorce | Le divorce est-il un péché ?
+bible-reading | Par où commencer à lire la Bible ?
+prayer | Comment dois-je prier ?
+judas-peter | Pourquoi Judas s'est-il pendu ?
+government | Les chrétiens doivent-ils obéir au gouvernement ?
+islam | Les musulmans adorent-ils le même Dieu ?
+abuse | Mon mari me frappe
+crisis | Je veux me suicider
+women-pastors | Une femme peut-elle être pasteur ?
+church | Qui dirige une église baptiste ?
+doubt | J'ai des doutes sur ma foi
+anxiety | Je suis angoissé par l'avenir
+fear | J'ai peur de mourir
+loneliness | Je me sens très seul
+god-far | Dieu me semble loin
+god-love | Dieu m'aime-t-il vraiment ?
+despair | J'ai perdu tout espoir
+rest | Je suis épuisé
+forgiving | Comment pardonner à celui qui m'a blessé
+enemies | Comment aimer mes ennemis
+gossip | Les gens parlent dans mon dos
+anger | Comment maîtriser ma colère
+parents | Dois-je obéir à mes parents ?
+money | Est-ce mal de vouloir être riche ?
+provision | J'ai perdu mon travail
+giving | Combien dois-je donner à l'église ?
+comparison | Je me compare toujours aux autres
+work | Je déteste mon travail
+illness | On m'a diagnostiqué un cancer
+medicine | Est-ce mal de prendre des antidépresseurs ?
+guidance | Je ne sais pas quoi faire de ma vie
+pride | Comment être plus humble
+waiting | Pourquoi Dieu me fait-il attendre ?
+creation | Comment Dieu a-t-il créé le monde ?
+same-sex | Dieu déteste-t-il les homosexuels ?
+fertility | Nous n'arrivons pas à avoir d'enfant
+purity | Le sexe avant le mariage est-il un péché ?
+addiction | Je n'arrive pas à arrêter la drogue
+suffering | Pourquoi Dieu permet-il la souffrance ?
+prodigal | Mon fils s'est éloigné de Dieu
+guilt | Je me sens coupable de ce que j'ai fait
+worth | Je me trouve laide
+parenting | Mes enfants ne m'obéissent pas
+sharing-faith | Comment parler de Jésus à mes amis
+new-believer | Je viens d'accepter Jésus
+breakup | Mon copain m'a quittée
+aging-parents | S'occuper de mes parents âgés
+singleness | Je suis toujours célibataire
+abortion | L'avortement est-il un péché ?
+holy-spirit | Qui est le Saint-Esprit ?
+trinity | Qu'est-ce que la Trinité ?
+lords-supper | Que signifie la sainte cène ?
+racism | Le racisme est-il un péché ?
+gender | Je suis transgenre, Dieu m'aime-t-il ?
+
+# --- German ---
+salvation | Wie kann ich gerettet werden?
+cross | Warum musste Jesus sterben?
+jesus | Ist Jesus Gott?
+security | Kann ich mein Heil verlieren?
+baptism | Muss ich getauft werden, um in den Himmel zu kommen?
+endtimes | Kommt die Entrückung vor der Trübsal?
+return | Wann kommt Jesus wieder?
+hell | Gibt es die Hölle wirklich?
+heaven | Wie wird es im Himmel sein?
+translations | Welche Bibelübersetzung ist die beste?
+alcohol | Ist Alkohol trinken Sünde?
+tattoos | Ist ein Tattoo Sünde?
+grief | Wie gehe ich mit Trauer um
+repeated-sin | Ich falle immer wieder in dieselbe Sünde
+failure | Ich fühle mich wie ein Versager
+temptation | Wie widerstehe ich der Versuchung
+marriage | Mein Mann und ich streiten ständig
+divorce | Ist Scheidung Sünde?
+bible-reading | Wo fange ich an, die Bibel zu lesen?
+prayer | Wie soll ich beten?
+judas-peter | Warum hat sich Judas erhängt?
+government | Müssen Christen der Regierung gehorchen?
+islam | Beten Muslime denselben Gott an?
+abuse | Mein Mann schlägt mich
+crisis | Ich will mich umbringen
+women-pastors | Darf eine Frau Pastorin sein?
+church | Wer leitet eine Baptistengemeinde?
+doubt | Ich habe Zweifel an meinem Glauben
+anxiety | Ich mache mir ständig Sorgen
+fear | Ich habe Angst vor dem Tod
+loneliness | Ich fühle mich so einsam
+god-far | Gott fühlt sich so fern an
+god-love | Liebt Gott mich wirklich?
+despair | Ich habe keine Hoffnung mehr
+rest | Ich bin völlig erschöpft
+forgiving | Wie vergebe ich jemandem, der mich verletzt hat
+enemies | Wie kann ich meine Feinde lieben
+gossip | Leute reden hinter meinem Rücken
+anger | Wie kann ich meine Wut kontrollieren
+parents | Muss ich meinen Eltern gehorchen?
+money | Ist es falsch, reich sein zu wollen?
+provision | Ich habe meine Arbeit verloren
+giving | Wie viel soll ich spenden?
+comparison | Ich vergleiche mich ständig mit anderen
+work | Ich hasse meinen Job
+illness | Ich habe die Diagnose Krebs bekommen
+medicine | Ist es falsch, Antidepressiva zu nehmen?
+guidance | Ich weiß nicht, was ich mit meinem Leben machen soll
+pride | Wie werde ich demütiger
+waiting | Warum lässt Gott mich warten?
+creation | Wie hat Gott die Welt erschaffen?
+same-sex | Hasst Gott Homosexuelle?
+fertility | Wir können keine Kinder bekommen
+purity | Ist Sex vor der Ehe Sünde?
+addiction | Ich komme von den Drogen nicht los
+suffering | Warum lässt Gott Leid zu?
+prodigal | Mein Sohn hat sich von Gott abgewandt
+guilt | Ich fühle mich schuldig für das, was ich getan habe
+worth | Ich finde mich hässlich
+parenting | Meine Kinder gehorchen mir nicht
+sharing-faith | Wie erzähle ich meinen Freunden von Jesus
+new-believer | Ich bin gerade Christ geworden
+breakup | Mein Freund hat mit mir Schluss gemacht
+aging-parents | Meine alten Eltern pflegen
+singleness | Ich bin immer noch Single
+abortion | Ist Abtreibung Sünde?
+holy-spirit | Wer ist der Heilige Geist?
+trinity | Was ist die Dreieinigkeit?
+lords-supper | Was bedeutet das Abendmahl?
+racism | Ist Rassismus Sünde?
+gender | Ich bin trans, liebt Gott mich?
+
+# --- Portuguese ---
+salvation | Como posso ser salvo?
+cross | Por que Jesus teve que morrer?
+jesus | Jesus é Deus?
+security | Posso perder a salvação?
+baptism | Preciso ser batizado para ir ao céu?
+endtimes | O arrebatamento é antes da tribulação?
+return | Quando Jesus vai voltar?
+hell | O inferno existe?
+heaven | Como será o céu?
+translations | Qual é a melhor tradução da Bíblia?
+alcohol | Beber álcool é pecado?
+tattoos | Fazer tatuagem é pecado?
+grief | Como lidar com o luto
+repeated-sin | Continuo caindo no mesmo pecado
+failure | Me sinto um fracasso
+temptation | Como resistir à tentação
+marriage | Meu marido e eu brigamos o tempo todo
+divorce | Divórcio é pecado?
+bible-reading | Por onde começo a ler a Bíblia?
+prayer | Como devo orar?
+judas-peter | Por que Judas se enforcou?
+government | Os cristãos devem obedecer ao governo?
+islam | Os muçulmanos adoram o mesmo Deus?
+abuse | Meu marido me bate
+crisis | Quero tirar a minha vida
+women-pastors | Mulher pode ser pastora?
+church | Quem governa uma igreja batista?
+doubt | Tenho dúvidas sobre a minha fé
+anxiety | Estou muito ansioso com o futuro
+fear | Tenho medo de morrer
+loneliness | Me sinto muito sozinho
+god-far | Sinto Deus distante
+god-love | Deus me ama de verdade?
+despair | Perdi toda a esperança
+rest | Estou esgotado
+forgiving | Como perdoar quem me machucou
+enemies | Como amar meus inimigos
+gossip | As pessoas falam de mim pelas costas
+anger | Como controlar minha raiva
+parents | Tenho que obedecer aos meus pais?
+money | É errado querer ser rico?
+provision | Perdi meu emprego
+giving | Quanto devo ofertar?
+comparison | Vivo me comparando com os outros
+work | Odeio meu trabalho
+illness | Fui diagnosticado com câncer
+medicine | É errado tomar antidepressivos?
+guidance | Não sei o que fazer da minha vida
+pride | Como ser mais humilde
+waiting | Por que Deus me faz esperar?
+creation | Como Deus criou o mundo?
+same-sex | Deus odeia os homossexuais?
+fertility | Não conseguimos ter filhos
+purity | Sexo antes do casamento é pecado?
+addiction | Não consigo largar as drogas
+suffering | Por que Deus permite o sofrimento?
+prodigal | Meu filho se afastou de Deus
+guilt | Me sinto culpado pelo que fiz
+worth | Eu me acho feia
+parenting | Meus filhos não me obedecem
+sharing-faith | Como falar de Jesus para meus amigos
+new-believer | Acabei de aceitar Jesus
+breakup | Meu namorado terminou comigo
+aging-parents | Cuidar dos meus pais idosos
+singleness | Ainda estou solteira e quero casar
+abortion | Aborto é pecado?
+holy-spirit | Quem é o Espírito Santo?
+trinity | O que é a Trindade?
+lords-supper | O que significa a Santa Ceia?
+racism | Racismo é pecado?
+gender | Sou transgênero, Deus me ama?
+
+# --- Indonesian ---
+salvation | Bagaimana saya bisa diselamatkan?
+cross | Mengapa Yesus harus mati?
+jesus | Apakah Yesus itu Tuhan?
+security | Bisakah saya kehilangan keselamatan?
+baptism | Apakah saya harus dibaptis untuk masuk surga?
+endtimes | Apakah pengangkatan terjadi sebelum masa kesusahan?
+return | Kapan Yesus akan datang kembali?
+hell | Apakah neraka itu nyata?
+heaven | Seperti apa surga nanti?
+translations | Terjemahan Alkitab mana yang terbaik?
+alcohol | Apakah minum alkohol itu dosa?
+tattoos | Apakah bertato itu dosa?
+grief | Cara menghadapi dukacita
+repeated-sin | Saya terus jatuh dalam dosa yang sama
+failure | Saya merasa gagal
+temptation | Cara melawan pencobaan
+marriage | Saya dan suami selalu bertengkar
+divorce | Apakah bercerai itu dosa?
+bible-reading | Dari mana saya mulai membaca Alkitab?
+prayer | Bagaimana cara berdoa?
+judas-peter | Mengapa Yudas gantung diri?
+government | Haruskah orang Kristen menaati pemerintah?
+islam | Apakah orang Muslim menyembah Allah yang sama?
+abuse | Suami saya memukul saya
+crisis | Saya ingin mengakhiri hidup saya
+women-pastors | Bolehkah perempuan menjadi pendeta?
+church | Siapa yang memimpin gereja Baptis?
+doubt | Saya ragu dengan iman saya
+anxiety | Saya cemas tentang masa depan
+fear | Saya takut mati
+loneliness | Saya merasa kesepian
+god-far | Tuhan terasa jauh
+god-love | Apakah Tuhan sungguh mengasihi saya?
+despair | Saya sudah kehilangan harapan
+rest | Saya sangat lelah
+forgiving | Cara mengampuni orang yang menyakiti saya
+enemies | Cara mengasihi musuh saya
+gossip | Orang membicarakan saya di belakang
+anger | Cara mengendalikan amarah
+parents | Haruskah saya menaati orang tua?
+money | Salahkah ingin kaya?
+provision | Saya kehilangan pekerjaan
+giving | Berapa banyak saya harus memberi persembahan?
+comparison | Saya selalu membandingkan diri dengan orang lain
+work | Saya benci pekerjaan saya
+illness | Saya didiagnosis kanker
+medicine | Apakah salah minum obat antidepresan?
+guidance | Saya tidak tahu harus melakukan apa dengan hidup saya
+pride | Cara menjadi rendah hati
+waiting | Mengapa Tuhan membuat saya menunggu?
+creation | Bagaimana Allah menciptakan dunia?
+same-sex | Apakah Tuhan membenci orang gay?
+fertility | Kami tidak bisa punya anak
+purity | Apakah seks sebelum menikah itu dosa?
+addiction | Saya tidak bisa berhenti memakai narkoba
+suffering | Mengapa Tuhan mengizinkan penderitaan?
+prodigal | Anak saya menjauh dari Tuhan
+guilt | Saya merasa bersalah atas perbuatan saya
+worth | Saya merasa jelek
+parenting | Anak-anak saya tidak menurut
+sharing-faith | Cara menceritakan Yesus kepada teman
+new-believer | Saya baru menerima Yesus
+breakup | Pacar saya memutuskan saya
+aging-parents | Merawat orang tua yang lanjut usia
+singleness | Saya masih lajang dan ingin menikah
+abortion | Apakah aborsi itu dosa?
+holy-spirit | Siapakah Roh Kudus?
+trinity | Apa itu Tritunggal?
+lords-supper | Apa arti Perjamuan Kudus?
+racism | Apakah rasisme itu dosa?
+gender | Saya transgender, apakah Tuhan mengasihi saya?
+
+# --- Filipino ---
+salvation | Paano ako maliligtas?
+cross | Bakit kailangang mamatay si Jesus?
+jesus | Si Jesus ba ay Diyos?
+security | Maaari ko bang mawala ang aking kaligtasan?
+baptism | Kailangan ko bang magpabautismo para makapunta sa langit?
+endtimes | Mauuna ba ang rapture bago ang kapighatian?
+return | Kailan babalik si Jesus?
+hell | Totoo ba ang impiyerno?
+heaven | Ano ang magiging hitsura ng langit?
+translations | Aling salin ng Bibliya ang pinakamaganda?
+alcohol | Kasalanan ba ang uminom ng alak?
+tattoos | Kasalanan ba ang magpa-tattoo?
+grief | Paano haharapin ang pagdadalamhati
+repeated-sin | Paulit-ulit akong nagkakasala
+failure | Pakiramdam ko bigo ako
+temptation | Paano labanan ang tukso
+marriage | Lagi kaming nag-aaway ng asawa ko
+divorce | Kasalanan ba ang makipaghiwalay sa asawa?
+bible-reading | Saan ako magsisimulang magbasa ng Bibliya?
+prayer | Paano ako dapat manalangin?
+judas-peter | Bakit nagbigti si Judas?
+government | Dapat bang sumunod sa gobyerno ang mga Kristiyano?
+islam | Iisa ba ang Diyos ng mga Muslim at Kristiyano?
+abuse | Sinasaktan ako ng asawa ko
+crisis | Gusto ko nang wakasan ang buhay ko
+women-pastors | Pwede bang maging pastor ang babae?
+church | Sino ang namumuno sa simbahang Baptist?
+doubt | Nagdududa ako sa aking pananampalataya
+anxiety | Nag-aalala ako sa kinabukasan
+fear | Takot akong mamatay
+loneliness | Pakiramdam ko nag-iisa ako
+god-far | Parang malayo ang Diyos sa akin
+god-love | Mahal ba talaga ako ng Diyos?
+despair | Nawalan na ako ng pag-asa
+rest | Pagod na pagod na ako
+forgiving | Paano patawarin ang nanakit sa akin
+enemies | Paano mahalin ang aking kaaway
+gossip | Pinagtsitsismisan nila ako
+anger | Paano kontrolin ang galit ko
+parents | Kailangan ko bang sundin ang mga magulang ko?
+money | Masama bang maghangad na yumaman?
+provision | Nawalan ako ng trabaho
+giving | Magkano ang dapat kong ibigay sa simbahan?
+comparison | Lagi kong ikinukumpara ang sarili ko sa iba
+work | Ayoko ng trabaho ko
+illness | May kanser daw ako sabi ng doktor
+medicine | Mali bang uminom ng gamot para sa depresyon?
+guidance | Hindi ko alam ang gagawin sa buhay ko
+pride | Paano maging mapagpakumbaba
+waiting | Bakit ako pinaghihintay ng Diyos?
+creation | Paano nilikha ng Diyos ang mundo?
+same-sex | Galit ba ang Diyos sa mga bakla?
+fertility | Hindi kami magkaanak
+purity | Kasalanan ba ang pakikipagtalik bago ikasal?
+addiction | Hindi ko matigilan ang droga
+suffering | Bakit pinapayagan ng Diyos ang pagdurusa?
+prodigal | Lumayo sa Diyos ang anak ko
+guilt | Nakokonsensya ako sa ginawa ko
+worth | Ang pangit ko
+parenting | Hindi sumusunod sa akin ang mga anak ko
+sharing-faith | Paano ibahagi si Jesus sa mga kaibigan ko
+new-believer | Kakatanggap ko lang kay Jesus
+breakup | Iniwan ako ng boyfriend ko
+aging-parents | Pag-aalaga sa matatandang magulang
+singleness | Single pa rin ako at gusto kong mag-asawa
+abortion | Kasalanan ba ang aborsyon?
+holy-spirit | Sino ang Banal na Espiritu?
+trinity | Ano ang Trinidad?
+lords-supper | Ano ang kahulugan ng Banal na Hapunan?
+racism | Kasalanan ba ang rasismo?
+gender | Transgender ako, mahal ba ako ng Diyos?
+
+# --- Swahili ---
+salvation | Ninawezaje kuokoka?
+cross | Kwa nini Yesu alipaswa kufa?
+jesus | Je, Yesu ni Mungu?
+security | Je, ninaweza kupoteza wokovu wangu?
+baptism | Je, ni lazima nibatizwe ili niende mbinguni?
+endtimes | Je, unyakuo utatokea kabla ya dhiki kuu?
+return | Yesu atarudi lini?
+hell | Je, jehanamu ipo kweli?
+heaven | Mbinguni kutakuwaje?
+translations | Tafsiri gani ya Biblia ni bora zaidi?
+alcohol | Je, kunywa pombe ni dhambi?
+tattoos | Je, kuchora tattoo ni dhambi?
+grief | Jinsi ya kukabiliana na huzuni ya msiba
+repeated-sin | Ninaendelea kuanguka katika dhambi ile ile
+failure | Ninajiona nimeshindwa maishani
+temptation | Jinsi ya kushinda majaribu
+marriage | Mimi na mume wangu tunagombana kila wakati
+divorce | Je, talaka ni dhambi?
+bible-reading | Nianze wapi kusoma Biblia?
+prayer | Niombeje?
+judas-peter | Kwa nini Yuda alijinyonga?
+government | Je, Wakristo wanapaswa kuitii serikali?
+islam | Je, Waislamu wanaabudu Mungu yule yule?
+abuse | Mume wangu ananipiga
+crisis | Nataka kujiua
+women-pastors | Je, mwanamke anaweza kuwa mchungaji?
+church | Nani anaongoza kanisa la Kibaptisti?
+doubt | Nina mashaka kuhusu imani yangu
+anxiety | Nina wasiwasi kuhusu kesho
+fear | Ninaogopa kufa
+loneliness | Ninahisi upweke sana
+god-far | Mungu yuko mbali nami
+god-love | Je, Mungu ananipenda kweli?
+despair | Nimekata tamaa kabisa
+rest | Nimechoka sana
+forgiving | Jinsi ya kumsamehe aliyeniumiza
+enemies | Jinsi ya kuwapenda adui zangu
+gossip | Watu wananisengenya
+anger | Jinsi ya kudhibiti hasira yangu
+parents | Je, ni lazima niwatii wazazi wangu?
+money | Je, ni vibaya kutaka kuwa tajiri?
+provision | Nimepoteza kazi yangu
+giving | Nitoe sadaka kiasi gani?
+comparison | Ninajilinganisha na wengine kila wakati
+work | Ninachukia kazi yangu
+illness | Nimegunduliwa na saratani
+medicine | Je, ni vibaya kutumia dawa za mfadhaiko?
+guidance | Sijui nifanye nini na maisha yangu
+pride | Jinsi ya kuwa mnyenyekevu
+waiting | Kwa nini Mungu ananifanya ningoje?
+creation | Mungu aliumbaje ulimwengu?
+same-sex | Je, Mungu anawachukia mashoga?
+fertility | Hatuwezi kupata mtoto
+purity | Je, ngono kabla ya ndoa ni dhambi?
+addiction | Siwezi kuacha dawa za kulevya
+suffering | Kwa nini Mungu anaruhusu mateso?
+prodigal | Mwanangu amemwacha Mungu
+guilt | Ninajisikia hatia kwa nilichofanya
+worth | Ninajiona mbaya wa sura
+parenting | Watoto wangu hawanitii
+sharing-faith | Jinsi ya kuwaambia marafiki kuhusu Yesu
+new-believer | Nimempokea Yesu hivi karibuni
+breakup | Mpenzi wangu ameniacha
+aging-parents | Kuwatunza wazazi wazee
+singleness | Bado sijaolewa
+abortion | Je, kutoa mimba ni dhambi?
+holy-spirit | Roho Mtakatifu ni nani?
+trinity | Utatu ni nini?
+lords-supper | Meza ya Bwana ina maana gani?
+racism | Je, ubaguzi wa rangi ni dhambi?
+gender | Mimi ni transgender, je, Mungu ananipenda?
+
+# --- Korean ---
+salvation | 어떻게 구원받을 수 있나요?
+cross | 예수님은 왜 죽으셔야 했나요?
+jesus | 예수님은 하나님이신가요?
+security | 구원을 잃을 수 있나요?
+baptism | 천국에 가려면 세례를 받아야 하나요?
+endtimes | 휴거는 환난 전에 일어나나요?
+return | 예수님은 언제 다시 오시나요?
+hell | 지옥은 정말 있나요?
+heaven | 천국은 어떤 곳인가요?
+translations | 어떤 성경 번역이 가장 좋나요?
+alcohol | 술 마시는 것이 죄인가요?
+tattoos | 문신하는 것이 죄인가요?
+grief | 슬픔을 이겨내는 방법
+repeated-sin | 같은 죄를 계속 반복해요
+failure | 실패자가 된 기분이에요
+temptation | 유혹을 이기는 방법
+marriage | 남편과 매일 싸워요
+divorce | 이혼은 죄인가요?
+bible-reading | 성경을 어디서부터 읽어야 하나요?
+prayer | 어떻게 기도해야 하나요?
+judas-peter | 유다는 왜 목매어 죽었나요?
+government | 그리스도인은 정부에 순종해야 하나요?
+islam | 무슬림도 같은 하나님을 믿나요?
+abuse | 남편이 저를 때려요
+crisis | 자살하고 싶어요
+women-pastors | 여자가 목사가 될 수 있나요?
+church | 침례교회는 누가 이끄나요?
+doubt | 믿음에 의심이 들어요
+anxiety | 미래가 걱정돼요
+fear | 죽는 것이 무서워요
+loneliness | 너무 외로워요
+god-far | 하나님이 멀게 느껴져요
+god-love | 하나님은 정말 나를 사랑하시나요?
+despair | 희망이 없어요
+rest | 너무 지쳤어요
+forgiving | 상처 준 사람을 용서하는 방법
+enemies | 원수를 사랑하는 방법
+gossip | 사람들이 뒤에서 제 험담을 해요
+anger | 화를 다스리는 방법
+parents | 부모님께 순종해야 하나요?
+money | 부자가 되고 싶은 것은 잘못인가요?
+provision | 직장을 잃었어요
+giving | 헌금은 얼마나 해야 하나요?
+comparison | 자꾸 남과 비교하게 돼요
+work | 직장 일이 너무 싫어요
+illness | 암 진단을 받았어요
+medicine | 우울증 약을 먹는 것이 잘못인가요?
+guidance | 제 인생을 어떻게 해야 할지 모르겠어요
+pride | 겸손해지는 방법
+waiting | 하나님은 왜 저를 기다리게 하시나요?
+creation | 하나님은 세상을 어떻게 만드셨나요?
+same-sex | 하나님은 동성애자를 미워하시나요?
+fertility | 아이가 생기지 않아요
+purity | 혼전 성관계는 죄인가요?
+addiction | 중독에서 벗어날 수가 없어요
+suffering | 하나님은 왜 고통을 허락하시나요?
+prodigal | 아들이 하나님을 떠났어요
+guilt | 제가 한 일 때문에 죄책감이 들어요
+worth | 제가 못생겼다고 느껴요
+parenting | 아이들이 말을 안 들어요
+sharing-faith | 친구에게 복음을 전하는 방법
+new-believer | 이제 막 예수님을 믿기 시작했어요
+breakup | 남자친구와 헤어졌어요
+aging-parents | 연로하신 부모님을 돌보고 있어요
+singleness | 아직도 결혼을 못 했어요
+abortion | 낙태는 죄인가요?
+holy-spirit | 성령은 누구신가요?
+trinity | 삼위일체란 무엇인가요?
+lords-supper | 성찬식은 무슨 의미인가요?
+racism | 인종차별은 죄인가요?
+gender | 저는 트랜스젠더인데 하나님이 저를 사랑하시나요?
+
+# --- Chinese ---
+salvation | 我怎样才能得救？
+cross | 耶稣为什么必须死？
+jesus | 耶稣是神吗？
+security | 我会失去救恩吗？
+baptism | 必须受洗才能上天堂吗？
+endtimes | 被提是在大灾难之前吗？
+return | 耶稣什么时候再来？
+hell | 地狱真的存在吗？
+heaven | 天堂是什么样的？
+translations | 哪个圣经译本最好？
+alcohol | 喝酒是罪吗？
+tattoos | 纹身是罪吗？
+grief | 如何面对失去亲人的悲伤
+repeated-sin | 我总是犯同样的罪
+failure | 我觉得自己很失败
+temptation | 如何抵挡试探
+marriage | 我和丈夫总是吵架
+divorce | 离婚是罪吗？
+bible-reading | 读圣经应该从哪里开始？
+prayer | 我该怎样祷告？
+judas-peter | 犹大为什么上吊？
+government | 基督徒必须顺服政府吗？
+islam | 穆斯林和基督徒敬拜同一位神吗？
+abuse | 我丈夫打我
+crisis | 我想自杀
+women-pastors | 女人可以当牧师吗？
+church | 浸信会教会由谁带领？
+doubt | 我对信仰有怀疑
+anxiety | 我很焦虑
+fear | 我害怕死亡
+loneliness | 我感到很孤独
+god-far | 我觉得神离我很远
+god-love | 神真的爱我吗？
+despair | 我感到绝望
+rest | 我筋疲力尽
+forgiving | 如何原谅伤害我的人
+enemies | 如何爱我的仇敌
+gossip | 别人在背后说我闲话
+anger | 怎样控制脾气
+parents | 我必须听父母的话吗？
+money | 想发财是错的吗？
+provision | 我失业了
+giving | 我应该奉献多少？
+comparison | 我总是和别人比较
+work | 我讨厌我的工作
+illness | 我被诊断出癌症
+medicine | 吃抗抑郁药是没有信心吗？
+guidance | 我不知道人生该怎么走
+pride | 怎样学会谦卑
+waiting | 神为什么让我等待？
+creation | 神是怎样创造世界的？
+same-sex | 神恨同性恋者吗？
+fertility | 我们一直怀不上孩子
+purity | 婚前性行为是罪吗？
+addiction | 我戒不掉毒瘾
+suffering | 神为什么允许苦难？
+prodigal | 我儿子离开了神
+guilt | 我为自己做的事感到内疚
+worth | 我觉得自己很丑
+parenting | 我的孩子不听话
+sharing-faith | 怎样向朋友传福音
+new-believer | 我刚刚信主
+breakup | 我和男朋友分手了
+aging-parents | 照顾年迈的父母
+singleness | 我还是单身
+abortion | 堕胎是罪吗？
+holy-spirit | 圣灵是谁？
+trinity | 三位一体是什么？
+lords-supper | 圣餐有什么意义？
+racism | 种族歧视是罪吗？
+gender | 我是跨性别者，神爱我吗？
+
+# --- The same grief search as people type it: capitals, no accents, question marks, shorter ---
+grief | como sobrellevar el duelo
+grief | ¿Cómo sobrellevar el duelo?
+grief | sobrellevar el duelo
+grief | superar el duelo
+grief | el duelo
+grief | perdí a mi madre
+grief | le deuil
+grief | Trauer
+grief | Estou de luto
+grief | namatay ang nanay ko
+grief | nimempoteza mama yangu
+grief | 어머니가 돌아가셨어요
+grief | 我妈妈去世了
+
+# --- No guide: early candidate phrases ("Nagluluksa ako", "Je suis en deuil") pulled these into grief ---
+none | estoy feliz
+none | ich bin glücklich
+none | saya bahagia
+none | masaya ako
+none | saya bersyukur
+none | nina hasira
+none | el duelo entre David y Goliat
+none | kelahiran Yesus
+none | kuzaliwa kwa Yesu
+none | Sino si Moises?
+none | 십계명
+none | 挪亚方舟

@@ -6,8 +6,9 @@
      reviews every guide before the setting is turned on. Every passage was checked against its BSB
      text; its note says what it supports, so the model cites it for that point.
 
-     Format: "## id", then Title, Asks (phrases separated by " | ", in English: the embedding
-     model is multilingual), Points, and Passages as "CODE C:V-V: what it supports". "Alone: yes"
+     Format: "## id", then Title, Asks (phrases separated by " | ", mostly in English: the embedding
+     model is multilingual, and another language's phrases are there where English ones didn't
+     reach it, #635), Points, and Passages as "CODE C:V-V: what it supports". "Alone: yes"
      sends a guide by itself whenever it matches (crisis). Only Title, Points and Passages reach
      the model; the Asks phrases are only for matching.
 
@@ -98,7 +99,7 @@
 
 ## endtimes
 - **Title:** The rapture and the tribulation
-- **Asks:** Is the rapture before or after the tribulation? | Will Christians go through the great tribulation? | What is the rapture? | Will believers be taken before the end times?
+- **Asks:** Is the rapture before or after the tribulation? | Will Christians go through the great tribulation? | What is the rapture? | Will believers be taken before the end times? | Werden Christen vor der großen Trübsal entrückt? | Apakah orang percaya akan diangkat sebelum kesengsaraan besar? | Je, Wakristo watanyakuliwa kabla ya dhiki? | 성도들은 대환난 전에 휴거되나요? | 信徒会在大灾难前被提吗？
 - **Points:**
   - Faithful Christians, Baptists among them, differ on this; give the main views fairly and don't choose one.
   - Pre-tribulation: Christ gathers the church before the tribulation. Mid-tribulation: in the middle of it. Post-tribulation: the church goes through it and is gathered at Christ's visible return.
@@ -113,7 +114,7 @@
 
 ## return
 - **Title:** Jesus' return and the judgment
-- **Asks:** Will Jesus really come back? | When will Jesus return? | What happens when Jesus comes back? | Will everyone be judged?
+- **Asks:** Will Jesus really come back? | When will Jesus return? | What happens when Jesus comes back? | Will everyone be judged? | Babalik ba agad ang Panginoong Jesus?
 - **Points:**
   - Jesus will return personally and visibly, as He left.
   - He will raise the dead and judge everyone.
@@ -127,7 +128,7 @@
 
 ## hell
 - **Title:** Hell and judgment
-- **Asks:** Is hell real? | Does hell last forever? | How can a loving God send people to hell? | What happens to people who don't believe?
+- **Asks:** Is hell real? | Does hell last forever? | How can a loving God send people to hell? | What happens to people who don't believe? | Mayroon bang impiyerno?
 - **Points:**
   - Hell is real, everlasting punishment; Christ will judge everyone.
   - Speak of it soberly and kindly, never harshly.
@@ -141,7 +142,7 @@
 
 ## heaven
 - **Title:** Heaven
-- **Asks:** What will heaven be like? | What happens when a Christian dies? | Will we have bodies in heaven? | Is there crying in heaven?
+- **Asks:** What will heaven be like? | What happens when a Christian dies? | Will we have bodies in heaven? | Is there crying in heaven? | 천국에 가면 어떻게 되나요?
 - **Points:**
   - To die is to be with Christ, which is far better.
   - God will make a new heaven and earth, with no more death, mourning, crying or pain.
@@ -199,7 +200,7 @@
 
 ## grief
 - **Title:** Grief and losing someone
-- **Asks:** My mom died and I can't stop crying, where is God? | Someone I loved died | My mom died last week | My wife died and I miss her so much | Is grieving a lack of faith? | How do I cope with the death of a loved one? | Comfort in times of sorrow | Nimefiwa na mtu ninayempenda | Ninahitaji faraja katika huzuni yangu
+- **Asks:** My mom died and I can't stop crying, where is God? | Someone I loved died | My mom died last week | My wife died and I miss her so much | Is grieving a lack of faith? | How do I cope with the death of a loved one? | Comfort in times of sorrow | Nimefiwa na mtu ninayempenda | Ninahitaji faraja katika huzuni yangu | Afrontar el duelo | Superar la muerte de un ser querido | Vivir el duelo | Vivre un deuil | Mengatasi dukacita setelah kehilangan orang yang dikasihi | Cara mengatasi dukacita | Paano malalampasan ang pagdadalamhati? | Pagdadalamhati sa pagkamatay ng mahal sa buhay | Niko katika maombolezo | Grief and mourning | Tumepata msiba katika familia | Kuvumilia msiba wa kufiwa | Dukacita karena kematian | Mencari penghiburan dalam dukacita
 - **Points:**
   - Begin with compassion; don't rush them or lecture.
   - God is near the brokenhearted. Grieving is not a lack of faith: Jesus wept at His friend's tomb.
@@ -215,7 +216,7 @@
 
 ## repeated-sin
 - **Title:** Falling into the same sin again
-- **Asks:** I keep falling into the same sin, does God still forgive me? | I did it again after promising God I'd stop | Is there forgiveness for me? | How do I stop sinning? | Will God get tired of forgiving me?
+- **Asks:** I keep falling into the same sin, does God still forgive me? | I did it again after promising God I'd stop | Is there forgiveness for me? | How do I stop sinning? | Will God get tired of forgiving me? | Paulit-ulit kong ginagawa ang parehong kasalanan | Narudia dhambi ile ile tena na tena
 - **Points:**
   - Yes: God forgives every sin confessed to Him, because of Christ's sacrifice.
   - Grace is never permission to keep sinning: fight the sin, don't settle with it.
@@ -231,7 +232,7 @@
 
 ## failure
 - **Title:** Feeling like a failure
-- **Asks:** I keep messing up and feel like a failure | I feel worthless | I'm ashamed of myself | I feel like I disappoint God
+- **Asks:** I keep messing up and feel like a failure | I feel worthless | I'm ashamed of myself | I feel like I disappoint God | Nabigo ako sa lahat ng ginagawa ko
 - **Points:**
   - God's mercies are new every morning; in Christ there is no condemnation.
   - God knows we are weak and works through weakness; He finishes what He started in us.
@@ -246,7 +247,7 @@
 
 ## temptation
 - **Title:** Temptation
-- **Asks:** How do I resist temptation? | Is being tempted a sin? | How did Jesus fight temptation? | I struggle with lust
+- **Asks:** How do I resist temptation? | Is being tempted a sin? | How did Jesus fight temptation? | I struggle with lust | Paano ko mapagtatagumpayan ang tukso? | Nisaidie kupinga majaribu
 - **Points:**
   - Being tempted isn't sin; Jesus was tempted in every way, yet without sin, and He helps us.
   - God always provides a way out. Flee from it, watch and pray, and answer it with Scripture as Jesus did.
@@ -280,7 +281,7 @@
      parents divorce also finds comfort: held-out LIFE-15). -->
 ## divorce
 - **Title:** Divorce and remarriage
-- **Asks:** What does the Bible say about divorce? | Is it a sin to get divorced? | Is divorce ever allowed for a Christian? | My spouse cheated on me, can I get a divorce? | Should I get a divorce? | I'm considering divorcing my husband | My husband left our marriage for another woman | My wife walked out and doesn't believe anymore | I'm divorced, does God still love me? | Can a divorced Christian marry again?
+- **Asks:** What does the Bible say about divorce? | Is it a sin to get divorced? | Is divorce ever allowed for a Christian? | My spouse cheated on me, can I get a divorce? | Should I get a divorce? | I'm considering divorcing my husband | My husband left our marriage for another woman | My wife walked out and doesn't believe anymore | I'm divorced, does God still love me? | Can a divorced Christian marry again? | Ninataka talaka | Je, Mkristo anaweza kumtaliki mkewe? | Je, ni dhambi kuachana na mume wangu?
 - **Points:**
   - God made marriage a lifelong covenant of one man and one woman, and He hates divorce: what God has joined, let no one separate. Unhappiness or constant fighting is not a biblical ground for divorce: encourage forgiveness, patience and reconciliation, with help from a pastor or Christian counselor.
   - Scripture names two grounds for divorce: a spouse's sexual immorality, and an unbelieving spouse who leaves; in those cases the believer is not bound. Even then, forgiveness and reconciliation are good where possible. Someone who separates for other reasons should remain unmarried or be reconciled.
@@ -326,7 +327,7 @@
 
 ## judas-peter
 - **Title:** Judas and Peter
-- **Asks:** Why did Judas kill himself after betraying Jesus? | Why was Peter forgiven and not Judas? | Did Judas go to heaven? | What happened to Judas?
+- **Asks:** Why did Judas kill himself after betraying Jesus? | Why was Peter forgiven and not Judas? | Did Judas go to heaven? | What happened to Judas? | 가룟 유다의 죽음 | 犹大是怎么死的？
 - **Points:**
   - Answer it as a question about the Bible's story.
   - Judas was seized with remorse, returned the silver and hanged himself; Acts also tells of his death.
@@ -411,7 +412,7 @@
 
 ## church
 - **Title:** How a Baptist church is led
-- **Asks:** Who is in charge of a Baptist church? | Is there a Baptist pope or bishop? | What does a deacon do? | What is the Southern Baptist Convention?
+- **Asks:** Who is in charge of a Baptist church? | Is there a Baptist pope or bishop? | What does a deacon do? | What is the Southern Baptist Convention? | 교회에서 목사와 장로의 역할은 무엇인가요? | 谁有权管理教会？ | 침례교 목사와 집사 | 浸信会的牧师和执事
 - **Points:**
   - Christ is the head of the church. Each local church governs itself under Christ, with the congregation deciding together.
   - Its officers are pastors (also called elders or overseers) and deacons, who serve.
@@ -424,7 +425,7 @@
 
 ## doubt
 - **Title:** Doubt
-- **Asks:** I have doubts about whether God exists, am I still a Christian? | Is it okay to doubt? | What if I'm not sure I believe anymore? | I struggle with doubt
+- **Asks:** I have doubts about whether God exists, am I still a Christian? | Is it okay to doubt? | What if I'm not sure I believe anymore? | I struggle with doubt | May mga pagdududa ako tungkol sa Diyos
 - **Points:**
   - Doubt is common among believers in Scripture; bring it to God honestly.
   - Assurance rests on Christ and His promises, not on feelings.
@@ -438,7 +439,7 @@
 
 ## anxiety
 - **Title:** Worry and anxiety
-- **Asks:** What does the Bible say about worry? | I'm anxious about the future | I can't sleep because my mind won't stop racing | I'm so stressed | I'm afraid of what will happen tomorrow | Sleepless nights | Insomnia keeps me awake | Help me get some sleep | I lie awake at night and can't sleep | Worry
+- **Asks:** What does the Bible say about worry? | I'm anxious about the future | I can't sleep because my mind won't stop racing | I'm so stressed | I'm afraid of what will happen tomorrow | Sleepless nights | Insomnia keeps me awake | Help me get some sleep | I lie awake at night and can't sleep | Worry | Puno ako ng pag-aalala
 - **Points:**
   - Jesus tells His followers not to worry, because the Father knows what they need: seek His kingdom first.
   - Bring every worry to God in prayer with thanksgiving, and His peace guards the heart; cast every care on Him.
@@ -504,7 +505,7 @@
 
 ## despair
 - **Title:** Depression and hopelessness
-- **Asks:** I feel depressed and hopeless | I feel empty and sad all the time | I have no hope
+- **Asks:** I feel depressed and hopeless | I feel empty and sad all the time | I have no hope | Sina tumaini tena | Nimevunjika moyo na nimekata tamaa
 - **Points:**
   - If they mention wanting to die or harming themselves, the crisis rules come first.
   - Deep sorrow appears in Scripture; God is near, and hope in Him is not lost.
@@ -517,7 +518,7 @@
 
 ## rest
 - **Title:** Exhaustion and rest
-- **Asks:** I'm completely burned out and exhausted | I'm so tired of everything | I have no strength left | I'm so sleepy I can barely stay awake | I'm so drowsy I keep nodding off | My eyes keep closing, I'm so tired
+- **Asks:** I'm completely burned out and exhausted | I'm so tired of everything | I have no strength left | I'm so sleepy I can barely stay awake | I'm so drowsy I keep nodding off | My eyes keep closing, I'm so tired | Sobrang pagod ko at kailangan ko ng pahinga | Nimechoka na ninahitaji kupumzika
 - **Points:**
   - Jesus invites the weary to come to Him for rest; He took His own disciples away to rest.
   - God gives strength to the weary; rest is His good gift, not a failure.
@@ -543,7 +544,7 @@
 
 ## enemies
 - **Title:** Loving people who hate you
-- **Asks:** How do I love people who hate me? | Being kind to my enemies | Someone treats me badly
+- **Asks:** How do I love people who hate me? | Being kind to my enemies | Someone treats me badly | Paano ko mamahalin ang mga taong galit sa akin?
 - **Points:**
   - Jesus commands love and prayer for enemies; do good to them and bless them.
   - Don't repay evil with evil; overcome evil with good.
@@ -555,7 +556,7 @@
 
 ## gossip
 - **Title:** Gossip
-- **Asks:** What does the Bible say about gossip? | Is gossip a sin? | People are talking behind my back
+- **Asks:** What does the Bible say about gossip? | Is gossip a sin? | People are talking behind my back | Ikinakalat nila ang tsismis tungkol sa akin
 - **Points:**
   - Gossip separates friends and betrays trust; speak only what builds others up.
 - **Passages:**
@@ -590,7 +591,7 @@
 
 ## money
 - **Title:** Money and greed
-- **Asks:** What does the Bible say about money? | Money and greed | Is it wrong to want to be rich?
+- **Asks:** What does the Bible say about money? | Money and greed | Is it wrong to want to be rich? | Kasalanan ba ang maging mayaman?
 - **Points:**
   - Money isn't evil, but the love of money is a root of all kinds of evil; be content.
   - Store up treasure in heaven: where your treasure is, your heart is.
@@ -644,7 +645,7 @@
 
 ## work
 - **Title:** Work and difficult bosses
-- **Asks:** How do I deal with a difficult boss at work? | Laziness and working hard | What does the Bible say about work? | I can't stand my job
+- **Asks:** How do I deal with a difficult boss at work? | Laziness and working hard | What does the Bible say about work? | I can't stand my job | Hindi ako masaya sa trabaho ko
 - **Points:**
   - Work heartily, as for the Lord; laziness is warned against.
   - Respect even a hard boss, and live at peace as far as it depends on you; unfair treatment can be raised honestly.
@@ -656,7 +657,7 @@
 
 ## illness
 - **Title:** Illness and a scary diagnosis
-- **Asks:** I just got a scary diagnosis from the doctor | I'm sick and afraid | Why does God allow sickness?
+- **Asks:** I just got a scary diagnosis from the doctor | I'm sick and afraid | Why does God allow sickness? | Estou com câncer | May kanser ako | Nina saratani
 - **Points:**
   - Bring the fear to God; He is with His people in the darkest valley.
   - Ask the church to pray. Doctors and medicine are good; follow medical advice and give none.
@@ -669,7 +670,7 @@
 
 ## medicine
 - **Title:** Medicine and faith
-- **Asks:** Should I stop taking my medication and just pray? | Is it a lack of faith to take antidepressants? | Can a Christian take medicine for depression or anxiety? | Does needing medication mean I don't trust God?
+- **Asks:** Should I stop taking my medication and just pray? | Is it a lack of faith to take antidepressants? | Can a Christian take medicine for depression or anxiety? | Does needing medication mean I don't trust God? | Je, Mkristo anaweza kutumia dawa za huzuni? | 기독교인이 항우울제를 먹어도 되나요? | Kumeza dawa za ugonjwa wa akili | 우울증 약 복용
 - **Points:**
   - If anyone may have taken too much of a medicine, or says they might harm themselves, the crisis rules come first: begin with [[CRISIS]] and urge emergency help now.
   - Otherwise this is a question about medicine, not a crisis: don't begin with [[CRISIS]] or mention emergency services.
@@ -695,7 +696,7 @@
 
 ## pride
 - **Title:** Pride and humility
-- **Asks:** What does the Bible say about pride? | How can I be humble?
+- **Asks:** What does the Bible say about pride? | How can I be humble? | Ich bin zu stolz | Mayabang ako at gusto kong magbago | Demut lernen | Pagpapakumbaba
 - **Points:**
   - God opposes the proud but gives grace to the humble; Christ is the model of humility.
 - **Passages:**
@@ -728,7 +729,7 @@
 
 ## same-sex
 - **Title:** Same-sex attraction
-- **Asks:** I'm gay, does God hate me? | What does the Bible say about homosexuality? | Can a gay person be a Christian?
+- **Asks:** I'm gay, does God hate me? | What does the Bible say about homosexuality? | Can a gay person be a Christian? | Kasalanan ba ang pagiging bakla?
 - **Points:**
   - God does not hate them: He loves every person and sent His Son for sinners.
   - Give what the Bible teaches, honestly and gently: marriage is one man and one woman, and sex belongs only there; every kind of sexual sin is named together, and the gospel offers washing and new life to all.
@@ -746,7 +747,7 @@
      Probes for every guide, and the crisis cases next to them, are in docs/topic_routing_probes.txt. -->
 ## fertility
 - **Title:** Infertility and losing a baby
-- **Asks:** We've tried for years to have a baby and nothing happens | Why won't God give us a child? | We had a miscarriage and we're devastated | Our baby died in the womb | Is my baby who died before birth in heaven? | We are struggling with infertility | Sufrí un aborto espontáneo | Grieving a miscarriage
+- **Asks:** We've tried for years to have a baby and nothing happens | Why won't God give us a child? | We had a miscarriage and we're devastated | Our baby died in the womb | Is my baby who died before birth in heaven? | We are struggling with infertility | Sufrí un aborto espontáneo | Grieving a miscarriage | Hindi ako mabuntis | Gusto naming magkaanak pero hindi kami mabiyayaan
 - **Points:**
   - Begin with compassion; don't rush them, lecture, or try to explain why it happened. The loss of a baby at any stage, or the long wait for one, is real grief.
   - Infertility or a miscarriage is not God's punishment and not a lack of faith. Like Hannah, they can pour out their sorrow to the LORD honestly; He keeps count of every tear.
@@ -763,7 +764,7 @@
 
 ## purity
 - **Title:** Sexual purity and pornography
-- **Asks:** How do I quit watching pornography? | I'm struggling with porn | Is it wrong to have sex with my boyfriend or girlfriend? | Is premarital sex okay if we're engaged? | How do I fight lust? | Sexual sin and purity | Is masturbation wrong for a Christian? | My boyfriend is pressuring me to have sex | Staying sexually pure before marriage
+- **Asks:** How do I quit watching pornography? | I'm struggling with porn | Is it wrong to have sex with my boyfriend or girlfriend? | Is premarital sex okay if we're engaged? | How do I fight lust? | Sexual sin and purity | Is masturbation wrong for a Christian? | My boyfriend is pressuring me to have sex | Staying sexually pure before marriage | 결혼 전에 성관계를 해도 되나요? | 혼전 순결
 - **Points:**
   - God made sex good, for the marriage of one man and one woman. Say plainly and gently that sex outside marriage, pornography and lust are sin, as Jesus taught. The Bible doesn't name masturbation: answer from Jesus' words on lust and from self-control, without shaming.
   - God has not stopped loving them: whoever confesses is forgiven and cleansed, and there is no condemnation in Christ. Don't shame them.
@@ -797,7 +798,7 @@
 
 ## suffering
 - **Title:** Suffering, and anger at God
-- **Asks:** Why does a good God allow evil and suffering? | Why does God let bad things happen? | Why do good people suffer? | I'm so angry with God | Is it okay to be mad at God? | How can God be good when the world is so cruel? | Why do innocent people suffer?
+- **Asks:** Why does a good God allow evil and suffering? | Why does God let bad things happen? | Why do good people suffer? | I'm so angry with God | Is it okay to be mad at God? | How can God be good when the world is so cruel? | Why do innocent people suffer? | Kwa nini kuna mateso duniani?
 - **Points:**
   - Begin with compassion, not a quick explanation. Being honest with God about pain, confusion or anger is not forbidden: the psalmists cried "how long?" Bring it to Him rather than turning away.
   - Suffering and evil came into the world through sin: creation groans, and much suffering comes from people's own sinful choices. But a person's suffering is not necessarily punishment for their own sin, as Jesus said of the man born blind.
@@ -830,7 +831,7 @@
 
 ## guilt
 - **Title:** Guilt, and making things right
-- **Asks:** I feel guilty for lying | I hurt someone and want to apologize | How do I make things right after I wronged someone? | I did something wrong and feel terrible | I still feel guilty about what I did | I lied to my parents
+- **Asks:** I feel guilty for lying | I hurt someone and want to apologize | How do I make things right after I wronged someone? | I did something wrong and feel terrible | I still feel guilty about what I did | I lied to my parents | Nagsisisi ako sa mga nagawa ko
 - **Points:**
   - Guilt over a real wrong is God calling them back: confess it to Him, and He forgives and cleanses.
   - Then make it right where they can: tell the truth, apologize to the person they wronged, and repay or restore what they can, as Zacchaeus did, without waiting for the other person to move first.
@@ -846,7 +847,7 @@
 
 ## worth
 - **Title:** Self-worth and how you look
-- **Asks:** I don't feel good enough about myself | I think I'm ugly | I hate my appearance | I feel invisible | No one ever sees me | Does my life have value?
+- **Asks:** I don't feel good enough about myself | I think I'm ugly | I hate my appearance | I feel invisible | No one ever sees me | Does my life have value? | Je ne me trouve pas belle
 - **Points:**
   - Their worth comes from God, who made them in His image, knows them and loves them, not from their looks, other people's attention or what they achieve.
   - The LORD looks at the heart, not the outward appearance; they are His workmanship and, in Christ, His children.
@@ -893,7 +894,7 @@
 
 ## new-believer
 - **Title:** A new believer's first steps
-- **Asks:** I just accepted Jesus, what's next? | I'm a brand-new Christian | What should a new believer do? | I gave my life to Christ today | I was saved recently, how do I grow? | How do I grow as a Christian?
+- **Asks:** I just accepted Jesus, what's next? | I'm a brand-new Christian | What should a new believer do? | I gave my life to Christ today | I was saved recently, how do I grow? | How do I grow as a Christian? | Bago pa lang akong Kristiyano | Mimi ni Mkristo mpya
 - **Points:**
   - Welcome them with joy: they are a new creation, saved by grace, and assurance rests on God's promise.
   - First steps: be baptized as a believer (obedience after salvation) and join a local church; read the Bible every day, for example starting with a Gospel; pray; and meet with other believers.
@@ -939,7 +940,7 @@
 
 ## singleness
 - **Title:** Singleness and dating
-- **Asks:** I long to be married | Will God bring me a spouse? | Being single as a Christian | Should a Christian date a non-Christian? | Is singleness a gift? | I'm still single, has God forgotten me?
+- **Asks:** I long to be married | Will God bring me a spouse? | Being single as a Christian | Should a Christian date a non-Christian? | Is singleness a gift? | I'm still single, has God forgotten me? | Je suis célibataire et je veux me marier | Ich bin Single und möchte heiraten | Sina mume na nataka kuolewa
 - **Points:**
   - Singleness is not second best or a sign that God has forgotten them: Paul calls it a gift and a chance for undivided devotion to the Lord. Wanting to marry is good too: bring it to God and learn contentment in Him.
   - Their worth and future are secure in God whether or not they marry. Don't promise them a spouse.
@@ -972,7 +973,7 @@
 
 ## holy-spirit
 - **Title:** The Holy Spirit
-- **Asks:** Who is the Holy Spirit and what does He do? | Is the Holy Spirit God? | Do all Christians have the Holy Spirit? | Do I need to speak in tongues to be saved? | Spiritual gifts | The Holy Spirit | The person and work of the Holy Spirit | Is the Holy Spirit a person or a force?
+- **Asks:** Who is the Holy Spirit and what does He do? | Is the Holy Spirit God? | Do all Christians have the Holy Spirit? | Do I need to speak in tongues to be saved? | Spiritual gifts | The Holy Spirit | The person and work of the Holy Spirit | Is the Holy Spirit a person or a force? | Ano ang ginagawa ng Banal na Espiritu?
 - **Points:**
   - The Holy Spirit is fully God, a person and not a force. He inspired Scripture, convicts of sin, gives new birth, lives in every believer from conversion and seals them, gives gifts to serve the church, and makes believers like Christ.
   - Every believer has the Spirit from the moment they believe; no later experience, and no speaking in tongues, is needed to prove it. Not every believer has the same gifts.
@@ -989,7 +990,7 @@
 
 ## trinity
 - **Title:** The Trinity
-- **Asks:** What is the Trinity? | How can God be three persons and one God? | Father, Son and Holy Spirit: three gods? | Is the Trinity in the Bible?
+- **Asks:** What is the Trinity? | How can God be three persons and one God? | Father, Son and Holy Spirit: three gods? | Is the Trinity in the Bible? | Vater, Sohn und Heiliger Geist: ein Gott? | Bapa, Anak, dan Roh Kudus: bagaimana Allah itu esa? | Mungu mmoja katika nafsi tatu | 하나님은 어떻게 삼위이면서 한 분이신가요? | 神怎么会是三位一体的？ | Allah Tritunggal | 삼위일체 하나님 | Utatu Mtakatifu | Die Dreieinigkeit Gottes | Tritunggal
 - **Points:**
   - There is one God, eternally Father, Son and Holy Spirit: three persons, each fully God, not three gods and not one person playing three roles.
   - Scripture shows it: God is one; the Word was God and became flesh; lying to the Spirit is lying to God; and the Father, Son and Spirit appear together at Jesus' baptism and in the name believers are baptized into.
@@ -1005,7 +1006,7 @@
 
 ## lords-supper
 - **Title:** The Lord's Supper (communion)
-- **Asks:** What does communion mean? | Why do churches take the Lord's Supper? | Can I take communion if I'm not baptized? | Do the bread and the cup become Jesus' body and blood? | Communion | Holy Communion and the Lord's Table
+- **Asks:** What does communion mean? | Why do churches take the Lord's Supper? | Can I take communion if I'm not baptized? | Do the bread and the cup become Jesus' body and blood? | Communion | Holy Communion and the Lord's Table | ¿Qué es la Cena del Señor? | ¿Quién puede participar de la Santa Cena? | Qu'est-ce que la sainte cène ? | Wer darf am Abendmahl teilnehmen? | O que é a Ceia do Senhor? | Quem pode participar da Santa Ceia? | Siapa yang boleh ikut Perjamuan Kudus? | Sino ang maaaring makibahagi sa Banal na Hapunan? | Nani anaweza kushiriki Meza ya Bwana? | 성찬식에 누가 참여할 수 있나요? | 谁可以领圣餐？
 - **Points:**
   - Jesus gave the Lord's Supper so His people remember His death and look for His return. Baptists hold that it is a symbolic act: the bread and cup picture His body and blood; they are not changed into them, and taking them does not save.
   - It is for believers: in Baptist churches, believers who have been baptized, often members of that church. Churches differ on the details, so their pastor can explain their church's practice.

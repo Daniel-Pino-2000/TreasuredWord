@@ -105,6 +105,14 @@ class VerseSearchTest {
         assertEquals(verses.size, hits.size)
     }
 
+    @Test
+    fun `a search in another language gives the English keywords nothing (#635)`() = runBlocking {
+        // "contrite" is in Psalm 34:18, but the Spanish around it says the word isn't English.
+        val best = 1.0 / (VerseSearch.RRF_K + 1)
+        assertTrue(search().search("cómo contrite el corazón").verses.all { it.score <= best }, "one list only")
+        assertTrue(search().search("a contrite heart").verses.first().score > best, "both lists")
+    }
+
     /** A topical index of its own (#394), so the real Nave's rows are never touched or counted. */
     private val topicSource = "test-${UUID.randomUUID().toString().take(8)}"
 

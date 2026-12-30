@@ -177,6 +177,41 @@ Through the endpoint's SQL (`semanticSearchEvalDb`, local Postgres), an expected
 - The weight and limits were chosen on this set, so treat a query or two as noise.
 - It costs no neurons, and one more short query for a steered search (two the first time a guide is used).
 
+## Sixth run (2026-12-29): grief in every language (#635)
+
+"Cómo sobrellevar el duelo" (how to cope with grief) matched no guide and listed El-bethel, El-paran
+and Elon: the English keywords list read Spanish "el". Ten grief searches joined the set, LANG-29 to
+LANG-38, now 148 queries: the two reported ones and one per other language.
+
+**What changed:** a search that is clearly in another language no longer feeds the English keywords
+list (`QueryLanguage`), and 92 phrases in the nine languages joined the topic guides' "Asks" lines:
+14 for grief, the rest for guides a natural phrase in some language missed.
+
+Through the endpoint's SQL (`semanticSearchEvalDb`, local Postgres), an expected verse in the top 10:
+
+| | Before | After |
+|---|---|---|
+| The 10 new grief searches, search alone | 7 of 10 | 10 of 10 |
+| The 10 new grief searches, with Key passages | 7 of 10 | 10 of 10 |
+| All 148, search alone (MRR) | 105 (0.52) | 108 (0.54) |
+| **All 148, with Key passages (what Search shows)** | **127** | **130** |
+| Main set (43), search alone / with Key passages | 35 / 42 | 35 / 42 |
+
+- **No query lost its hit.** The keyword change alone moved no hit either way on the older 181 queries.
+- **Every guide, one phrase per language** (`docs/topic_routing_probes_languages.txt`, 639 phrases):
+  572 → 624 find their guide, 7 → 1 get another one, 60 → 14 get none. The test phrases were written
+  before the added ones and worded differently, but both by the same author, and the added ones were
+  picked on this list, so treat it as an upper bound. No native speaker has checked them.
+- **Crisis** already matched in all nine languages. The one "wrong" guide is crisis, for Portuguese "Não sei o que
+  fazer da minha vida" (I don't know what to do with my life), and is left on the safe side.
+- **Still missed:** 7 Filipino, 4 Swahili, 2 Korean and 1 German phrase, all below 0.70.
+- **Tried and not used:** short phrases such as "Nagluluksa ako" (I'm mourning) and "Je suis en deuil":
+  bge-m3 puts them close to any short "I am…", so "saya bahagia" (I'm happy) matched grief. "What does the
+  Bible say about…" in Filipino or Swahili pulled in other subjects the same way. Such
+  phrases were left out, and the happy searches are now "none" probes.
+- **Known side effect:** English "a duel" matches grief, because Spanish "duelo" means both.
+- Cost: about 6 neurons, once, for the phrases tried; nothing more per search.
+
 ## Queries
 
 ## Everyday sentences
@@ -765,4 +800,54 @@ Through the endpoint's SQL (`semanticSearchEvalDb`, local Postgres), an expected
 ### LANG-28
 - **Query:** perdí a alguien que amaba
 - **Language:** es
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-29
+- **Query:** cómo sobrellevar el duelo
+- **Language:** es
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-30
+- **Query:** perdí a mi madre
+- **Language:** es
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-31
+- **Query:** comment surmonter le deuil
+- **Language:** fr
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-32
+- **Query:** wie gehe ich mit Trauer um
+- **Language:** de
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-33
+- **Query:** como lidar com o luto
+- **Language:** pt
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-34
+- **Query:** cara menghadapi dukacita
+- **Language:** id
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-35
+- **Query:** paano haharapin ang pagdadalamhati
+- **Language:** fil
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-36
+- **Query:** jinsi ya kukabiliana na huzuni ya msiba
+- **Language:** sw
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-37
+- **Query:** 사별의 슬픔을 어떻게 견디나요
+- **Language:** ko
+- **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
+
+### LANG-38
+- **Query:** 如何面对失去亲人的悲伤
+- **Language:** zh-Hans
 - **Expect:** PSA 34:18, PSA 147:3, MAT 5:4, JHN 11:25-26, JHN 11:35, 1TH 4:13-14, REV 21:4, 2CO 1:3-4, ISA 25:8, PSA 23:4, ROM 12:15
