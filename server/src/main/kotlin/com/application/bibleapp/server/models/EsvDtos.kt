@@ -18,9 +18,12 @@ data class EsvSearchRequest(val q: String, val page: Int = 1)
 @Serializable
 data class EsvSearchResult(val reference: String, val content: String)
 
-/** One page of results; there are more while [page] < [totalPages]. */
+/**
+ * One page of results; there are more while [page] < [totalPages]. [totalResults] is how many verses
+ * Crossway found on all pages, null if it didn't say (#645).
+ */
 @Serializable
-data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>)
+data class EsvSearchResponse(val page: Int, val totalPages: Int, val results: List<EsvSearchResult>, val totalResults: Int? = null)
 
 /**
  * `GET /api/v1/esv/audio/{bookId}/{chapter}` (#422): where Crossway's recording of the chapter

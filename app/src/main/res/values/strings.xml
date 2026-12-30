@@ -310,6 +310,12 @@
     <string name="search_count_so_far">%1$,d+ verses in the %2$s</string>
     <!-- The same while a licensed version is still being searched in the background (#636): the number goes up as more are found. %1$d = how many so far. -->
     <string name="search_count_finding_more">%1$,d+ verses, finding more…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%1$,d verses in the %2$s, showing the first %3$,d</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">Showing the first %1$,d verses, up to %2$s. Add another word to narrow it down.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">Showing the first %1$,d verses. Add another word to narrow it down.</string>
     <!-- Headings over Exact words results when several words were typed (#648): first the verses with the words together, in order; then the rest, which have all of them but not together. The number of verses follows at the end of the line. -->
     <string name="search_group_phrase">Verses with this phrase</string>
     <string name="search_group_words">Other verses with all the words</string>

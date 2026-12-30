@@ -274,6 +274,12 @@
     </plurals>
     <string name="search_count_so_far">%2$s에서 %1$,d개 이상의 절</string>
     <string name="search_count_finding_more">%1$,d개 이상의 절, 더 찾는 중…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%2$s에서 %1$,d개 절, 처음 %3$,d개 표시</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">처음 %1$,d개 절을 표시합니다(%2$s까지). 단어를 더 입력해 범위를 좁혀 보세요.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">처음 %1$,d개 절을 표시합니다. 단어를 더 입력해 범위를 좁혀 보세요.</string>
     <string name="search_group_phrase">이 구절이 그대로 있는 절</string>
     <string name="search_group_words">모든 단어가 있는 다른 절</string>
     <string name="search_filter_all">전체</string>

@@ -22,8 +22,8 @@ import java.net.URI
 /** One verse of a Crossway search result: its reference ("John 3:16") and its text. */
 data class EsvSearchHit(val reference: String, val content: String)
 
-/** One page of Crossway's search; [totalPages] tells the app whether there are more. */
-data class EsvSearchResults(val page: Int, val totalPages: Int, val hits: List<EsvSearchHit>)
+/** One page of Crossway's search; [totalPages] tells the app whether there are more, [totalResults] how many verses there are in all. */
+data class EsvSearchResults(val page: Int, val totalPages: Int, val hits: List<EsvSearchHit>, val totalResults: Int? = null)
 
 /** Crossway throttled the key (HTTP 429); [retryAfterSeconds] is its Retry-After, when given. */
 class EsvThrottled(val retryAfterSeconds: Long?) : Exception("ESV API rate limit reached")
@@ -77,7 +77,7 @@ class EsvApiClient(
     override suspend fun search(query: String, page: Int): EsvSearchResults {
         val body = get("/v3/passage/search/?q=${query.encodeURLParameter()}&page-size=$SEARCH_PAGE_SIZE&page=$page")
         val dto = json.decodeFromString(SearchDto.serializer(), body)
-        return EsvSearchResults(dto.page, dto.totalPages, dto.results.map { EsvSearchHit(it.reference, it.content) })
+        return EsvSearchResults(dto.page, dto.totalPages, dto.results.map { EsvSearchHit(it.reference, it.content) }, dto.totalResults)
     }
 
     override suspend fun chapterAudioUrl(bookId: Int, chapter: Int): String? {
@@ -148,6 +148,7 @@ class EsvApiClient(
     private data class SearchDto(
         val page: Int = 1,
         @SerialName("total_pages") val totalPages: Int = 1,
+        @SerialName("total_results") val totalResults: Int? = null,
         val results: List<SearchResultDto> = emptyList()
     )
 
@@ -159,7 +160,7 @@ class EsvApiClient(
         private val json = Json { ignoreUnknownKeys = true }
         const val DEFAULT_BASE_URL = "https://api.esv.org"
         private const val TIMEOUT_MILLIS = 20_000L
-        /** Crossway's most (api.esv.org/docs/passage-search): the app lists 100, so a search is one query (#636). */
+        /** Crossway's most (api.esv.org/docs/passage-search): most searches are one query, and the app asks for five at most (#636, #645). */
         const val SEARCH_PAGE_SIZE = 100
         private val REDIRECTS = setOf(301, 302, 303, 307, 308)
 

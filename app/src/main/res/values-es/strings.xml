@@ -300,6 +300,12 @@
     </plurals>
     <string name="search_count_so_far">Más de %1$,d versículos en %2$s</string>
     <string name="search_count_finding_more">Más de %1$,d versículos, buscando más…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%1$,d versículos en %2$s, se muestran los primeros %3$,d</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">Se muestran los primeros %1$,d versículos, hasta %2$s. Añade otra palabra para acotar la búsqueda.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">Se muestran los primeros %1$,d versículos. Añade otra palabra para acotar la búsqueda.</string>
     <string name="search_group_phrase">Versículos con esta frase</string>
     <string name="search_group_words">Otros versículos con todas las palabras</string>
     <string name="search_filter_all">Todo</string>

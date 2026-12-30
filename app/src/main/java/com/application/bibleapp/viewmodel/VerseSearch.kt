@@ -4,6 +4,7 @@ import com.application.bibleapp.data.model.BibleTranslation
 import com.application.bibleapp.data.model.DEFAULT_VERSION
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.remote.VerseRef
+import com.application.bibleapp.data.repository.BibleOrder
 import com.application.bibleapp.data.repository.WordSearchPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,13 +40,35 @@ data class SearchUiState(
     /** The list stopped at its limit with more to find; see [WordSearchPage]. */
     val truncated: Boolean = false,
     /** Which [results] have the words together, as a phrase typed without quotation marks (#648). */
-    val phraseVerses: Set<VerseRef> = emptySet()
+    val phraseVerses: Set<VerseRef> = emptySet(),
+    /** How far results that come in Bible order (the ESV's) have got (#645); null for all others. */
+    val inBibleOrder: BibleOrder? = null
 ) {
     /** [results] are every verse there is, so they can be counted, per book too (#596). */
     val isComplete: Boolean get() = !canLoadMore && !truncated
 
     /** More results are on their way without anyone asking (#636): not after a failure, which waits for Retry. */
     val isFindingMore: Boolean get() = canLoadMore && !moreFailed
+
+    /**
+     * [results] has every verse there is in [testament], though maybe not in the rest of the Bible: a
+     * search in Bible order that's past Malachi has the whole Old Testament. Only then can the screen
+     * say the testament has none (#645).
+     */
+    fun isCompleteFor(testament: TestamentFilter): Boolean =
+        isComplete || (testament == TestamentFilter.OLD_TESTAMENT && inBibleOrder != null && !testament.includes(inBibleOrder.upTo.bookId))
+
+    /**
+     * Whether the bar of where [testament]'s results fall tells the truth (#596, #645). Best-first
+     * results fill it in as they arrive (#636). Those in Bible order would say it's all in the first
+     * books, so their bar is only there when it's sure to fill up: not for a list that will stop
+     * at its limit, nor after a failure.
+     */
+    fun canShowSpread(testament: TestamentFilter): Boolean = when {
+        isCompleteFor(testament) -> true
+        !isPaged -> false
+        else -> inBibleOrder == null || (inBibleOrder.fits && isFindingMore)
+    }
 
     /** [results] came in more than one load, so each load must stay below the one before it. */
     val isPaged: Boolean get() = canLoadMore || loadsDone > 0
@@ -282,7 +305,8 @@ class VerseSearch(
             savedChaptersOnly = page.savedChaptersOnly,
             closeMatchesFor = page.closeMatchesFor,
             truncated = page.truncated,
-            phraseVerses = page.phraseVerses
+            phraseVerses = page.phraseVerses,
+            inBibleOrder = page.inBibleOrder
         )
     }
 

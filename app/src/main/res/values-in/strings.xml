@@ -274,6 +274,12 @@
     </plurals>
     <string name="search_count_so_far">Lebih dari %1$,d ayat di %2$s</string>
     <string name="search_count_finding_more">Lebih dari %1$,d ayat, mencari lagi…</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%1$,d ayat di %2$s, menampilkan %3$,d yang pertama</string>
+    <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
+    <string name="search_truncated_up_to">Menampilkan %1$,d ayat pertama, sampai %2$s. Tambahkan kata lain untuk mempersempit pencarian.</string>
+    <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->
+    <string name="search_truncated">Menampilkan %1$,d ayat pertama. Tambahkan kata lain untuk mempersempit pencarian.</string>
     <string name="search_group_phrase">Ayat dengan frasa ini</string>
     <string name="search_group_words">Ayat lain dengan semua kata ini</string>
     <string name="search_filter_all">Semua</string>

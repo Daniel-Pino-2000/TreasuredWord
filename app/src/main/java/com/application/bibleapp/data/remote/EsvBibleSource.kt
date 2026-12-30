@@ -31,8 +31,17 @@ class EsvBusyException(val retryAfterSeconds: Long?) : IOException("ESV rate lim
 /** One verse of a Crossway search result (#377): its reference and its text, shown but never saved. */
 data class EsvSearchResult(val ref: VerseRef, val text: String)
 
-/** One page of Crossway's search; [hasMore] when there are later pages. */
-data class EsvSearchPage(val results: List<EsvSearchResult>, val hasMore: Boolean)
+/**
+ * One page of Crossway's search; [hasMore] when there are later pages. [total] is how many verses
+ * Crossway found on all of them (null from a server that doesn't say), and [received] how many it
+ * sent on this one, which is more than [results] if one couldn't be read (#645).
+ */
+data class EsvSearchPage(
+    val results: List<EsvSearchResult>,
+    val hasMore: Boolean,
+    val total: Int? = null,
+    val received: Int = results.size
+)
 
 /**
  * Whether our server can serve the ESV (#377), as `GET /esv/status` last said, kept in [prefs] so
@@ -149,7 +158,9 @@ class EsvBibleSource(
                 val text = result.content.replace(WHITESPACE, " ").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 EsvSearchResult(ref, text)
             },
-            hasMore = dto.page < dto.totalPages
+            hasMore = dto.page < dto.totalPages,
+            total = dto.totalResults,
+            received = dto.results.size
         )
     }
 
@@ -182,6 +193,7 @@ class EsvBibleSource(
     private data class SearchDto(
         val page: Int = 1,
         val totalPages: Int = 1,
+        val totalResults: Int? = null,
         val results: List<SearchResultDto> = emptyList()
     )
 
