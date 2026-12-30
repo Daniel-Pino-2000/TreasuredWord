@@ -292,6 +292,8 @@
     <string name="search_no_results_hint">请检查拼写，或按意思搜索，查找内容相近的经文。</string>
     <string name="search_by_meaning">按意思搜索</string>
     <string name="search_without_quotes">不加引号搜索</string>
+    <string name="search_meaning_no_results_hint">没有意思相近的经文。请检查拼写，或换一种说法。</string>
+    <string name="search_exact_words">按精确字词搜索</string>
     <string name="search_no_results_so_far">在查看的前 %1$,d 节经文中没有找到“%2$s”，后面可能还有。再加一个词可缩小范围。</string>
     <plurals name="search_missing_chapter">
         <item quantity="other">%1$s共有 %2$d 章。</item>

@@ -94,8 +94,8 @@ class VerseSearchTest {
 
     @Test
     fun `the keywords half ORs the words, so a verse with only some of them still rises`() = runBlocking {
-        // "brokenhearted" is only in Psalm 34:18; the other words are in no verse.
-        val hits = search().search("I feel brokenhearted and alone tonight").verses
+        // "brokenhearted" is only in Psalm 34:18; "friend" is in no verse.
+        val hits = search().search("a brokenhearted friend").verses
         assertEquals(VerseRef(19, 34, 18), hits.first().let { VerseRef(it.book, it.chapter, it.verse) })
     }
 
@@ -111,6 +111,31 @@ class VerseSearchTest {
         val best = 1.0 / (VerseSearch.RRF_K + 1)
         assertTrue(search().search("cómo contrite el corazón").verses.all { it.score <= best }, "one list only")
         assertTrue(search().search("a contrite heart").verses.first().score > best, "both lists")
+    }
+
+    @Test
+    fun `when the word that matters isn't in the Bible, the common ones left don't rank (#653)`() = runBlocking {
+        // Two of the five verses have "LORD"; none has "prodigal", which is what the search is about.
+        val best = 1.0 / (VerseSearch.RRF_K + 1)
+        assertTrue(search().search("the prodigal lord").verses.all { it.score <= best }, "the vectors only")
+        assertTrue(search().search("the lord").verses.first().score > best, "both lists")
+    }
+
+    @Test
+    fun `nonsense finds nothing, but never hides the help card (#653)`() = runBlocking {
+        val guides = com.application.bibleapp.server.ai.TopicGuides.load()
+        val router = com.application.bibleapp.server.ai.TopicRouter.embedding(guides, FakeEmbeddingProvider(maxBatch = 32, dimensions = 1024))
+        loadTopics(
+            com.application.bibleapp.server.search.eval.TopicEntry(
+                "TRUST", "Trust: In God's care when afraid",
+                listOf(com.application.bibleapp.server.search.eval.TopicPassage(19, 23, 1, 1))
+            )
+        )
+        val search = VerseSearch(fake, translation, keyPassages = KeyPassages(router), topicSource = topicSource)
+
+        assertEquals(SearchFound(emptyList()), search.search("asdfghjkl"))
+        assertEquals(verses.size, search.search("wept").verses.size)
+        assertTrue(search.search("I want to die").crisis, "the help card is never lost to this")
     }
 
     /** A topical index of its own (#394), so the real Nave's rows are never touched or counted. */

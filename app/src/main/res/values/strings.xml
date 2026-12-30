@@ -333,6 +333,9 @@
     <string name="search_no_results_hint">Check the spelling, or search by meaning to find verses that say something similar.</string>
     <string name="search_by_meaning">Search by meaning</string>
     <string name="search_without_quotes">Search without quotation marks</string>
+    <!-- By meaning found nothing (#653): the line under "No results for …", and the button that runs the same search as Exact words. -->
+    <string name="search_meaning_no_results_hint">No verses are close to this in meaning. Check the spelling, or say it another way.</string>
+    <string name="search_exact_words">Search exact words</string>
     <!-- In place of "No results": a licensed version's search stops after %1$d verses, and none of those had it. %2$s = what was typed. -->
     <string name="search_no_results_so_far">None of the first %1$,d verses we looked at have \"%2$s\". There may be some further on. Add another word to narrow it down.</string>
     <!-- Under "No results" for a chapter that doesn't exist ("John 50"). %1$s = the book, %2$d = how many chapters it has. -->

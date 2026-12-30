@@ -300,6 +300,8 @@
     <string name="search_no_results_hint">Tingnan ang baybay, o maghanap ayon sa kahulugan para makakita ng mga talatang may katulad na sinasabi.</string>
     <string name="search_by_meaning">Maghanap ayon sa kahulugan</string>
     <string name="search_without_quotes">Maghanap nang walang panipi</string>
+    <string name="search_meaning_no_results_hint">Walang talatang malapit dito ang kahulugan. Tingnan ang baybay, o sabihin ito sa ibang paraan.</string>
+    <string name="search_exact_words">Hanapin ang eksaktong salita</string>
     <string name="search_no_results_so_far">Wala sa unang %1$,d talatang tiningnan ang may \"%2$s\". Baka mayroon pa sa mga kasunod. Magdagdag ng isa pang salita para paliitin ang paghahanap.</string>
     <plurals name="search_missing_chapter">
         <item quantity="one">%2$d lang ang kabanata ng %1$s.</item>

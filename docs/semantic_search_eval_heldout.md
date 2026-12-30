@@ -212,6 +212,17 @@ Through the endpoint's SQL (`semanticSearchEvalDb`, local Postgres), an expected
 - **Known side effect:** English "a duel" matches grief, because Spanish "duelo" means both.
 - Cost: about 6 neurons, once, for the phrases tried; nothing more per search.
 
+## Seventh run (2026-12-30): words the Bible doesn't have, and nonsense (#653)
+
+"The prodigal son" listed Luke 3's and 1 Chronicles' family trees: the BSB has no "prodigal", so the
+keywords list ranked by "son" alone. That list now joins only when the Bible's words cover a third of
+the query, each counted by its rarity, and Nave's list counts twice in its place. No query of the three
+sets moved: main 42 of 43, held-out 130 of 148, tiles 60 of 60 with Key passages, as before.
+
+Nonsense ("asdfgh") finds nothing, recognized by its letters. A floor on closeness was measured and
+not used: real one-word searches in other languages are farther from everything than some nonsense
+(`docs/search_no_match_probes.txt`).
+
 ## Queries
 
 ## Everyday sentences

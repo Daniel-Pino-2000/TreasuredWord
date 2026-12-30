@@ -293,6 +293,8 @@
     <string name="search_no_results_hint">맞춤법을 확인하거나, 의미로 검색해 비슷한 내용의 구절을 찾아보세요.</string>
     <string name="search_by_meaning">의미로 검색</string>
     <string name="search_without_quotes">따옴표 없이 검색</string>
+    <string name="search_meaning_no_results_hint">의미가 비슷한 구절이 없어요. 맞춤법을 확인하거나 다르게 표현해 보세요.</string>
+    <string name="search_exact_words">정확한 단어로 검색</string>
     <string name="search_no_results_so_far">처음 살펴본 %1$,d개 절에는 \'%2$s\'이(가) 없어요. 뒤쪽에 더 있을 수 있어요. 단어를 더 입력해 범위를 좁혀 보세요.</string>
     <plurals name="search_missing_chapter">
         <item quantity="other">%1$s에는 장이 %2$d개 있어요.</item>

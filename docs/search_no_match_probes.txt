@@ -1,0 +1,191 @@
+# Which searches by meaning should find nothing (#653), read by NonsenseTest.
+# One a line: "none | search" for nonsense, "real | search" when verses must still come, and
+# "miss | search" for nonsense that still lists verses: made-up words look like a name.
+#
+# Written before anything was measured, to choose a floor on closeness. There is none: on
+# 2026-12-30, by bge-m3, "foi" came within 0.545 of the closest verse, Nave's entry or guide phrase,
+# "Glaube" 0.541 and Korean Methuselah 0.492, but "asdfgh" 0.533, "aaaaaaa" 0.605 and "xxxxxx" 0.633.
+# So nonsense is recognized by its letters (search/Nonsense.kt), and any limit tried again should be
+# checked on the real searches here first.
+
+# --- Keys hit at random ---
+none | asdfghjkl
+none | asdfgh
+none | qwerty 12345
+none | qwertyuiop
+none | zxcvbnm
+none | jkl;jkl;
+none | sdkfjhskdjfh
+none | fghfghfgh
+none | aaaaaaa
+none | xxxxxx
+miss | hjkdfs uiwer nmxcv
+none | lkjhgfdsa poiuytrewq
+none | 12345
+none | 8675309
+none | !!!???
+none | ...
+none | ñlkjñlkj
+none | ㅁㄴㅇㄹ
+none | ㅋㅋㅋㅋ
+none | 啊啊啊啊
+miss | blorfin grentaplex
+miss | wug snarfle
+
+# --- One real word, in every language ---
+real | love
+real | grace
+real | sin
+real | hope
+real | joy
+real | faith
+real | ark
+real | ox
+real | amen
+real | selah
+real | fasting
+real | tithe
+real | rapture
+real | Trinity
+real | Christmas
+real | amor
+real | gracia
+real | fe
+real | paz
+real | amour
+real | foi
+real | péché
+real | Liebe
+real | Gnade
+real | Glaube
+real | graça
+real | fé
+real | kasih
+real | iman
+real | dosa
+real | pag-ibig
+real | biyaya
+real | upendo
+real | neema
+real | imani
+real | 사랑
+real | 은혜
+real | 믿음
+real | 爱
+real | 恩典
+real | 信心
+
+# --- Names few verses have ---
+real | Mephibosheth
+real | Nephilim
+real | Habakkuk
+real | Onesimus
+real | Zelophehad
+real | Melquisedec
+real | Nabucodonosor
+real | Bathseba
+real | 므두셀라
+real | 尼哥底母
+
+# --- Misspelled ---
+real | forgivness
+real | jeruselem
+real | rigteousness
+real | anxeity
+real | melkizedek
+real | nebuchanezzar
+real | resurection of jesus
+real | perdon de pecados
+real | misericordai
+
+# --- Ordinary searches ---
+real | the prodigal son
+real | jesus walks on water
+real | what happens when we die
+real | how to be a good friend
+real | is it ok to be angry
+real | feeling stuck
+real | help
+real | why
+real | my dog died
+real | la oveja perdida
+real | das verlorene Schaf
+real | la brebis perdue
+real | domba yang hilang
+real | nawawalang tupa
+real | kondoo aliyepotea
+real | a ovelha perdida
+real | 잃어버린 양
+real | 失羊的比喻
+
+# --- More of each ---
+none | poiuyt
+none | dfgdfgdfg
+none | mnbvcxz
+none | wertyu sdfghj
+none | kjhkjhkjh
+none | tttttttttt
+none | 99999
+none | 4815162342
+none | ;lkj;lkj
+none | ????
+miss | gjrkel wopqz
+miss | frimble noxtart
+none | ㄹㅇㄴㅁ
+none | ㅎㅎㅎ
+none | çlkjçlkj
+miss | öäüöäü
+
+real | mercy
+real | peace
+real | wine
+real | lion
+real | Zion
+real | manna
+real | circumcision
+real | tattoos
+real | gambling
+real | dinosaurs
+real | esperanza
+real | pecado
+real | Hoffnung
+real | Sünde
+real | espoir
+real | esperança
+real | pecado original
+real | harapan
+real | pengampunan
+real | pag-asa
+real | kasalanan
+real | tumaini
+real | dhambi
+real | 소망
+real | 죄
+real | 盼望
+real | 罪
+real | Jehoshaphat
+real | Nicodemus
+real | Barnabas
+real | Haggai
+real | Ezequiel
+real | Jeremia
+real | 사도 바울
+real | 摩西
+real | samson and delila
+real | beattitudes
+real | lords prayr
+real | gethsemene
+real | esperansa
+real | is astrology wrong
+real | how old is the earth
+real | overthinking
+real | baptism of jesus
+real | el buen pastor
+real | der gute Hirte
+real | le bon berger
+real | gembala yang baik
+real | mabuting pastol
+real | mchungaji mwema
+real | o bom pastor
+real | 선한 목자
+real | 好牧人
