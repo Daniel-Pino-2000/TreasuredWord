@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,10 +20,16 @@ import kotlinx.coroutines.launch
 /**
  * What the Search screen shows. [query] is the query [results] belong to, not the live text
  * field, so typing never makes the screen claim "no results" for a search that hasn't run yet.
- * While [isSearching], the previous [results] stay on screen under a progress bar.
+ * While [isSearching], the previous [results] stay on screen under a progress bar, unless the Bible
+ * version changed: then there are none until the new version's arrive (#646).
  */
 data class SearchUiState(
     val query: String = "",
+    /**
+     * The version [results] come from; null before any search. Their name, tag and notice go by this,
+     * never by the selected version, which can already be another one (#646).
+     */
+    val versionId: String? = null,
     val results: List<VerseUI> = emptyList(),
     val isSearching: Boolean = false,
     val hasError: Boolean = false,
@@ -231,10 +238,16 @@ class VerseSearch(
         if (query.isNotEmpty()) launchSearch(query, delayMillis = 0)
     }
 
-    /** The Bible version changed. Results on screen (or a search already running) belong to the old one, so search again. */
+    /**
+     * The Bible version changed. Results on screen (or a search already running) belong to the old one,
+     * so they go right away, never to be read under the new one's name (#646), and the search runs again.
+     */
     fun onVersionChange() {
         val query = if (job?.isActive == true) requestedQuery else _state.value.query
-        if (query.isNotEmpty()) launchSearch(query, delayMillis = 0)
+        if (query.isEmpty()) return
+        job?.cancel()
+        _state.value = SearchUiState(query = query, versionId = currentVersionId(), isSearching = true)
+        launchSearch(query, delayMillis = 0)
     }
 
     /**
@@ -258,14 +271,18 @@ class VerseSearch(
         val next = more ?: return
         if (job?.isActive == true) return // a search, or more for this one, is already running
         val query = _state.value.query
+        val versionId = _state.value.versionId ?: return
         job = scope.launch {
             _state.update { it.copy(isLoadingMore = true, moreFailed = false) }
             val loadsDone = _state.value.loadsDone + 1
             _state.value = try {
-                stateFor(query, next()).copy(loadsDone = loadsDone)
+                val page = next()
+                ensureActive()
+                stateFor(query, versionId, page).copy(loadsDone = loadsDone)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 _state.value.copy(isLoadingMore = false, moreFailed = true, loadsDone = loadsDone)
             }
         }
@@ -284,21 +301,27 @@ class VerseSearch(
         more = null
         job = scope.launch {
             delay(delayMillis)
+            val versionId = currentVersionId()
             _state.update { it.copy(isSearching = true) }
+            // A cancelled search must set nothing, even if it ended with an answer or its own error (#646).
             _state.value = try {
-                stateFor(query, search(query, currentVersionId()))
+                val page = search(query, versionId)
+                ensureActive()
+                stateFor(query, versionId, page)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SearchUiState(query = query, hasError = true)
+                ensureActive()
+                SearchUiState(query = query, versionId = versionId, hasError = true)
             }
         }
     }
 
-    private fun stateFor(query: String, page: WordSearchPage): SearchUiState {
+    private fun stateFor(query: String, versionId: String, page: WordSearchPage): SearchUiState {
         more = page.loadMore
         return SearchUiState(
             query = query,
+            versionId = versionId,
             results = page.verses,
             canLoadMore = page.loadMore != null,
             moreFailed = page.moreFailed,

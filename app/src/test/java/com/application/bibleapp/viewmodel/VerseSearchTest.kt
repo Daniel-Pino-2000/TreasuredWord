@@ -3,6 +3,7 @@ package com.application.bibleapp.viewmodel
 import com.application.bibleapp.data.model.VerseUI
 import com.application.bibleapp.data.repository.WordSearchPage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -10,6 +11,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -193,6 +195,110 @@ class VerseSearchTest {
         advanceUntilIdle()
 
         assertEquals(listOf("love@bsb"), search.state.value.results.map { it.text })
+    }
+
+    @Test
+    fun `switching version drops the old results at once, and results carry their version (#646)`() = runTest {
+        val fake = FakeSearch(latencyMillis = 1_000)
+        var version = "kjv"
+        val search = verseSearch(fake) { version }
+        search.onQueryChange("love")
+        advanceUntilIdle()
+        assertEquals("kjv", search.state.value.versionId)
+
+        version = "yv-1"
+        search.onVersionChange()
+
+        // Before the new search has even started, let alone answered.
+        val waiting = SearchUiState(query = "love", versionId = "yv-1", isSearching = true)
+        assertEquals(waiting, search.state.value)
+        advanceTimeBy(999)
+        assertEquals(waiting, search.state.value)
+
+        advanceUntilIdle()
+        assertEquals("yv-1", search.state.value.versionId)
+        assertEquals(listOf("love@yv-1"), search.state.value.results.map { it.text })
+        assertFalse(search.state.value.isSearching)
+    }
+
+    /** Every state [search] shows has only verses of the version it names; returns what to stop. */
+    private fun TestScope.checkVersions(search: VerseSearch) = launch {
+        search.state.collect { state ->
+            state.results.forEach { assertEquals(state.versionId, it.text.substringAfter('@')) }
+        }
+    }
+
+    @Test
+    fun `an old version's search still running never shows under the new one (#646)`() = runTest {
+        var version = "slow"
+        // The slow version's answer comes even after it's cancelled, as an answer or an error.
+        for (fails in listOf(false, true)) {
+            version = "slow"
+            val search = VerseSearch(this, { query, versionId ->
+                withContext(NonCancellable) { delay(if (versionId == "slow") 5_000 else 100) }
+                if (versionId == "slow" && fails) throw IllegalStateException("closed")
+                WordSearchPage(listOf(VerseUI(id = null, text = "$query@$versionId", bookId = 1, chapter = 1, verse = 1)))
+            }, { version })
+            val check = checkVersions(search)
+            search.onQueryChange("love")
+            search.submit()
+            advanceTimeBy(1_000)
+
+            version = "fast"
+            search.onVersionChange()
+            advanceUntilIdle()
+
+            assertEquals("fast", search.state.value.versionId)
+            assertEquals(listOf("love@fast"), search.state.value.results.map { it.text })
+            assertFalse(search.state.value.hasError)
+            check.cancel()
+        }
+    }
+
+    @Test
+    fun `switching version while more results load drops the old batch (#646, #636)`() = runTest {
+        var version = "nasb"
+        fun verse(versionId: String, n: Int) = VerseUI(id = null, text = "$n@$versionId", bookId = 1, chapter = 1, verse = n)
+        val search = VerseSearch(this, { _, versionId ->
+            WordSearchPage(listOf(verse(versionId, 1)), loadMore = {
+                withContext(NonCancellable) { delay(LOAD_MILLIS) }
+                WordSearchPage(listOf(verse(versionId, 1), verse(versionId, 2)))
+            })
+        }, { version })
+        val check = checkVersions(search)
+        val screen = launch { search.loadAll() }
+        search.onQueryChange("love")
+        search.submit()
+        advanceTimeBy(LOAD_MILLIS / 2)
+        assertTrue(search.state.value.isLoadingMore)
+
+        version = "esv"
+        search.onVersionChange()
+        assertTrue(search.state.value.results.isEmpty())
+        advanceUntilIdle()
+
+        assertEquals("esv", search.state.value.versionId)
+        assertEquals(listOf("1@esv", "2@esv"), search.state.value.results.map { it.text })
+        assertTrue(search.state.value.isComplete)
+        screen.cancel()
+        check.cancel()
+    }
+
+    @Test
+    fun `switching version while typing searches the typed words, not the shown ones (#646)`() = runTest {
+        val fake = FakeSearch()
+        var version = "kjv"
+        val search = verseSearch(fake) { version }
+        search.onQueryChange("love")
+        advanceUntilIdle()
+
+        search.onQueryChange("faith")
+        version = "bsb"
+        search.onVersionChange()
+        advanceUntilIdle()
+
+        assertEquals(listOf("love" to "kjv", "faith" to "bsb"), fake.calls)
+        assertEquals("faith", search.state.value.query)
     }
 
     @Test
