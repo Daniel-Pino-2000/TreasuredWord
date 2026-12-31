@@ -65,6 +65,15 @@ class SearchEvalQueriesTest {
         assertEquals(emptyList(), queries.filter { it.query.lowercase() in main }.map { it.id })
     }
 
+    @Test
+    fun theShortSearchesAreReadWhole() {
+        val markdown = File("../docs/semantic_search_eval_short.md").readText()
+        val queries = SearchEvalQueries.parse(markdown)
+        val lines = markdown.lines().map { it.trimEnd() }
+        assertEquals(lines.drop(lines.indexOf("## Queries")).count { it.startsWith("### ") }, queries.size)
+        assertEquals(emptyList(), queries.filter { it.language == "en" }.map { it.id })
+    }
+
     /** By meaning's topic tiles (#647): the app's own strings, so rewording a tile without scoring it fails here. */
     @Test
     fun theTileSetIsTheAppsTileSearches() {

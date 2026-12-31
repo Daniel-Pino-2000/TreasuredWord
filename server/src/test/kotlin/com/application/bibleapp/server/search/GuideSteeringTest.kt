@@ -30,6 +30,23 @@ class GuideSteeringTest {
     }
 
     @Test
+    fun aShortSentenceInKoreanOrSwahiliIsSteered() {
+        // Two words, but a whole sentence (#640).
+        for (query in listOf(
+            "어머니가 돌아가셨어요", "어머니가 돌아가셨어요.", "직장을 잃었어요", "너무 지쳤습니다", "이혼은 죄인가요?", "엄마가 죽었어", "아버지가 돌아가셨다",
+            "Mama amekufa", "Ninahitaji nguvu", "Nimechoka sana", "Nina saratani"
+        )) assertTrue(GuideSteering.steers(query, grief, ranked()), query)
+    }
+
+    @Test
+    fun aShortLookUpInKoreanOrSwahiliKeepsTheOrdinaryRanking() {
+        for (query in listOf(
+            "사랑", "믿음", "하나님의 사랑", "삼위일체 하나님", "사도 바울", "가룟 유다", "홍해 바다", "슬픔",
+            "upendo", "Utatu Mtakatifu", "wanawake watakatifu", "mchungaji mwema", "Ninawi", "Nina", "imani"
+        )) assertFalse(GuideSteering.steers(query, grief, ranked()), query)
+    }
+
+    @Test
     fun aGuideMuchCloserThanTheClosestVerseStillRanks() {
         // The Grief, Anxious and Alone tiles (#647): a verse past 0.70 that only shares their words.
         val tile = grief.copy(closestAsk = 0.95)
