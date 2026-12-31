@@ -124,16 +124,19 @@ private fun StudySourcePager(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.Top
         ) { index ->
-            when (val commentary = sources[index]) {
-                null -> StudyPageView(
-                    passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index],
-                    onEnglishNotes = onEnglishNotes
-                )
-                else -> CommentaryPassageView(
-                    commentary, passage, viewModel, bookName, links, scrolls[index], onLink,
-                    onWholeChapter = { onWholeChapter(commentary) },
-                    onStudyNotes = { scope.launch { pager.animateScrollToPage(sources.indexOf(null)) } }
-                )
+            // Tab and Shift+Tab stay in the open commentary (#686).
+            PagerPage(pager, index) {
+                when (val commentary = sources[index]) {
+                    null -> StudyPageView(
+                        passage, viewModel, bookName, links, onBack = null, onLink = onLink, scroll = scrolls[index],
+                        onEnglishNotes = onEnglishNotes
+                    )
+                    else -> CommentaryPassageView(
+                        commentary, passage, viewModel, bookName, links, scrolls[index], onLink,
+                        onWholeChapter = { onWholeChapter(commentary) },
+                        onStudyNotes = { scope.launch { pager.animateScrollToPage(sources.indexOf(null)) } }
+                    )
+                }
             }
         }
     }
