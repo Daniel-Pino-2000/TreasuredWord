@@ -351,6 +351,7 @@
     <string name="search_searching">Buscando…</string>
     <string name="search_more_failed">No se pudieron cargar más resultados.</string>
     <string name="search_meaning_start">Buscar versículos relacionados por significado</string>
+    <string name="search_spoken_press_search">Pulsa Buscar para encontrar versículos relacionados por significado</string>
     <string name="search_mode_words">Palabras exactas</string>
     <string name="search_mode_meaning">Por significado</string>
     <string name="search_meaning_empty_prompt">Cuenta cómo te sientes o haz una pregunta</string>

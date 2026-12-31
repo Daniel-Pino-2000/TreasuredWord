@@ -321,6 +321,7 @@
     <string name="search_searching">Mencari…</string>
     <string name="search_more_failed">Tidak dapat memuat hasil lainnya.</string>
     <string name="search_meaning_start">Cari ayat yang terkait menurut makna</string>
+    <string name="search_spoken_press_search">Tekan Cari untuk menemukan ayat yang terkait menurut makna</string>
     <string name="search_mode_words">Kata persis</string>
     <string name="search_mode_meaning">Menurut makna</string>
     <string name="search_meaning_empty_prompt">Ceritakan perasaanmu atau ajukan pertanyaan</string>

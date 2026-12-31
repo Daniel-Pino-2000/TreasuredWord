@@ -372,6 +372,8 @@
     <string name="search_searching">Searching…</string>
     <string name="search_more_failed">Couldn\'t load more results.</string>
     <string name="search_meaning_start">Find verses related by meaning</string>
+    <!-- Search (#668): TalkBack only, after "By meaning", when typing a question moved the switch there: that search runs only when asked, with the keyboard's Search key or the button. -->
+    <string name="search_spoken_press_search">Press Search to find verses related by meaning</string>
     <!-- Search (#435): the segmented button under the field. "Exact words" is the word search, "By meaning" search by meaning. -->
     <string name="search_mode_words">Exact words</string>
     <string name="search_mode_meaning">By meaning</string>

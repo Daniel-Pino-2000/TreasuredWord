@@ -321,6 +321,7 @@
     <string name="search_searching">검색 중…</string>
     <string name="search_more_failed">결과를 더 불러오지 못했습니다.</string>
     <string name="search_meaning_start">의미가 비슷한 구절 찾기</string>
+    <string name="search_spoken_press_search">검색을 누르면 의미가 비슷한 구절을 찾습니다</string>
     <string name="search_mode_words">정확한 단어</string>
     <string name="search_mode_meaning">의미로</string>
     <string name="search_meaning_empty_prompt">지금 마음이 어떤지 적거나 질문해 보세요</string>

@@ -174,6 +174,7 @@ fun SearchView(
     val searchText by bibleViewModel.searchQuery.collectAsState()
     val searchState by bibleViewModel.searchState.collectAsState()
     val searchMode by bibleViewModel.searchMode.collectAsState()
+    val movedToMeaning by bibleViewModel.movedToMeaning.collectAsState()
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val examples by bibleViewModel.searchExamples.collectAsState()
     val meaningState by bibleViewModel.meaningSearchState.collectAsState()
@@ -336,7 +337,7 @@ fun SearchView(
         // What TalkBack hears (#650): the placeholders say nothing (#438), and the results only when explored.
         val outcome = when (searchMode) {
             SearchMode.WORDS -> wordsOutcome(searchState, typed = query)
-            SearchMode.MEANING -> meaningOutcome(meaningShown).takeIf { query.isNotEmpty() }
+            SearchMode.MEANING -> meaningOutcome(meaningShown, movedToMeaning).takeIf { query.isNotEmpty() }
         }
         SearchAnnouncer(
             key = outcome?.let { announcementKey(it, searchesAsked, searchMode, query, searchState.versionId) },
@@ -345,6 +346,7 @@ fun SearchView(
                 searchMode == SearchMode.WORDS -> wordsAnnouncement(outcome, searchState, words.versionName, wordsCrisis, noResultsNote)
                 else -> meaningAnnouncement(outcome, meaningShown)
             },
+            typed = query,
             modifier = Modifier.fillMaxWidth().height(4.dp)
         ) {
             // The plain overload: inside this Column, the ColumnScope one (an expanding slide) would win.
@@ -587,6 +589,7 @@ private fun wordsAnnouncement(
 ): String = spokenLines(
     if (crisis) stringResource(R.string.ai_crisis_title) else null,
     when (outcome) {
+        SearchOutcome.OFFERED -> null // By meaning's only: Exact words searches as you type.
         SearchOutcome.SEARCHING -> stringResource(R.string.search_searching)
         SearchOutcome.FAILED -> stringResource(R.string.search_error)
         // The help card has no room for the note, nor for a button to search another way.
@@ -607,6 +610,10 @@ private fun meaningAnnouncement(outcome: SearchOutcome, state: MeaningSearchStat
     val keyPassages = if (state.keyPassages.isEmpty()) null else stringResource(R.string.search_section_key_passages)
     if (state.crisis) return spokenLines(stringResource(R.string.ai_crisis_title), keyPassages)
     return when (outcome) {
+        SearchOutcome.OFFERED -> spokenLines(
+            stringResource(R.string.search_mode_meaning),
+            stringResource(R.string.search_spoken_press_search)
+        )
         SearchOutcome.SEARCHING -> stringResource(R.string.search_meaning_loading)
         SearchOutcome.FAILED -> stringResource(
             if (state.status == MeaningSearchStatus.OFFLINE) R.string.search_meaning_offline else R.string.search_meaning_unavailable

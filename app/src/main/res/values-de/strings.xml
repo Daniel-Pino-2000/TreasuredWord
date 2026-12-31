@@ -328,6 +328,7 @@
     <string name="search_searching">Suche läuft…</string>
     <string name="search_more_failed">Weitere Ergebnisse konnten nicht geladen werden.</string>
     <string name="search_meaning_start">Inhaltlich verwandte Verse finden</string>
+    <string name="search_spoken_press_search">Tippe auf „Suchen“, um inhaltlich verwandte Verse zu finden</string>
     <string name="search_mode_words">Genauer Wortlaut</string>
     <string name="search_mode_meaning">Nach Bedeutung</string>
     <string name="search_meaning_empty_prompt">Beschreib, wie es dir geht, oder stell eine Frage</string>
