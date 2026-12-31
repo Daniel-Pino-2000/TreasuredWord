@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -132,87 +136,94 @@ fun SearchBar(
         }
     } else null
 
-    BasicTextField(
-        value = searchText,
-        // A search is one line: the Search key never adds a new line, and pasted ones become spaces.
-        onValueChange = { onTextChange(it.replace(LINE_BREAKS, " ")) },
-        modifier = modifier
-            .focusRequester(fieldFocus)
-            .tabMovesFocus()
-            // A field that can wrap takes a physical Enter as a line break, and KeyboardActions only
-            // hears the on-screen key (#651). Not while the ✕ inside the field has the focus: there
-            // Enter presses the ✕.
-            .onPreviewKeyEvent { event ->
-                if (!fieldFocused || (event.key != Key.Enter && event.key != Key.NumPadEnter)) {
-                    // Not Back or the volume keys.
-                    if (fieldFocused && event.type == KeyEventType.KeyDown && !event.nativeKeyEvent.isSystem) touched = true
-                    return@onPreviewKeyEvent false
+    // A cursor left on a later line keeps its drag handle, which under the shortened text would float
+    // over the results (#680).
+    val selectionColors = LocalTextSelectionColors.current
+    CompositionLocalProvider(
+        LocalTextSelectionColors provides if (shortened) TextSelectionColors(Color.Transparent, selectionColors.backgroundColor) else selectionColors
+    ) {
+        BasicTextField(
+            value = searchText,
+            // A search is one line: the Search key never adds a new line, and pasted ones become spaces.
+            onValueChange = { onTextChange(it.replace(LINE_BREAKS, " ")) },
+            modifier = modifier
+                .focusRequester(fieldFocus)
+                .tabMovesFocus()
+                // A field that can wrap takes a physical Enter as a line break, and KeyboardActions only
+                // hears the on-screen key (#651). Not while the ✕ inside the field has the focus: there
+                // Enter presses the ✕.
+                .onPreviewKeyEvent { event ->
+                    if (!fieldFocused || (event.key != Key.Enter && event.key != Key.NumPadEnter)) {
+                        // Not Back or the volume keys.
+                        if (fieldFocused && event.type == KeyEventType.KeyDown && !event.nativeKeyEvent.isSystem) touched = true
+                        return@onPreviewKeyEvent false
+                    }
+                    // Once per press, however long the key is held.
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submit()
+                    true
                 }
-                // Once per press, however long the key is held.
-                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submit()
-                true
-            }
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.sm)
-            // Room for the label where it sits on the border, as OutlinedTextField leaves: its upper
-            // half, which grows with the font size.
-            .padding(top = maxOf(verticalPadding + Spacing.sm, labelOverhang), bottom = verticalPadding)
-            .defaultMinSize(
-                minWidth = OutlinedTextFieldDefaults.MinWidth,
-                minHeight = OutlinedTextFieldDefaults.MinHeight
-            ),
-        textStyle = textStyle,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { submit() }),
-        // Never toggles singleLine: that restarts the keyboard's input, which in landscape reopened
-        // the keyboard as soon as it closed (#443). Only the height changes.
-        singleLine = maxLines <= 1,
-        maxLines = if (landscape && editing) 1 else maxLines,
-        interactionSource = interactionSource,
-        onTextLayout = { lineCount = it.lineCount },
-        decorationBox = { innerTextField ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = searchText,
-                innerTextField = {
-                    Box(propagateMinConstraints = true) {
-                        // Under the shortened text the real one is only hidden, laid out from the same
-                        // first line: a tap on a word puts the cursor there.
-                        Box(
-                            modifier = if (shortened) Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).alpha(0f)
-                            else Modifier,
-                            propagateMinConstraints = true
-                        ) { innerTextField() }
-                        // TalkBack reads the field itself, with the whole text.
-                        if (shortened) Text(
-                            text = searchText,
-                            style = textStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.sm)
+                // Room for the label where it sits on the border, as OutlinedTextField leaves: its upper
+                // half, which grows with the font size.
+                .padding(top = maxOf(verticalPadding + Spacing.sm, labelOverhang), bottom = verticalPadding)
+                .defaultMinSize(
+                    minWidth = OutlinedTextFieldDefaults.MinWidth,
+                    minHeight = OutlinedTextFieldDefaults.MinHeight
+                ),
+            textStyle = textStyle,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { submit() }),
+            // Never toggles singleLine: that restarts the keyboard's input, which in landscape reopened
+            // the keyboard as soon as it closed (#443). Only the height changes.
+            singleLine = maxLines <= 1,
+            maxLines = if (landscape && editing) 1 else maxLines,
+            interactionSource = interactionSource,
+            onTextLayout = { lineCount = it.lineCount },
+            decorationBox = { innerTextField ->
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = searchText,
+                    innerTextField = {
+                        Box(propagateMinConstraints = true) {
+                            // Under the shortened text the real one is only hidden, laid out from the same
+                            // first line: a tap on a word puts the cursor there.
+                            Box(
+                                modifier = if (shortened) Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).alpha(0f)
+                                else Modifier,
+                                propagateMinConstraints = true
+                            ) { innerTextField() }
+                            // TalkBack reads the field itself, with the whole text.
+                            if (shortened) Text(
+                                text = searchText,
+                                style = textStyle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                            )
+                        }
+                    },
+                    enabled = true,
+                    singleLine = maxLines <= 1,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interactionSource,
+                    label = label,
+                    leadingIcon = leadingIcon,
+                    trailingIcon = trailingIcon,
+                    colors = colors,
+                    container = {
+                        OutlinedTextFieldDefaults.Container(
+                            enabled = true,
+                            isError = false,
+                            interactionSource = interactionSource,
+                            colors = colors,
+                            shape = shape
                         )
                     }
-                },
-                enabled = true,
-                singleLine = maxLines <= 1,
-                visualTransformation = VisualTransformation.None,
-                interactionSource = interactionSource,
-                label = label,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                colors = colors,
-                container = {
-                    OutlinedTextFieldDefaults.Container(
-                        enabled = true,
-                        isError = false,
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        shape = shape
-                    )
-                }
-            )
-        }
-    )
+                )
+            }
+        )
+    }
 }
 
 private val LINE_BREAKS = Regex("\r\n|[\r\n]")
