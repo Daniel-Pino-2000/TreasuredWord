@@ -23,7 +23,7 @@ fun main(args: Array<String>) {
     val (queriesPath, cacheFolder, model) = args
     val queries = SearchEvalQueries.parse(File(queriesPath).readText())
     val cached = QueryVectorCache(File(cacheFolder, QueryVectorCache.fileName(model)), model).load()
-    val missing = queries.filter { it.query !in cached }
+    val missing = queries.filter { it.searched !in cached }
     if (missing.isNotEmpty()) {
         System.err.println("No cached vector for ${missing.joinToString(", ") { it.id }}: run :server:semanticSearchEval first.")
         exitProcess(1)
@@ -43,11 +43,11 @@ fun main(args: Array<String>) {
         val millis = mutableListOf<Long>()
         val screen = mutableListOf<Pair<SearchEvalQuery, Pair<Boolean, Boolean>>>()
         val results = queries.map { query ->
-            val vector = cached.getValue(query.query)
+            val vector = cached.getValue(query.searched)
             val started = System.nanoTime()
-            val ranked = VerseSearch.rank(connection, model, VerseSearch.TRANSLATION, vector, query.query, TOP_K)
+            val ranked = VerseSearch.rank(connection, model, VerseSearch.TRANSLATION, vector, query.searched, TOP_K)
             val match = keyPassages.match(vector)
-            val hits = steering.apply(connection, vector, query.query, match, ranked, TOP_K)
+            val hits = steering.apply(connection, vector, query.searched, match, ranked, TOP_K)
             millis += (System.nanoTime() - started) / 1_000_000
             val refs = hits.map { VerseRef(it.book, it.chapter, it.verse) }
             val rank = refs.indexOfFirst { it in query.expected }.takeIf { it >= 0 }?.plus(1)

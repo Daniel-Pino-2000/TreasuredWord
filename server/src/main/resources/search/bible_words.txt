@@ -1,0 +1,72 @@
+# Common Bible words in the app's other nine languages, and the English word Search by meaning
+# looks up instead (#671, read by search/BibleWords.kt).
+#
+# "english | es | pt | fr | de | id | fil | sw | ko | zh", with commas between words that mean the same.
+# Write them as they're spelled, with accents; articles ("la fe", "der Glaube") are handled in the code.
+#
+# Leave out:
+# - a word that is also English and means something else, or as much by itself (Spanish "sin", French "force", "patience"), or means two
+# things in the languages here (Indonesian "kebenaran" is truth and righteousness);
+# - anything about dying, despair or harm: the search must be matched as typed, so the crisis card
+# is never missed (BibleWordsTest).
+#
+# Checked against Wiktionary on 2026-12-31 where it has the word (most Korean, Chinese and longer
+# phrases it doesn't, or not in a form a script can read); no native speaker has read the list.
+faith | fe | fé | foi | Glaube, Glauben | iman | pananampalataya | imani | 믿음, 신앙 | 信心, 信仰
+grace | gracia | graça | grâce | Gnade | kasih karunia, anugerah | biyaya, grasya | neema | 은혜, 은총 | 恩典
+love | amor | amor | amour | Liebe | kasih, cinta | pag-ibig, pagmamahal | upendo, mapenzi | 사랑 | 爱, 愛
+hope | esperanza | esperança | espérance, espoir | Hoffnung | harapan, pengharapan | pag-asa | tumaini, matumaini | 소망, 희망 | 盼望, 希望
+joy | gozo, alegría | alegria | joie | Freude | sukacita | kagalakan | furaha | 기쁨 | 喜乐, 喜樂
+peace | paz | paz | paix | Friede, Frieden | damai, damai sejahtera | kapayapaan | amani | 평화, 평안, 평강 | 平安, 和平
+mercy | misericordia | misericórdia | miséricorde | Barmherzigkeit | belas kasihan, kerahiman | awa, habag | rehema, huruma | 자비, 긍휼 | 怜悯, 憐憫
+sin | pecado, pecados | pecado, pecados | péché, péchés | Sünde, Sünden | dosa | kasalanan | dhambi | 죄 | 罪
+forgiveness | perdón | perdão | | Vergebung | pengampunan | kapatawaran, pagpapatawad | msamaha | 용서 | 饶恕, 宽恕, 赦免
+salvation | salvación | salvação | salut | Erlösung, Rettung | keselamatan | kaligtasan | wokovu | 구원 | 救恩, 拯救
+repentance | arrepentimiento | arrependimento | | Buße, Reue | pertobatan | pagsisisi | toba | 회개 | 悔改
+prayer | oración | oração | prière | Gebet | doa | panalangin, dasal | maombi | 기도 | 祷告, 祈祷, 禱告
+wisdom | sabiduría | sabedoria | sagesse | Weisheit | hikmat, kebijaksanaan | karunungan | hekima | 지혜 | 智慧
+truth | verdad | verdade | vérité | Wahrheit | | katotohanan | ukweli | 진리, 진실 | 真理
+justice | justicia | justiça | | Gerechtigkeit | keadilan | katarungan | haki | 정의, 공의 | 公义, 正义
+holiness | santidad | santidade | sainteté | Heiligkeit | kekudusan | kabanalan | utakatifu | 거룩, 거룩함 | 圣洁
+patience | paciencia | paciência | | Geduld | kesabaran | pagtitiyaga, pasensya | uvumilivu, subira | 인내, 인내심 | 忍耐, 耐心
+humility | humildad | humildade | humilité | Demut | kerendahan hati | kababaang-loob, kapakumbabaan | unyenyekevu | 겸손 | 谦卑
+pride | orgullo, soberbia | orgulho, soberba | orgueil | Hochmut, Stolz | kesombongan | kapalaluan, kayabangan | kiburi | 교만 | 骄傲
+obedience | obediencia | obediência | obéissance | Gehorsam | ketaatan | pagsunod | utii | 순종 | 顺服
+worship | adoración | adoração | | Anbetung | penyembahan | pagsamba | ibada | 예배, 경배 | 敬拜
+praise | alabanza | louvor | louange | Lobpreis | pujian | papuri | sifa | 찬양, 찬송 | 赞美
+thankfulness | gratitud, agradecimiento | gratidão | | Dankbarkeit | rasa syukur | pasasalamat, pagpapasalamat | shukrani | 감사 | 感恩, 感谢
+blessing | bendición | bênção | bénédiction | Segen | berkat | pagpapala | baraka | 축복 | 祝福
+glory | | | gloire | Herrlichkeit | kemuliaan | kaluwalhatian | utukufu | 영광 | 荣耀
+heaven | cielo | céu | ciel, paradis | Himmel | surga | langit | mbinguni | 천국 | 天堂, 天国
+hell | infierno | inferno | enfer | Hölle | neraka | impiyerno | jehanamu | 지옥 | 地狱
+resurrection | resurrección | ressurreição | résurrection | Auferstehung | kebangkitan | pagkabuhay na mag-uli, muling pagkabuhay | ufufuo | 부활 | 复活, 復活
+covenant | | | | Bund | perjanjian | | agano | 언약 | 圣约
+baptism | bautismo | batismo | baptême | Taufe | baptisan | bautismo, binyag | ubatizo | 세례, 침례 | 洗礼, 受洗
+church | iglesia | igreja | église | Kirche | gereja | simbahan, iglesia | kanisa | 교회 | 教会
+gospel | evangelio | evangelho | évangile | Evangelium | injil | ebanghelyo | injili | 복음 | 福音
+the Holy Spirit | Espíritu Santo | Espírito Santo | Saint-Esprit, Esprit Saint | Heiliger Geist, Heilige Geist | Roh Kudus | Espiritu Santo, Banal na Espiritu | Roho Mtakatifu | 성령 | 圣灵, 聖靈
+eternal life | vida eterna | vida eterna | vie éternelle | ewiges Leben, ewige Leben | hidup kekal, hidup yang kekal | buhay na walang hanggan | uzima wa milele | 영생 | 永生
+angels | ángeles | anjo, anjos | ange, anges | Engel | malaikat | anghel, mga anghel | malaika | 천사 | 天使
+marriage | matrimonio | casamento | mariage | Ehe | pernikahan, perkawinan | kasal, pag-aasawa | ndoa | 결혼 | 婚姻
+friendship | amistad | amizade | amitié | Freundschaft | persahabatan | pagkakaibigan | urafiki | 우정 | 友谊
+adultery | adulterio | adultério | adultère | Ehebruch | perzinahan, perzinaan | pangangalunya | uzinzi | 간음 | 奸淫
+money | dinero | dinheiro | | Geld | uang | pera, salapi | pesa | 돈 | 金钱
+laziness | pereza | preguiça | paresse | Faulheit | kemalasan | katamaran | uvivu | 게으름 | 懒惰
+fasting | ayuno | jejum | jeûne | | puasa | pag-aayuno | mfungo, saumu | 금식 | 禁食
+tithe | diezmo, diezmos | dízimo, dízimos | dîme | Zehnte | persepuluhan | ikapu | zaka | 십일조 | 十一奉献
+temptation | tentación | tentação | tentation | Versuchung | pencobaan, godaan | tukso | jaribu, majaribu | 유혹 | 试探, 诱惑
+healing | sanidad, sanación, curación | | guérison | Heilung | kesembuhan, penyembuhan | kagalingan, paggaling | uponyaji | 치유 | 医治
+comfort | consuelo, consolación | consolo, consolação | réconfort | Trost | penghiburan | kaaliwan | faraja | 위로 | 安慰
+strength | fuerza, fortaleza | força | | Stärke, Kraft | kekuatan | lakas, kalakasan | nguvu | 힘 | 力量
+courage | valentía | coragem | | Mut | keberanian | tapang, lakas ng loob | ujasiri | 용기 | 勇气
+fear | miedo, temor | medo | peur | Furcht | ketakutan | takot | hofu, woga | 두려움 | 恐惧, 害怕
+anger | enojo | raiva | colère | Zorn | kemarahan | galit | hasira | 분노 | 愤怒
+envy | envidia | inveja | jalousie | Neid, Eifersucht | iri hati | inggit | wivu | 질투 | 嫉妒
+kindness | bondad, amabilidad | bondade | bonté, gentillesse | Güte, Freundlichkeit | kebaikan | kabaitan, kabutihan | wema, fadhili | 친절 | 恩慈, 仁慈
+self-control | dominio propio | domínio próprio | maîtrise de soi | Selbstbeherrschung | penguasaan diri, pengendalian diri | pagpipigil sa sarili | | 절제 | 节制
+honesty | honestidad | honestidade | honnêteté | Ehrlichkeit | kejujuran | | | 정직 | 诚实
+hospitality | hospitalidad | hospitalidade | hospitalité | Gastfreundschaft | keramahtamahan | | | 환대 | 好客
+contentment | contentamiento | contentamento | | Zufriedenheit | | kakontentuhan | | 만족, 자족 | 知足
+freedom | libertad | liberdade | liberté | Freiheit | kebebasan, kemerdekaan | kalayaan | uhuru | 자유 | 自由
+miracles | milagro, milagros | milagre, milagres | | Wunder | mukjizat | himala, mga himala | miujiza, muujiza | 기적 | 神迹
+work | trabajo | trabalho | travail | Arbeit | pekerjaan | trabaho | kazi | | 工作
