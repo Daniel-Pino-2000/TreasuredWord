@@ -77,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.application.bibleapp.components.FitOnOneLineText
 import com.application.bibleapp.components.appSegmentedButtonColors
+import com.application.bibleapp.components.PairLayout
 import com.application.bibleapp.components.MissingVersionBanners
 import com.application.bibleapp.components.SWATCH_NAMES
 import com.application.bibleapp.components.SWATCH_TOUCH_SIZE
@@ -231,31 +232,19 @@ fun LibraryView(
 
     // The window resizes for the keyboard (manifest): only the list gets shorter (#228).
     Column(modifier = modifier.fillMaxSize().imePadding()) {
-        if (compactHeight) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // The tabs get the larger share: three labels, and the selected one also
-                // carries a check mark.
-                tabs(Modifier.weight(1.4f))
-                searchField(Modifier.weight(1f))
-            }
-        } else {
-            tabs(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md)
-            )
-            searchField(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.lg)
-            )
-        }
+        // Turning the phone moves the field without taking its focus (#680).
+        PairLayout(
+            sideBySide = compactHeight,
+            first = { tabs(if (compactHeight) Modifier else Modifier.padding(vertical = Spacing.md)) },
+            second = { searchField(Modifier) },
+            modifier = Modifier
+                .padding(horizontal = Spacing.lg)
+                .padding(top = if (compactHeight) Spacing.sm else 0.dp),
+            // The tabs get the larger share: three labels, and the selected one also carries a
+            // check mark.
+            firstWeight = 1.4f,
+            spacing = Spacing.md
+        )
 
         when (selectedTab) {
             LibraryTab.HIGHLIGHTS -> {

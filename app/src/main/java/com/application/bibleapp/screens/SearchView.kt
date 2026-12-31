@@ -117,6 +117,7 @@ import com.application.bibleapp.components.AskHelperCard
 import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
 import com.application.bibleapp.components.RecentSearchChip
 import com.application.bibleapp.components.SearchAnnouncer
+import com.application.bibleapp.components.PairLayout
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.components.SearchReportSheet
 import com.application.bibleapp.components.SearchResultPlaceholder
@@ -237,31 +238,6 @@ fun SearchView(
 
     // A verse reference or a quoted phrase is always Exact words (#435), so "By meaning" is off for it.
     val wordsOnly = remember(searchText, bookNames) { bibleViewModel.isWordsOnlySearch(searchText) }
-    val modeSwitch: @Composable (Modifier) -> Unit = { switchModifier ->
-        SearchModeSwitch(
-            mode = searchMode,
-            meaningEnabled = !wordsOnly,
-            onSelect = { mode ->
-                // Search by meaning runs now, so its results get the room the keyboard took.
-                if (mode == SearchMode.MEANING && searchText.isNotBlank()) keyboardController?.hide()
-                bibleViewModel.onSearchModeChange(mode)
-            },
-            modifier = switchModifier
-        )
-    }
-    val searchBar: @Composable (Modifier) -> Unit = { barModifier ->
-        SearchBar(
-            searchText = searchText,
-            onTextChange = { bibleViewModel.onSearchQueryChange(it) },
-            onSearch = submitSearch,
-            modifier = barModifier,
-            placeholder = stringResource(R.string.search_verse_placeholder),
-            // Search by meaning takes whole sentences: let them wrap (#443).
-            maxLines = 3,
-            // Landscape has no height to spare (#654).
-            verticalPadding = if (isCompactHeight()) 0.dp else Spacing.sm
-        )
-    }
     // Opening a result keeps its search in Recent (#440): word search runs as you type, so this is
     // how a search that was read without pressing Search gets there.
     val openVerse: (String, Int, Int, Int) -> Unit = { search, bookId, chapter, verse ->
@@ -289,18 +265,18 @@ fun SearchView(
             .fillMaxSize()
             .imePadding()
     ) {
-        // In landscape the switch sits beside the field: under it, the keyboard would leave no
-        // room for results (#435).
-        if (isCompactHeight()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                searchBar(Modifier.weight(1f))
-                // As wide as its labels: the rest of the row is the field's (#654).
-                modeSwitch(Modifier.padding(end = Spacing.lg).widthIn(max = LANDSCAPE_SWITCH_MAX_WIDTH))
+        SearchHeader(
+            searchText = searchText,
+            onTextChange = { bibleViewModel.onSearchQueryChange(it) },
+            onSearch = submitSearch,
+            mode = searchMode,
+            meaningEnabled = !wordsOnly,
+            onModeChange = { mode ->
+                // Search by meaning runs now, so its results get the room the keyboard took.
+                if (mode == SearchMode.MEANING && searchText.isNotBlank()) keyboardController?.hide()
+                bibleViewModel.onSearchModeChange(mode)
             }
-        } else {
-            searchBar(Modifier.fillMaxWidth())
-            modeSwitch(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm))
-        }
+        )
         if (showSummary) {
             WordsSummary(
                 state = searchState,
@@ -450,6 +426,47 @@ fun SearchView(
             }
         }
     }
+}
+
+/** The field and the Exact words / By meaning switch. The field keeps the focus when the phone is turned (#680). */
+@Composable
+internal fun SearchHeader(
+    searchText: String,
+    onTextChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    mode: SearchMode,
+    meaningEnabled: Boolean,
+    onModeChange: (SearchMode) -> Unit
+) {
+    // In landscape the switch sits beside the field: under it, the keyboard would leave no room for
+    // results (#435).
+    val landscape = isCompactHeight()
+    PairLayout(
+        sideBySide = landscape,
+        // As wide as its labels: the rest of the row is the field's (#654).
+        secondWeight = 0f,
+        first = {
+            SearchBar(
+                searchText = searchText,
+                onTextChange = onTextChange,
+                onSearch = onSearch,
+                placeholder = stringResource(R.string.search_verse_placeholder),
+                // Search by meaning takes whole sentences: let them wrap (#443).
+                maxLines = 3,
+                // Landscape has no height to spare (#654).
+                verticalPadding = if (landscape) 0.dp else Spacing.sm
+            )
+        },
+        second = {
+            SearchModeSwitch(
+                mode = mode,
+                meaningEnabled = meaningEnabled,
+                onSelect = onModeChange,
+                modifier = if (landscape) Modifier.padding(end = Spacing.lg).widthIn(max = LANDSCAPE_SWITCH_MAX_WIDTH)
+                else Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm)
+            )
+        }
+    )
 }
 
 private const val JOHN_BOOK_ID = 43
