@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +27,6 @@ import com.application.bibleapp.R
 import com.application.bibleapp.ui.theme.BibleAppTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +40,7 @@ class SearchBarTabTest {
     val compose = createComposeRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val inputMode = InputModeSwitch(instrumentation, compose)
     private val field get() = compose.onNode(hasSetTextAction())
     private val clear
         get() = compose.onNodeWithContentDescription(instrumentation.targetContext.getString(R.string.search_clear))
@@ -49,21 +50,26 @@ class SearchBarTabTest {
     private var text by mutableStateOf("grace")
     private var searches by mutableIntStateOf(0)
 
-    // Buttons only take the focus outside touch mode, as they do once a keyboard is used.
-    @Before
-    fun leaveTouchMode() = instrumentation.setInTouchMode(false)
-
     @After
-    fun restoreTouchMode() = instrumentation.resetInTouchMode()
+    fun restoreTouchMode() = inputMode.reset()
 
-    private fun show(maxLines: Int) = compose.setContent {
-        BibleAppTheme {
-            Column {
-                TextButton(onClick = {}) { Text("Before") }
-                SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
-                TextButton(onClick = {}) { Text("After") }
+    private fun showBetweenButtons(content: @Composable () -> Unit) {
+        compose.setContent {
+            inputMode.Content {
+                BibleAppTheme {
+                    Column {
+                        TextButton(onClick = {}) { Text("Before") }
+                        content()
+                        TextButton(onClick = {}) { Text("After") }
+                    }
+                }
             }
         }
+        inputMode.useKeyboard()
+    }
+
+    private fun show(maxLines: Int) = showBetweenButtons {
+        SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
     }
 
     private fun SemanticsNodeInteraction.tab(shift: Boolean = false) {
@@ -109,15 +115,7 @@ class SearchBarTabTest {
     /** The Library, sign-in and account fields are Material's own: `singleLine` is enough there. */
     @Test
     fun tabMovesThroughMaterialsOneLineField() {
-        compose.setContent {
-            BibleAppTheme {
-                Column {
-                    TextButton(onClick = {}) { Text("Before") }
-                    OutlinedTextField(text, onValueChange = { text = it }, singleLine = true)
-                    TextButton(onClick = {}) { Text("After") }
-                }
-            }
-        }
+        showBetweenButtons { OutlinedTextField(text, onValueChange = { text = it }, singleLine = true) }
         field.requestFocus()
         field.tab()
         after.assertIsFocused()

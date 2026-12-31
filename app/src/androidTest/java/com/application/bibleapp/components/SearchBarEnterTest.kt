@@ -1,5 +1,8 @@
 package com.application.bibleapp.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,14 +39,22 @@ class SearchBarEnterTest {
     val compose = createComposeRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val inputMode = InputModeSwitch(instrumentation, compose)
     private val field get() = compose.onNode(hasSetTextAction())
+    private val clear
+        get() = compose.onNodeWithContentDescription(instrumentation.targetContext.getString(R.string.search_clear))
 
     private var text by mutableStateOf("grace")
     private var searches by mutableIntStateOf(0)
 
     private fun show(maxLines: Int) = compose.setContent {
-        BibleAppTheme {
-            SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
+        inputMode.Content {
+            BibleAppTheme {
+                Column {
+                    TextButton(onClick = {}) { Text("Before") }
+                    SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
+                }
+            }
         }
     }
 
@@ -62,7 +74,7 @@ class SearchBarEnterTest {
     }
 
     @After
-    fun restoreTouchMode() = instrumentation.resetInTouchMode()
+    fun restoreTouchMode() = inputMode.reset()
 
     @Test
     fun enterSearchesInAFieldThatWraps() = assertEnterSearches(maxLines = 3)
@@ -89,17 +101,50 @@ class SearchBarEnterTest {
         assertEquals(0, searches)
     }
 
-    @Test
-    fun enterOnTheClearButtonClears() {
-        // Buttons only take the focus outside touch mode, as they do once a keyboard is used.
-        instrumentation.setInTouchMode(false)
-        show(maxLines = 3)
-        val clear = compose.onNodeWithContentDescription(instrumentation.targetContext.getString(R.string.search_clear))
+    /** The ✕ goes away with the text, which sent the focus to the first control around it (#676). */
+    private fun assertEnterOnClearLeavesTheFocusInTheField(maxLines: Int) {
+        show(maxLines)
+        inputMode.useKeyboard()
         clear.requestFocus()
         clear.assertIsFocused()
         clear.performKeyInput { pressKey(Key.Enter) }
         compose.waitForIdle()
         assertEquals("", text)
         assertEquals(0, searches)
+        field.assertIsFocused()
+        // Ready for the next search.
+        press(Key.G)
+        assertEquals("g", text)
+    }
+
+    @Test
+    fun enterOnTheClearButtonClearsAFieldThatWraps() = assertEnterOnClearLeavesTheFocusInTheField(maxLines = 3)
+
+    @Test
+    fun enterOnTheClearButtonClearsAOneLineField() = assertEnterOnClearLeavesTheFocusInTheField(maxLines = 1)
+
+    /** Focusing the field would open the on-screen keyboard. */
+    @Test
+    fun aTapOnTheClearButtonDoesNotFocusTheField() {
+        show(maxLines = 3)
+        inputMode.useTouch()
+        clear.performClick()
+        compose.waitForIdle()
+        assertEquals("", text)
+        field.assertIsNotFocused()
+    }
+
+    /** Someone who used a keyboard and then taps: the ✕ may still have the focus. */
+    @Test
+    fun aTapOnTheFocusedClearButtonDoesNotFocusTheField() {
+        show(maxLines = 3)
+        inputMode.useKeyboard()
+        clear.requestFocus()
+        clear.assertIsFocused()
+        inputMode.useTouch()
+        clear.performClick()
+        compose.waitForIdle()
+        assertEquals("", text)
+        field.assertIsNotFocused()
     }
 }

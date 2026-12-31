@@ -36,7 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -45,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,7 +65,7 @@ import com.application.bibleapp.ui.theme.isCompactHeight
  * Outlined search field. Callers filter or search as [searchText] changes; the keyboard's Search
  * key, or Enter on a physical keyboard, calls [onSearch] (e.g. to skip a debounce) and hides the
  * keyboard, and the trailing ✕ clears the text through [onTextChange]. Tab and Shift+Tab move the
- * focus to the next and previous control.
+ * focus to the next and previous control, and Enter on the ✕ leaves it in the field.
  *
  * With [maxLines] above 1 a long query wraps instead of scrolling sideways out of sight (#443),
  * like Google's search box, and the pill becomes a rounded rectangle once the text takes more
@@ -85,6 +89,8 @@ fun SearchBar(
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val inputModeManager = LocalInputModeManager.current
+    val fieldFocus = remember { FocusRequester() }
     val landscape = isCompactHeight()
     var lineCount by remember { mutableIntStateOf(1) }
     val shape = if (maxLines > 1 && !landscape && lineCount > 1) MaterialTheme.shapes.large else RoundedCornerShape(percent = 50)
@@ -113,7 +119,17 @@ fun SearchBar(
     val leadingIcon: @Composable () -> Unit = { Icon(Icons.Default.Search, contentDescription = null) }
     val trailingIcon: (@Composable () -> Unit)? = if (searchText.isNotEmpty()) {
         {
-            IconButton(onClick = { onTextChange("") }) {
+            val clearInteractions = remember { MutableInteractionSource() }
+            val clearFocused by clearInteractions.collectIsFocusedAsState()
+            IconButton(
+                onClick = {
+                    // The ✕ goes away with the text, and its focus would go to the first control on
+                    // the screen (#676). Not after a tap: focusing the field opens the keyboard.
+                    if (clearFocused && inputModeManager.inputMode == InputMode.Keyboard) fieldFocus.requestFocus()
+                    onTextChange("")
+                },
+                interactionSource = clearInteractions
+            ) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_clear))
             }
         }
@@ -124,6 +140,7 @@ fun SearchBar(
         // A search is one line: the Search key never adds a new line, and pasted ones become spaces.
         onValueChange = { onTextChange(it.replace(LINE_BREAKS, " ")) },
         modifier = modifier
+            .focusRequester(fieldFocus)
             // A field that can wrap takes a physical Enter as a line break, and KeyboardActions only
             // hears the on-screen key (#651). Not while the ✕ inside the field has the focus: there
             // Enter presses the ✕.
