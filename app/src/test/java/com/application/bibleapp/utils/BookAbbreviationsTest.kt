@@ -67,8 +67,16 @@ class BookAbbreviationsTest {
     @Test
     fun `names in other scripts stay whole`() {
         assertEquals("로마서", abbreviate(45, "로마서"))
-        assertEquals("哥林多前书", abbreviate(46, "哥林多前书"))
+        assertEquals("马太福音", abbreviate(40, "马太福音"))
         assertEquals("Рим", abbreviate(45, "Римлянам"))
+    }
+
+    @Test
+    fun `Korean and Chinese names too long for the pill use their usual short forms (#661)`() {
+        assertEquals("살전", abbreviate(52, "데살로니가전서"))
+        assertEquals("계", abbreviate(66, "요한계시록"))
+        assertEquals("林前", abbreviate(46, "哥林多前书"))
+        assertEquals("帖後", abbreviate(53, "帖撒羅尼迦後書"))
     }
 
     @Test
