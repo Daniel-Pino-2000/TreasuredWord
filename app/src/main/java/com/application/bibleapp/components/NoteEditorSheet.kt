@@ -38,6 +38,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -169,13 +172,24 @@ fun NoteEditorSheet(
         }
     }
 
+    val deleteFocus = remember { MovedButtonFocus() }
+    val saveFocus = remember { MovedButtonFocus() }
     val actions: @Composable () -> Unit = {
         if (isEditingExisting) {
-            TextButton(onClick = onDelete) {
+            TextButton(
+                onClick = onDelete,
+                interactionSource = deleteFocus.interactions,
+                modifier = Modifier.focusRequester(deleteFocus.requester)
+            ) {
                 Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
             }
         }
-        FilledTonalButton(onClick = onSave, enabled = text.isNotBlank()) {
+        FilledTonalButton(
+            onClick = onSave,
+            enabled = text.isNotBlank(),
+            interactionSource = saveFocus.interactions,
+            modifier = Modifier.focusRequester(saveFocus.requester)
+        ) {
             Text(stringResource(R.string.action_save))
         }
     }
@@ -204,6 +218,8 @@ fun NoteEditorSheet(
         // the keyboard's own animation rather than as a jump after it (#239). Read here, inside
         // the sheet's window: only that window sees the keyboard move.
         val typingInCompactHeight = compactHeight && isKeyboardOpenOrOpening()
+        deleteFocus.KeepWhenMoved(typingInCompactHeight)
+        saveFocus.KeepWhenMoved(typingInCompactHeight)
         // While typing there, the sheet takes all the height above the keyboard straight away
         // (TextEntrySheet hides the status bar for it) and the field fills it, scrolling its own
         // text, so the sheet doesn't grow up over the top bar a line at a time (#498).
@@ -306,6 +322,24 @@ fun NoteEditorSheet(
                 }
             }
         }
+    }
+}
+
+/**
+ * Keeps the focus on a button that's shown in one place while typing and in another otherwise.
+ * Tab from the note to Save closes the on-screen keyboard, which moves Save to the title row in
+ * landscape: that's a new button, and the focus fell back into the note (#675).
+ */
+private class MovedButtonFocus {
+    val interactions = MutableInteractionSource()
+    val requester = FocusRequester()
+
+    @Composable
+    fun KeepWhenMoved(place: Any) {
+        // Read as the place changes, while the old button still has the focus.
+        val focused by interactions.collectIsFocusedAsState()
+        val hadFocus = focused
+        LaunchedEffect(place) { if (hadFocus) requester.requestFocus() }
     }
 }
 
