@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import com.application.bibleapp.components.PagerPage
 import com.application.bibleapp.components.rememberAnimationsEnabled
 import com.application.bibleapp.utils.isNextTile
 import com.application.bibleapp.utils.pickScrambleTargets
@@ -332,113 +333,115 @@ fun MemorizePracticeView(
                     modifier = Modifier.fillMaxSize(),
                     key = { "$round-$it" }
                 ) { index ->
-                    Box(Modifier.fillMaxSize().then(KeepPageInPlace)) {
-                        when (val page = currentPages[index]) {
-                            PracticePage.DailyDone -> {
-                                val today = (currentPages.firstOrNull() as? PracticePage.Game)?.verseLocalId
-                                val verse = verses.firstOrNull { it.localId == today }
-                                val next = (currentPages.getOrNull(index + 1) as? PracticePage.Game)?.takeIf { !it.bonus }
-                                    ?.let { n -> verses.firstOrNull { it.localId == n.verseLocalId } }
-                                DailyDonePage(
-                                    done = dailyPick?.let { it.localId == today && it.done && it.day == dailyVerseDateKey() } == true,
-                                    verse = verse,
-                                    text = verse?.let(textOf).orEmpty(),
-                                    reference = verse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
-                                    streakDays = streakDays,
-                                    nextReference = next?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
-                                    onBackToToday = { scope.launch { pagerState.animateScrollToPage(0) } },
-                                    onNext = { scope.launch { pagerState.animateScrollToPage(index + 1) } },
-                                    onDone = onDone
-                                )
-                            }
-                            PracticePage.Summary -> {
-                                // Bonus rounds don't count; a passage played in several games counts once.
-                                val played = outcomes.filterKeys { (currentPages[it.page] as? PracticePage.Game)?.bonus == false }
-                                // A finished practice with a game passed: a good moment for Play's
-                                // rating card (#426). Only once the summary has settled on screen
-                                // (the pager also lays out a page being swiped toward), and after a
-                                // moment, so the result is seen first.
-                                if (pagerState.settledPage == index && played.values.any { it.passed }) {
-                                    val review = LocalInAppReview.current
-                                    LaunchedEffect(round) {
-                                        delay(REVIEW_AFTER_SUMMARY_MS)
-                                        review?.onPracticePassed()
-                                    }
+                    PagerPage(pagerState, index) {
+                        Box(Modifier.fillMaxSize().then(KeepPageInPlace)) {
+                            when (val page = currentPages[index]) {
+                                PracticePage.DailyDone -> {
+                                    val today = (currentPages.firstOrNull() as? PracticePage.Game)?.verseLocalId
+                                    val verse = verses.firstOrNull { it.localId == today }
+                                    val next = (currentPages.getOrNull(index + 1) as? PracticePage.Game)?.takeIf { !it.bonus }
+                                        ?.let { n -> verses.firstOrNull { it.localId == n.verseLocalId } }
+                                    DailyDonePage(
+                                        done = dailyPick?.let { it.localId == today && it.done && it.day == dailyVerseDateKey() } == true,
+                                        verse = verse,
+                                        text = verse?.let(textOf).orEmpty(),
+                                        reference = verse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
+                                        streakDays = streakDays,
+                                        nextReference = next?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } },
+                                        onBackToToday = { scope.launch { pagerState.animateScrollToPage(0) } },
+                                        onNext = { scope.launch { pagerState.animateScrollToPage(index + 1) } },
+                                        onDone = onDone
+                                    )
                                 }
-                                val playedVerses = played.keys.mapNotNull { (currentPages[it.page] as? PracticePage.Game)?.verseLocalId }
-                                    .distinct().mapNotNull { id -> verses.firstOrNull { it.localId == id } }
-                                PracticeSummary(
-                                    practiced = played.keys.map { it.page }.distinct().size,
-                                    // By passage: a first day can move one up several times (#442), and it counts once.
-                                    outcomes = played.entries.groupBy({ it.key.page }, { it.value }).values.toList(),
-                                    verses = playedVerses.map { v ->
-                                        verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } to v
-                                    },
-                                    streakDays = streakDays,
-                                    onDone = onDone,
-                                    onAgain = {
-                                        outcomeCodes = emptyList()
-                                        retryCodes = emptyList()
-                                        pageCodes = null
-                                        round++
-                                    }
-                                )
-                            }
-                            is PracticePage.Game -> {
-                                val verse = verses.firstOrNull { it.localId == page.verseLocalId }
-                                if (verse == null) {
-                                    // Removed on another device while practicing.
-                                    NothingToPractice(onDone)
-                                    return@Box
-                                }
-                                val bookName = { bookId: Int -> bookNameInVersion(verse.versionId, bookId, bookNames) }
-                                val roundOf = { g: PracticeGame -> retries["$index:${g.name}"] ?: 0 }
-                                // Past today's done page (#502): it names what the swipe goes on to.
-                                val upNext = when (val next = currentPages.drop(index + 1).firstOrNull { it != PracticePage.DailyDone }) {
-                                    is PracticePage.Game -> if (next.bonus) UpNext.Bonus else {
-                                        val nextVerse = verses.firstOrNull { it.localId == next.verseLocalId }
-                                        UpNext.Verse(nextVerse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } })
-                                    }
-                                    else -> UpNext.Finish
-                                }
-                                // Today's verse plays one game (#502): a pass moves on to the page saying it's done.
-                                val today = index == 0 && currentPages.getOrNull(1) == PracticePage.DailyDone
-                                PracticePassagePage(
-                                    verse = verse,
-                                    page = page,
-                                    mixed = game == null && !today,
-                                    learn = learn,
-                                    today = today,
-                                    pageNumber = currentPages.take(index + 1).count { it is PracticePage.Game },
-                                    pageCount = gamePages,
-                                    upNext = upNext,
-                                    text = textOf(verse),
-                                    shownInKjv = verse.versionId in missingVersions,
-                                    languageCode = languageCodeOf(verse.versionId, verse.versionId in missingVersions, catalog),
-                                    seed = seed + round * 7919 + index * 31,
-                                    roundOf = roundOf,
-                                    playsOf = { g -> gamePlays[g] ?: 0 },
-                                    outcomeOf = { g -> outcomes[PlayKey(index, g, roundOf(g))] },
-                                    isFirst = index == 0,
-                                    bookName = bookName,
-                                    allPassages = verses.filter { it.versionId == verse.versionId }.map { it.passage },
-                                    chapterVerses = chapterVerseCount(verse, textByKey),
-                                    passageTextOf = { passageText(verse.versionId, it, textByKey) },
-                                    onOpenInBible = { onOpenInBible(verse) },
-                                    onFinished = { g, passed, lampOk ->
-                                        val key = PlayKey(index, g, roundOf(g))
-                                        if (outcomes[key] == null) {
-                                            val outcome = bibleViewModel.recordMemoryPractice(
-                                                verse.localId, g, passed, firstDay = verse.localId in firstDayIds, lampPlayable = lampOk
-                                            )
-                                            if (outcome != null) {
-                                                outcomeCodes = outcomeCodes + encodeOutcome(key, outcome)
-                                            }
+                                PracticePage.Summary -> {
+                                    // Bonus rounds don't count; a passage played in several games counts once.
+                                    val played = outcomes.filterKeys { (currentPages[it.page] as? PracticePage.Game)?.bonus == false }
+                                    // A finished practice with a game passed: a good moment for Play's
+                                    // rating card (#426). Only once the summary has settled on screen
+                                    // (the pager also lays out a page being swiped toward), and after a
+                                    // moment, so the result is seen first.
+                                    if (pagerState.settledPage == index && played.values.any { it.passed }) {
+                                        val review = LocalInAppReview.current
+                                        LaunchedEffect(round) {
+                                            delay(REVIEW_AFTER_SUMMARY_MS)
+                                            review?.onPracticePassed()
                                         }
-                                    },
-                                    onTryAgain = { g -> retryCodes = retryCodes + "$index:${g.name}" },
-                                    onNextVerse = { scope.launch { pagerState.animateScrollToPage(index + 1) } }
-                                )
+                                    }
+                                    val playedVerses = played.keys.mapNotNull { (currentPages[it.page] as? PracticePage.Game)?.verseLocalId }
+                                        .distinct().mapNotNull { id -> verses.firstOrNull { it.localId == id } }
+                                    PracticeSummary(
+                                        practiced = played.keys.map { it.page }.distinct().size,
+                                        // By passage: a first day can move one up several times (#442), and it counts once.
+                                        outcomes = played.entries.groupBy({ it.key.page }, { it.value }).values.toList(),
+                                        verses = playedVerses.map { v ->
+                                            verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } to v
+                                        },
+                                        streakDays = streakDays,
+                                        onDone = onDone,
+                                        onAgain = {
+                                            outcomeCodes = emptyList()
+                                            retryCodes = emptyList()
+                                            pageCodes = null
+                                            round++
+                                        }
+                                    )
+                                }
+                                is PracticePage.Game -> {
+                                    val verse = verses.firstOrNull { it.localId == page.verseLocalId }
+                                    if (verse == null) {
+                                        // Removed on another device while practicing.
+                                        NothingToPractice(onDone)
+                                        return@Box
+                                    }
+                                    val bookName = { bookId: Int -> bookNameInVersion(verse.versionId, bookId, bookNames) }
+                                    val roundOf = { g: PracticeGame -> retries["$index:${g.name}"] ?: 0 }
+                                    // Past today's done page (#502): it names what the swipe goes on to.
+                                    val upNext = when (val next = currentPages.drop(index + 1).firstOrNull { it != PracticePage.DailyDone }) {
+                                        is PracticePage.Game -> if (next.bonus) UpNext.Bonus else {
+                                            val nextVerse = verses.firstOrNull { it.localId == next.verseLocalId }
+                                            UpNext.Verse(nextVerse?.let { v -> verseRefsText(v.verses) { bookNameInVersion(v.versionId, it, bookNames) } })
+                                        }
+                                        else -> UpNext.Finish
+                                    }
+                                    // Today's verse plays one game (#502): a pass moves on to the page saying it's done.
+                                    val today = index == 0 && currentPages.getOrNull(1) == PracticePage.DailyDone
+                                    PracticePassagePage(
+                                        verse = verse,
+                                        page = page,
+                                        mixed = game == null && !today,
+                                        learn = learn,
+                                        today = today,
+                                        pageNumber = currentPages.take(index + 1).count { it is PracticePage.Game },
+                                        pageCount = gamePages,
+                                        upNext = upNext,
+                                        text = textOf(verse),
+                                        shownInKjv = verse.versionId in missingVersions,
+                                        languageCode = languageCodeOf(verse.versionId, verse.versionId in missingVersions, catalog),
+                                        seed = seed + round * 7919 + index * 31,
+                                        roundOf = roundOf,
+                                        playsOf = { g -> gamePlays[g] ?: 0 },
+                                        outcomeOf = { g -> outcomes[PlayKey(index, g, roundOf(g))] },
+                                        isFirst = index == 0,
+                                        bookName = bookName,
+                                        allPassages = verses.filter { it.versionId == verse.versionId }.map { it.passage },
+                                        chapterVerses = chapterVerseCount(verse, textByKey),
+                                        passageTextOf = { passageText(verse.versionId, it, textByKey) },
+                                        onOpenInBible = { onOpenInBible(verse) },
+                                        onFinished = { g, passed, lampOk ->
+                                            val key = PlayKey(index, g, roundOf(g))
+                                            if (outcomes[key] == null) {
+                                                val outcome = bibleViewModel.recordMemoryPractice(
+                                                    verse.localId, g, passed, firstDay = verse.localId in firstDayIds, lampPlayable = lampOk
+                                                )
+                                                if (outcome != null) {
+                                                    outcomeCodes = outcomeCodes + encodeOutcome(key, outcome)
+                                                }
+                                            }
+                                        },
+                                        onTryAgain = { g -> retryCodes = retryCodes + "$index:${g.name}" },
+                                        onNextVerse = { scope.launch { pagerState.animateScrollToPage(index + 1) } }
+                                    )
+                                }
                             }
                         }
                     }
@@ -466,7 +469,7 @@ private class KeepPageInPlaceNode : Modifier.Node(), BringIntoViewModifierNode {
 private const val REVIEW_AFTER_SUMMARY_MS = 1_500L
 
 /** A finished game's result as the page shows it; [memorizedAfter] tells "still memorized" apart. */
-private data class PageOutcome(
+internal data class PageOutcome(
     val passed: Boolean,
     val counted: Boolean,
     val levelBefore: Int,
@@ -494,7 +497,7 @@ private fun decodePage(code: String): PracticePage {
 }
 
 /** What swiping up from a passage leads to, named at the bottom of its page (#416). */
-private sealed interface UpNext {
+internal sealed interface UpNext {
     /** Another passage; [reference] is null if it was just removed on another device. */
     data class Verse(val reference: String?) : UpNext
     data object Bonus : UpNext
@@ -570,7 +573,7 @@ private fun NothingToPractice(onDone: () -> Unit, textMissing: Boolean = false) 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PracticePassagePage(
+internal fun PracticePassagePage(
     verse: MemoryVerse,
     page: PracticePage.Game,
     mixed: Boolean,
@@ -723,58 +726,60 @@ private fun PracticePassagePage(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 key = { games[it].name }
             ) { i ->
-                val game = games[i]
-                val round = roundOf(game)
-                val outcome = outcomeOf(game)
-                // A new round is a new game: its taps and its gaps start over.
-                key(round) {
-                    PracticeGamePage(
-                        verse = verse,
-                        game = game,
-                        keepGoing = outcome?.passed == true && nextGameAfterPass(game, mixed, ladder) != null,
-                        text = text,
-                        reference = reference,
-                        languageCode = languageCode,
-                        seed = seed + game.ordinal * 13 + round * 101,
-                        outcome = outcome,
-                        header = if (compact) headerFor(game) else null,
-                        // Saved with the page, so the hint doesn't vanish the moment this play is counted.
-                        showHint = rememberSaveable { showsGameHint(playsOf(game)) },
-                        // Up and down are named by the bar below; sideways is said once, on the first passage.
-                        swipeHint = if (isFirst && games.size > 1) stringResource(R.string.practice_swipe_hint_games) else null,
-                        moveOnProgress = if (justPassed == game) moveOnProgress.value else null,
-                        allPassages = allPassages,
-                        chapterVerses = chapterVerses,
-                        passageTextOf = passageTextOf,
-                        bookName = bookName,
-                        onFinished = { passed ->
-                            if (outcome == null) {
-                                onFinished(game, passed, lampOk)
-                                if (passed && movesOnAfterPass(game)) justPassed = game
-                            }
-                        },
-                        resultActions = {
-                            val nextGame = nextGameAfterPass(game, mixed, ladder)
-                            if (outcome?.passed == false && game != PracticeGame.WHICH_REFERENCE) {
-                                TextButton(onClick = onNextVerse) { Text(stringResource(R.string.practice_next)) }
-                                Button(onClick = { onTryAgain(game) }) { Text(stringResource(R.string.practice_try_again)) }
-                            } else if (outcome?.passed == true && nextGame != null) {
-                                // "Keep going with this verse?" (#442), asked above these by the result.
-                                TextButton(onClick = { justPassed = null; onNextVerse() }) { Text(stringResource(R.string.practice_next_verse)) }
-                                // The arrow points the way the next game comes from: the next tab along.
-                                Button(onClick = { justPassed = null; goToGame(nextGame) }) {
-                                    Text(stringResource(R.string.practice_next_game))
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(start = Spacing.sm).size(18.dp)
-                                    )
+                PagerPage(gamePager, i) {
+                    val game = games[i]
+                    val round = roundOf(game)
+                    val outcome = outcomeOf(game)
+                    // A new round is a new game: its taps and its gaps start over.
+                    key(round) {
+                        PracticeGamePage(
+                            verse = verse,
+                            game = game,
+                            keepGoing = outcome?.passed == true && nextGameAfterPass(game, mixed, ladder) != null,
+                            text = text,
+                            reference = reference,
+                            languageCode = languageCode,
+                            seed = seed + game.ordinal * 13 + round * 101,
+                            outcome = outcome,
+                            header = if (compact) headerFor(game) else null,
+                            // Saved with the page, so the hint doesn't vanish the moment this play is counted.
+                            showHint = rememberSaveable { showsGameHint(playsOf(game)) },
+                            // Up and down are named by the bar below; sideways is said once, on the first passage.
+                            swipeHint = if (isFirst && games.size > 1) stringResource(R.string.practice_swipe_hint_games) else null,
+                            moveOnProgress = if (justPassed == game) moveOnProgress.value else null,
+                            allPassages = allPassages,
+                            chapterVerses = chapterVerses,
+                            passageTextOf = passageTextOf,
+                            bookName = bookName,
+                            onFinished = { passed ->
+                                if (outcome == null) {
+                                    onFinished(game, passed, lampOk)
+                                    if (passed && movesOnAfterPass(game)) justPassed = game
                                 }
-                            } else {
-                                Button(onClick = { justPassed = null; onNextVerse() }) { Text(stringResource(R.string.practice_next)) }
+                            },
+                            resultActions = {
+                                val nextGame = nextGameAfterPass(game, mixed, ladder)
+                                if (outcome?.passed == false && game != PracticeGame.WHICH_REFERENCE) {
+                                    TextButton(onClick = onNextVerse) { Text(stringResource(R.string.practice_next)) }
+                                    Button(onClick = { onTryAgain(game) }) { Text(stringResource(R.string.practice_try_again)) }
+                                } else if (outcome?.passed == true && nextGame != null) {
+                                    // "Keep going with this verse?" (#442), asked above these by the result.
+                                    TextButton(onClick = { justPassed = null; onNextVerse() }) { Text(stringResource(R.string.practice_next_verse)) }
+                                    // The arrow points the way the next game comes from: the next tab along.
+                                    Button(onClick = { justPassed = null; goToGame(nextGame) }) {
+                                        Text(stringResource(R.string.practice_next_game))
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(start = Spacing.sm).size(18.dp)
+                                        )
+                                    }
+                                } else {
+                                    Button(onClick = { justPassed = null; onNextVerse() }) { Text(stringResource(R.string.practice_next)) }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
             // Not while typing: it would sit behind the keyboard, and the game's own keyboard
