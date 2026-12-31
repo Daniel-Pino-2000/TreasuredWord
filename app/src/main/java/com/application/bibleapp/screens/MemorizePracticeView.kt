@@ -225,6 +225,7 @@ import com.application.bibleapp.utils.shuffledOrder
 import com.application.bibleapp.utils.splitPhrases
 import com.application.bibleapp.utils.LocalInAppReview
 import com.application.bibleapp.utils.tapGamePassed
+import com.application.bibleapp.utils.tabMovesFocus
 import com.application.bibleapp.utils.verseRefsText
 import com.application.bibleapp.utils.wordBank
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -2275,7 +2276,7 @@ private fun LampEnding(state: LampState, hidden: List<LampWord>, won: Boolean) {
 // ---- 5. Type it from memory (level 5, the proof) ----
 
 @Composable
-private fun TypeFromMemory(
+internal fun TypeFromMemory(
     words: List<PracticeWord>,
     finished: Boolean,
     header: @Composable ColumnScope.() -> Unit,
@@ -2337,7 +2338,7 @@ private fun TypeFromMemory(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 // Room for the label above the border when the field is scrolled to the top of
                 // what the keyboard leaves.
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm)
+                modifier = Modifier.fillMaxWidth().tabMovesFocus().padding(top = Spacing.sm)
             )
             if (!checked && !finished) {
                 Button(

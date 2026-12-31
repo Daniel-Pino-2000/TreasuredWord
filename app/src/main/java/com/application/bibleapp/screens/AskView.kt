@@ -126,6 +126,7 @@ import com.application.bibleapp.utils.UiText
 import com.application.bibleapp.utils.rememberExternalLinks
 import com.application.bibleapp.utils.rememberHelplineUrl
 import com.application.bibleapp.utils.rememberIsOnline
+import com.application.bibleapp.utils.tabMovesFocus
 import com.application.bibleapp.viewmodel.AskChatScroll
 import com.application.bibleapp.viewmodel.AskUiState
 import com.application.bibleapp.viewmodel.AskViewModel
@@ -912,7 +913,7 @@ private fun PassageChip(label: String, onRemove: () -> Unit, modifier: Modifier 
 }
 
 @Composable
-private fun QuestionField(
+internal fun QuestionField(
     draft: String,
     canSend: Boolean,
     onDraftChange: (String) -> Unit,
@@ -945,7 +946,7 @@ private fun QuestionField(
             },
             maxLines = if (compact) 2 else 5,
             shape = MaterialTheme.shapes.large,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).tabMovesFocus()
         )
         IconButton(
             onClick = onSend,
