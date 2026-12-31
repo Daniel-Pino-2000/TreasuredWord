@@ -174,15 +174,15 @@ private fun DestinationPill(
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .size(width = if (compact) COMPACT_PILL_WIDTH else PILL_WIDTH, height = height)
+            .size(width = PILL_WIDTH, height = height)
             .alpha(if (enabled) 1f else 0.38f)
             .semantics { contentDescription = description }
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
-                start = if (forward) Spacing.md else Spacing.xs,
-                end = if (forward) Spacing.xs else Spacing.md
+                start = if (forward) Spacing.sm else Spacing.xs,
+                end = if (forward) Spacing.xs else Spacing.sm
             )
         ) {
             if (!forward) ArrowIcon(forward = false)
@@ -238,8 +238,14 @@ private fun TwoLineStop(book: String, chapter: String, pillHeight: Dp) {
 
 private val PILL_HEIGHT = 48.dp
 private val COMPACT_PILL_HEIGHT = 40.dp
-private val PILL_WIDTH = 92.dp
-private val COMPACT_PILL_WIDTH = 84.dp
+
+/** Both pills', portrait and landscape (#661): after the arrow and the padding it leaves 36 dp for
+ *  the label, enough for "1 Thes" at nearly its full size. Any slimmer and that shrinks too far. */
+private val PILL_WIDTH = 72.dp
+
+/** The most the book name may take in the landscape top bar, so the bar's buttons keep their room.
+ *  Portrait needs no cap: there the row itself limits it to what the pills leave (#661). */
+private val COMPACT_BOOK_MAX_WIDTH = 144.dp
 
 private const val STOP_BOOK_SIZE = 12
 private const val STOP_BOOK_LINE = 14
@@ -312,7 +318,7 @@ private fun ChapterLabel(
                         lineHeight = if (compact) COMPACT_BOOK_LINE.sp else 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
-                    modifier = Modifier.widthIn(max = if (compact) 120.dp else 160.dp)
+                    modifier = if (compact) Modifier.widthIn(max = COMPACT_BOOK_MAX_WIDTH) else Modifier
                 )
             }
             AnimatedContent(

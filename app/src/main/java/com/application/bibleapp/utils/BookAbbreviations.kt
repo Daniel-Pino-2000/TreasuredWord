@@ -12,7 +12,8 @@ import com.application.bibleapp.data.model.BibleBooks
  * form comes from the version's own book name: a fixed table for the English names, and for
  * every other name its number ("1", "1.") and the first letters of its main word ("1 Corintios"
  * → "1 Cor", "Römer" → "Röm", "Mga Taga-Roma" → "Roma"). Names in scripts that aren't written
- * with letters that way (Chinese, Korean, ...) stay whole; the pill shrinks them to fit.
+ * with letters that way (Chinese, Korean, ...) stay whole; the pill shrinks them to fit. The
+ * Korean and Chinese names too long for that have their usual short forms in a table (#661).
  */
 object BookAbbreviations {
 
@@ -23,7 +24,7 @@ object BookAbbreviations {
         if (BibleBooks.getBookById(bookId)?.name.equals(clean, ignoreCase = true)) {
             return ENGLISH[bookId - 1]
         }
-        if (!isAbbreviableScript(clean)) return clean
+        if (!isAbbreviableScript(clean)) return KOREAN_AND_CHINESE[clean] ?: clean
 
         val number = ARABIC_NUMBER.find(clean) ?: ROMAN_NUMBER.find(clean)
         val prefix = number?.groupValues?.get(1)
@@ -70,6 +71,23 @@ object BookAbbreviations {
 
     /** Names this short or shorter stay whole: "Juan", "Roma", "Mose", "Hari". */
     private const val WHOLE_WORD_MAX = 4
+
+    /** The Korean and Chinese names of five characters or more, which don't fit the pill even at
+     *  the smallest size and would be hidden, to the short forms their Bibles use (#661). Names
+     *  as in helloao's book lists, checked 2026-12-31; a name not here stays whole. */
+    private val KOREAN_AND_CHINESE = mapOf(
+        "예레미야 애가" to "애가", "고린도전서" to "고전", "고린도후서" to "고후", "갈라디아서" to "갈",
+        "데살로니가전서" to "살전", "데살로니가후서" to "살후", "디모데전서" to "딤전", "디모데후서" to "딤후",
+        "베드로전서" to "벧전", "베드로후서" to "벧후", "요한계시록" to "계",
+        // Simplified.
+        "撒母耳记上" to "撒上", "撒母耳记下" to "撒下", "耶利米哀歌" to "哀歌", "俄巴底亚书" to "俄",
+        "撒迦利亚书" to "亚", "哥林多前书" to "林前", "哥林多后书" to "林后", "帖撒罗尼迦前书" to "帖前",
+        "帖撒罗尼迦后书" to "帖后", "提摩太前书" to "提前", "提摩太后书" to "提后",
+        // Traditional.
+        "撒母耳記上" to "撒上", "撒母耳記下" to "撒下", "俄巴底亞書" to "俄", "撒迦利亞書" to "亞",
+        "哥林多前書" to "林前", "哥林多後書" to "林後", "帖撒羅尼迦前書" to "帖前", "帖撒羅尼迦後書" to "帖後",
+        "提摩太前書" to "提前", "提摩太後書" to "提後"
+    )
 
     /** The English names' usual short forms (SBL style), Genesis to Revelation. */
     private val ENGLISH = listOf(
