@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -100,6 +102,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -454,6 +457,9 @@ private const val JOHN_BOOK_ID = 43
 /** Room for both labels with the check mark, in every app language (#435), and still some for the field. */
 private val LANDSCAPE_SWITCH_MAX_WIDTH = 360.dp
 
+/** What a switch's button holds besides its label: Material's 12 dp at each side, and the icon with its 8 dp gap. */
+private val SWITCH_BUTTON_EXTRAS = 24.dp + SegmentedButtonDefaults.IconSize + 8.dp
+
 /** Material's alpha for disabled content. */
 private const val DISABLED_ALPHA = 0.38f
 
@@ -470,11 +476,13 @@ private fun referenceStyle() = MaterialTheme.typography.labelLarge.copy(fontWeig
 /**
  * "Exact words | By meaning" (#435): which search ran, and one tap to run the other. TalkBack
  * reads each as a radio button with its state, in a group. The one not chosen shows what it
- * does (#440): letters for exact words, a spark for meaning.
+ * does (#440): letters for exact words, a spark for meaning. In large text, where a label has no
+ * room beside its icon, both icons go, the chosen label is bold and
+ * the labels can take two lines (#673).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchModeSwitch(
+internal fun SearchModeSwitch(
     mode: SearchMode,
     meaningEnabled: Boolean,
     onSelect: (SearchMode) -> Unit,
@@ -487,24 +495,47 @@ private fun SearchModeSwitch(
     // Dimmed the usual Material way when off (a verse reference): the defaults left it looking tappable.
     val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
     val colors = appSegmentedButtonColors().copy(disabledInactiveContentColor = disabled)
-    SingleChoiceSegmentedButtonRow(modifier = modifier) {
-        options.forEachIndexed { index, (option, label, icon) ->
-            val selected = option == mode
-            SegmentedButton(
-                selected = selected,
-                onClick = { onSelect(option) },
-                enabled = option == SearchMode.WORDS || meaningEnabled,
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                colors = colors,
-                icon = {
-                    SegmentedButtonDefaults.Icon(active = selected) {
-                        Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+    val labelStyle = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier, propagateMinConstraints = true) {
+        // Material gives the label the whole button and draws the icon outside what's left (#673).
+        val iconsFit = with(LocalDensity.current) {
+            val widestLabel = options.maxOf { (_, label, _) ->
+                measurer.measure(label, labelStyle, softWrap = false, maxLines = 1).size.width
+            }
+            widestLabel.toDp() + SWITCH_BUTTON_EXTRAS <= maxWidth / options.size
+        }
+        // Equal heights, for when only one of the labels takes two lines.
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.height(IntrinsicSize.Min)) {
+            options.forEachIndexed { index, (option, label, icon) ->
+                val selected = option == mode
+                SegmentedButton(
+                    selected = selected,
+                    onClick = { onSelect(option) },
+                    enabled = option == SearchMode.WORDS || meaningEnabled,
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    colors = colors,
+                    modifier = Modifier.fillMaxHeight(),
+                    icon = {
+                        if (iconsFit) {
+                            SegmentedButtonDefaults.Icon(active = selected) {
+                                Icon(icon, contentDescription = null, modifier = Modifier.size(SegmentedButtonDefaults.IconSize))
+                            }
+                        }
                     }
+                ) {
+                    // Where nothing sets the row's width (landscape), it's the narrowest its buttons say
+                    // they can be, which for text is its longest word: this says the whole label.
+                    Text(
+                        label,
+                        // Stands in for the check mark: the fill alone is faint in some themes.
+                        fontWeight = if (selected && !iconsFit) FontWeight.Bold else null,
+                        textAlign = TextAlign.Center,
+                        maxLines = if (iconsFit) 1 else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(IntrinsicSize.Max)
+                    )
                 }
-            ) {
-                // Where nothing sets the row's width (landscape), it's the narrowest its buttons say they
-                // can be, which for text is its longest word: this says the whole label.
-                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(IntrinsicSize.Max))
             }
         }
     }
