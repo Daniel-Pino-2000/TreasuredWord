@@ -1,5 +1,7 @@
 package com.application.bibleapp.server.search.eval
 
+import com.application.bibleapp.server.search.BibleWords
+
 /** One query of `docs/semantic_search_eval.md` (#287): a good result has one of [expected] in its top 10. */
 data class SearchEvalQuery(
     val id: String,
@@ -9,6 +11,9 @@ data class SearchEvalQuery(
 ) {
     /** TOPIC, MOD, KJV or LANG: what the report adds up separately. */
     val group: String get() = id.substringBefore('-')
+
+    /** What the endpoint embeds and ranks by: [query], or its English word (#671). */
+    val searched: String get() = BibleWords.english(query) ?: query
 }
 
 /**

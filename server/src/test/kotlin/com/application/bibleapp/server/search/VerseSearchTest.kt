@@ -67,6 +67,15 @@ class VerseSearchTest {
         VerseSearch(fake, translation, clock, cap, keyPassages)
 
     @Test
+    fun `one Bible word in another language is searched as its English word`() = runBlocking {
+        val found = search().search("la oración")
+
+        assertEquals(listOf("prayer"), fake.calls.single().texts)
+        // The keywords list reads the English word too: Philippians 4:6 has "prayer".
+        assertEquals(Triple(50, 4, 6), found.verses.first().let { Triple(it.book, it.chapter, it.verse) })
+    }
+
+    @Test
     fun `a query matching a topic guide gets its key passages from the same embedding`() = runBlocking {
         val guides = com.application.bibleapp.server.ai.TopicGuides.load()
         val router = com.application.bibleapp.server.ai.TopicRouter.embedding(guides, FakeEmbeddingProvider(maxBatch = 32, dimensions = 1024))

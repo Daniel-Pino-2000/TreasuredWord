@@ -64,7 +64,7 @@ fun loadTopicIndex(file: File, reportFolder: File, model: String, index: VectorI
 fun navesVariants(topics: TopicIndex, index: VectorIndex, keywords: KeywordIndex): List<Variant> {
     fun lists(q: SearchEvalQuery, v: FloatArray, threshold: Float, entries: Int): Triple<FloatArray, FloatArray, List<Int>> {
         val vectorScores = index.scores(v)
-        return Triple(vectorScores, keywords.scores(q.query), rankedRows(topics.verseRows(v, threshold, entries), vectorScores))
+        return Triple(vectorScores, keywords.scores(q.searched), rankedRows(topics.verseRows(v, threshold, entries), vectorScores))
     }
     fun fused(q: SearchEvalQuery, v: FloatArray, threshold: Float, entries: Int, weight: Int): FloatArray {
         val (vectorScores, keywordScores, topical) = lists(q, v, threshold, entries)

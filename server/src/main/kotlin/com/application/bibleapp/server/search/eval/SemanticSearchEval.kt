@@ -211,7 +211,7 @@ suspend fun embedQueries(
     var neurons = 0.0
     var estimated = false
     for (batch in queries.chunked(provider.maxBatch)) {
-        val result = embedWithRetries(provider, batch.map { it.query }, EmbeddingKind.QUERY, retryPausesMillis)
+        val result = embedWithRetries(provider, batch.map { it.searched }, EmbeddingKind.QUERY, retryPausesMillis)
         batch.zip(result.vectors).forEach { (query, vector) -> vectors[query.id] = vector }
         neurons += result.neurons
         estimated = estimated || result.neuronsEstimated
@@ -365,7 +365,7 @@ fun main(args: Array<String>) {
 
     val queryCache = QueryVectorCache(File(reportFolder, "cache/${QueryVectorCache.fileName(model)}"), model)
     val cachedQueries = queryCache.load()
-    val newQueries = queries.filter { it.query !in cachedQueries }
+    val newQueries = queries.filter { it.searched !in cachedQueries }
     val embedded = try {
         if (newQueries.isEmpty()) QueryVectors(emptyMap(), 0.0, false) else runBlocking { embedQueries(newQueries, provider) }
     } catch (e: QuotaExhausted) {
@@ -378,9 +378,9 @@ fun main(args: Array<String>) {
         println("Every verse is embedded and saved, but Workers AI kept failing on the queries (${e.message}). Run again.")
         exitProcess(1)
     }
-    newQueries.forEach { cachedQueries[it.query] = embedded.vectors.getValue(it.id) }
+    newQueries.forEach { cachedQueries[it.searched] = embedded.vectors.getValue(it.id) }
     if (newQueries.isNotEmpty()) queryCache.save(cachedQueries)
-    val queryVectors = QueryVectors(queries.associate { it.id to cachedQueries.getValue(it.query) }, embedded.neurons, embedded.neuronsEstimated)
+    val queryVectors = QueryVectors(queries.associate { it.id to cachedQueries.getValue(it.searched) }, embedded.neurons, embedded.neuronsEstimated)
 
     val index = VectorIndex(vectors.filterKeys { it in verseText })
     vectors.clear() // ~130 MB that the variants below can use instead
@@ -460,11 +460,11 @@ private fun runVariants(
     val texts = verses.associate { it.ref to it.text }
     val keywords = KeywordIndex(index.refs, index.refs.map { texts.getValue(it) })
     fun hybrid(name: String, vectorScores: (SearchEvalQuery, FloatArray) -> FloatArray, words: KeywordIndex = keywords) =
-        Variant(name) { q, v -> reciprocalRankFusion(vectorScores(q, v), words.scores(q.query)) }
+        Variant(name) { q, v -> reciprocalRankFusion(vectorScores(q, v), words.scores(q.searched)) }
 
     val out = mutableListOf<VariantResult>()
     out += evaluate(Variant("plain cosine ($translation)") { _, v -> index.scores(v) })
-    out += evaluate(Variant("keywords only (BM25, $translation)") { q, _ -> keywords.scores(q.query) })
+    out += evaluate(Variant("keywords only (BM25, $translation)") { q, _ -> keywords.scores(q.searched) })
     out += evaluate(hybrid(LIVE_VARIANT, { _, v -> index.scores(v) }))
     if (topics != null) out += navesVariants(topics, index, keywords).map(::evaluate)
     val centred = index.centred()

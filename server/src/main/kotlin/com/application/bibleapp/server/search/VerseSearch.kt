@@ -48,6 +48,8 @@ class Ranked(val hits: List<VerseHit>, val closestTopic: Double?, val closestVer
  * A life situation that matches a topic guide ("my mother died") is ranked by [GuideSteering]
  * instead (#592): there the shared words mislead.
  *
+ * One Bible word in another language ("foi") is searched as its English word ([BibleWords], #671).
+ *
  * One embedding call per search (~0.01 neurons), then one query (two when steered). Only references come back; the
  * app shows each verse in the reader's own translation. The query is never logged
  * ([WorkersAiEmbeddingProvider] logs only status, time and neurons).
@@ -74,7 +76,9 @@ class VerseSearch(
     private val steering = GuideSteering(provider.model, translation)
 
     /** @throws com.application.bibleapp.server.ai.AiProviderException when the query can't be embedded. */
-    suspend fun search(query: String, limit: Int = RESULTS): SearchFound {
+    suspend fun search(typed: String, limit: Int = RESULTS): SearchFound {
+        // "foi" is searched as "faith": one word in another language is too little for the vectors (#671).
+        val query = BibleWords.english(typed) ?: typed
         val vector = embedQuery(query)
         val started = System.nanoTime()
         // Not logged, not even as a count: which guide matched would hint at what was asked.
