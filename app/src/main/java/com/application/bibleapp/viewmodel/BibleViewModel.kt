@@ -495,6 +495,10 @@ class BibleViewModel(
     private val _searchMode = MutableStateFlow(SearchMode.WORDS)
     val searchMode: StateFlow<SearchMode> = _searchMode.asStateFlow()
 
+    // By meaning is shown because typing moved the switch there, until a search or a tap on it (#668).
+    private val _movedToMeaning = MutableStateFlow(false)
+    val movedToMeaning: StateFlow<Boolean> = _movedToMeaning.asStateFlow()
+
     // Derived from availableVersions + the search query — recomputed locally, no re-fetch.
     // Includes the bundled KJV, which the catalog doesn't list (#56).
     val groupedVersions: StateFlow<List<LanguageGroup>> =
@@ -1904,6 +1908,7 @@ class BibleViewModel(
         // Clearing the field (the X, or deleting it all) starts over with the app's guess (#435).
         if (newQuery.isBlank() && verseSearch.query.value.isNotBlank()) searchModeChoice = null
         val mode = searchModeFor(newQuery)
+        _movedToMeaning.value = movedToMeaning(from = _searchMode.value, to = mode, already = _movedToMeaning.value)
         _searchMode.value = mode
         verseSearch.onQueryChange(newQuery, search = mode == SearchMode.WORDS)
         meaningSearch.onQueryChange(newQuery)
@@ -1913,6 +1918,7 @@ class BibleViewModel(
      *  A tap on the mode already shown keeps it while typing goes on, whatever the words suggest. */
     fun onSearchModeChange(mode: SearchMode) {
         searchModeChoice = mode
+        _movedToMeaning.value = false
         val query = verseSearch.query.value
         val shown = searchModeFor(query)
         if (shown == _searchMode.value) return
@@ -1963,6 +1969,7 @@ class BibleViewModel(
     /** Search now in the shown mode (#435), without waiting for typing to pause (keyboard Search
      *  key, a suggestion, Retry). By meaning runs only then (#287). */
     fun onSearchSubmit() {
+        _movedToMeaning.value = false
         rememberSearch(verseSearch.query.value)
         when (_searchMode.value) {
             SearchMode.WORDS -> verseSearch.submit()

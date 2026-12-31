@@ -329,6 +329,7 @@
     <string name="search_searching">Inatafuta…</string>
     <string name="search_more_failed">Imeshindwa kupakia matokeo zaidi.</string>
     <string name="search_meaning_start">Tafuta mistari inayohusiana kwa maana</string>
+    <string name="search_spoken_press_search">Bonyeza Tafuta ili kupata mistari inayohusiana kwa maana</string>
     <string name="search_mode_words">Maneno kamili</string>
     <string name="search_mode_meaning">Kwa maana</string>
     <string name="search_meaning_empty_prompt">Eleza unavyojisikia, au uliza swali</string>

@@ -330,6 +330,7 @@
     <string name="search_searching">Naghahanap…</string>
     <string name="search_more_failed">Hindi ma-load ang iba pang resulta.</string>
     <string name="search_meaning_start">Maghanap ng mga talatang kaugnay ayon sa kahulugan</string>
+    <string name="search_spoken_press_search">Pindutin ang Maghanap para makahanap ng mga talatang kaugnay ayon sa kahulugan</string>
     <string name="search_mode_words">Eksaktong salita</string>
     <string name="search_mode_meaning">Ayon sa kahulugan</string>
     <string name="search_meaning_empty_prompt">Sabihin ang nararamdaman mo, o magtanong</string>

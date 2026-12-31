@@ -40,4 +40,23 @@ class SearchModeTest {
         // And on the empty screen, which shows that mode's examples.
         assertEquals(SearchMode.MEANING, mode("", choice = SearchMode.MEANING))
     }
+
+    @Test
+    fun `typing that moves the switch to By meaning counts until it moves back`() {
+        fun typing(vararg queries: String, choice: SearchMode? = null): Boolean {
+            var shown = mode("", choice)
+            var moved = false
+            for (query in queries) {
+                val next = mode(query, choice)
+                moved = movedToMeaning(shown, next, already = moved)
+                shown = next
+            }
+            return moved
+        }
+        assertEquals(false, typing("shepherd"))
+        assertEquals(true, typing("I", "I feel", "I feel alone"))
+        assertEquals(false, typing("I feel alone", "John 3:16"))
+        // Already there by the person's own tap: nothing moved.
+        assertEquals(false, typing("I feel alone", choice = SearchMode.MEANING))
+    }
 }

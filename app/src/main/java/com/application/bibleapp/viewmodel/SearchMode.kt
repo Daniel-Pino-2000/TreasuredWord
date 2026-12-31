@@ -22,3 +22,10 @@ fun searchModeFor(query: String, choice: SearchMode?, isWordsOnly: (String) -> B
     if (text.isNotEmpty() && isWordsOnly(text)) return SearchMode.WORDS
     return choice ?: if (text.isNotEmpty() && MeaningCues.matches(text)) SearchMode.MEANING else SearchMode.WORDS
 }
+
+/**
+ * Whether By meaning is shown because the words typed moved the switch there, which TalkBack has to
+ * be told (#668). [already] is the answer before this letter: it stays true while typing goes on.
+ */
+fun movedToMeaning(from: SearchMode, to: SearchMode, already: Boolean): Boolean =
+    to == SearchMode.MEANING && (already || from == SearchMode.WORDS)

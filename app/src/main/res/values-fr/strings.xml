@@ -335,6 +335,7 @@
     <string name="search_searching">Recherche en cours…</string>
     <string name="search_more_failed">Impossible de charger d\'autres résultats.</string>
     <string name="search_meaning_start">Trouver des versets liés par le sens</string>
+    <string name="search_spoken_press_search">Appuyez sur Rechercher pour trouver des versets liés par le sens</string>
     <string name="search_mode_words">Mots exacts</string>
     <string name="search_mode_meaning">Par le sens</string>
     <string name="search_meaning_empty_prompt">Dis ce que tu ressens ou pose une question</string>

@@ -1,7 +1,10 @@
 package com.application.bibleapp.viewmodel
 
-/** How a search is going, for what TalkBack says about it (#650). */
-enum class SearchOutcome { SEARCHING, FOUND, NONE, FAILED }
+/**
+ * How a search is going, for what TalkBack says about it (#650). [OFFERED]: typing moved the switch
+ * to By meaning, which waits to be asked (#668).
+ */
+enum class SearchOutcome { OFFERED, SEARCHING, FOUND, NONE, FAILED }
 
 /**
  * How Exact words' search for [typed], the field's text, is going. Null when there's nothing to say:
@@ -21,9 +24,12 @@ fun wordsOutcome(state: SearchUiState, typed: String): SearchOutcome? = when {
     else -> SearchOutcome.NONE
 }
 
-/** The same for By meaning, whose [state] is already the one for what's typed. */
-fun meaningOutcome(state: MeaningSearchState): SearchOutcome? = when (state.status) {
-    MeaningSearchStatus.IDLE -> null
+/**
+ * The same for By meaning, whose [state] is already the one for what's typed. [moved]: the switch
+ * went there by itself ([movedToMeaning]).
+ */
+fun meaningOutcome(state: MeaningSearchState, moved: Boolean): SearchOutcome? = when (state.status) {
+    MeaningSearchStatus.IDLE -> if (moved) SearchOutcome.OFFERED else null
     MeaningSearchStatus.WAKING, MeaningSearchStatus.SEARCHING -> SearchOutcome.SEARCHING
     MeaningSearchStatus.OFFLINE, MeaningSearchStatus.UNAVAILABLE -> SearchOutcome.FAILED
     MeaningSearchStatus.DONE ->
@@ -37,8 +43,11 @@ fun meaningOutcome(state: MeaningSearchState): SearchOutcome? = when (state.stat
  *
  * [versionId] only counts for the end of an Exact words search. It isn't known until the first batch,
  * which would say "Searching…" again; and By meaning finds the same verses in every version.
+ *
+ * [query] doesn't count for [SearchOutcome.OFFERED], or it would be said again at every pause (#668).
  */
 fun announcementKey(outcome: SearchOutcome, asked: Int, mode: SearchMode, query: String, versionId: String?): String {
     val version = versionId.takeIf { mode == SearchMode.WORDS && outcome != SearchOutcome.SEARCHING }
-    return listOf(asked, mode, version, outcome, query).joinToString("|")
+    val words = query.takeIf { outcome != SearchOutcome.OFFERED }
+    return listOf(asked, mode, version, outcome, words).joinToString("|")
 }

@@ -29,6 +29,7 @@ class SearchAnnouncerTest {
 
     private var key by mutableStateOf<String?>(null)
     private var text by mutableStateOf("")
+    private var typed by mutableStateOf("")
 
     /** What the live region holds now: TalkBack speaks each new text. */
     private fun spoken(): String? {
@@ -52,7 +53,7 @@ class SearchAnnouncerTest {
     }
 
     @Composable
-    private fun Announcer() = SearchAnnouncer(key, text, Modifier.testTag(TAG).size(4.dp))
+    private fun Announcer() = SearchAnnouncer(key, text, typed, Modifier.testTag(TAG).size(4.dp))
 
     @Test
     fun saysItOnceItSettlesThenClears() {
@@ -75,6 +76,27 @@ class SearchAnnouncerTest {
         assertEquals(null, spoken())
         pass(SETTLE_MILLIS / 2)
         assertEquals("96 verses", spoken())
+    }
+
+    /** The switch to By meaning (#668): one key for every letter that follows. */
+    @Test
+    fun aKeyThatOutlastsTheTypingWaitsForAPauseAndIsSaidOnce() {
+        fun type(newTyped: String) {
+            typed = newTyped
+            search("by meaning", "By meaning")
+        }
+        show()
+        listOf("I feel", "I feel a", "I feel al").forEach {
+            type(it)
+            pass(SETTLE_MILLIS * 2 / 3)
+            assertEquals(null, spoken())
+        }
+        pass(SETTLE_MILLIS / 2)
+        assertEquals("By meaning", spoken())
+        pass(HOLD_MILLIS + 100)
+        type("I feel alone")
+        pass(SETTLE_MILLIS + 100)
+        assertEquals(null, spoken())
     }
 
     @Test

@@ -52,7 +52,7 @@ class SearchOutcomeTest {
     @Test
     fun `by meaning`() {
         fun outcome(status: MeaningSearchStatus, results: Int = 0) =
-            meaningOutcome(MeaningSearchState("I feel alone", status, List(results) { MeaningVerse(19, 23, 4, "", "kjv") }))
+            meaningOutcome(MeaningSearchState("I feel alone", status, List(results) { MeaningVerse(19, 23, 4, "", "kjv") }), moved = false)
         assertNull(outcome(MeaningSearchStatus.IDLE))
         assertEquals(SearchOutcome.SEARCHING, outcome(MeaningSearchStatus.WAKING))
         assertEquals(SearchOutcome.SEARCHING, outcome(MeaningSearchStatus.SEARCHING))
@@ -60,6 +60,15 @@ class SearchOutcomeTest {
         assertEquals(SearchOutcome.NONE, outcome(MeaningSearchStatus.DONE))
         assertEquals(SearchOutcome.FAILED, outcome(MeaningSearchStatus.OFFLINE))
         assertEquals(SearchOutcome.FAILED, outcome(MeaningSearchStatus.UNAVAILABLE))
+    }
+
+    @Test
+    fun `a switch to By meaning by itself is said until the search runs, whatever is typed next`() {
+        fun outcome(status: MeaningSearchStatus) = meaningOutcome(MeaningSearchState("I feel alone", status), moved = true)
+        assertEquals(SearchOutcome.OFFERED, outcome(MeaningSearchStatus.IDLE))
+        assertEquals(SearchOutcome.SEARCHING, outcome(MeaningSearchStatus.SEARCHING))
+        fun key(query: String) = announcementKey(SearchOutcome.OFFERED, 0, SearchMode.MEANING, query, "kjv")
+        assertEquals(key("I feel"), key("I feel alone"))
     }
 
     @Test
