@@ -39,6 +39,7 @@ class SearchBarEnterTest {
     val compose = createComposeRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val inputMode = InputModeSwitch(instrumentation, compose)
     private val field get() = compose.onNode(hasSetTextAction())
     private val clear
         get() = compose.onNodeWithContentDescription(instrumentation.targetContext.getString(R.string.search_clear))
@@ -47,10 +48,12 @@ class SearchBarEnterTest {
     private var searches by mutableIntStateOf(0)
 
     private fun show(maxLines: Int) = compose.setContent {
-        BibleAppTheme {
-            Column {
-                TextButton(onClick = {}) { Text("Before") }
-                SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
+        inputMode.Content {
+            BibleAppTheme {
+                Column {
+                    TextButton(onClick = {}) { Text("Before") }
+                    SearchBar(text, onTextChange = { text = it }, maxLines = maxLines, onSearch = { searches++ })
+                }
             }
         }
     }
@@ -71,7 +74,7 @@ class SearchBarEnterTest {
     }
 
     @After
-    fun restoreTouchMode() = instrumentation.resetInTouchMode()
+    fun restoreTouchMode() = inputMode.reset()
 
     @Test
     fun enterSearchesInAFieldThatWraps() = assertEnterSearches(maxLines = 3)
@@ -100,9 +103,8 @@ class SearchBarEnterTest {
 
     /** The ✕ goes away with the text, which sent the focus to the first control around it (#676). */
     private fun assertEnterOnClearLeavesTheFocusInTheField(maxLines: Int) {
-        // Buttons only take the focus outside touch mode, as they do once a keyboard is used.
-        instrumentation.setInTouchMode(false)
         show(maxLines)
+        inputMode.useKeyboard()
         clear.requestFocus()
         clear.assertIsFocused()
         clear.performKeyInput { pressKey(Key.Enter) }
@@ -124,8 +126,8 @@ class SearchBarEnterTest {
     /** Focusing the field would open the on-screen keyboard. */
     @Test
     fun aTapOnTheClearButtonDoesNotFocusTheField() {
-        instrumentation.setInTouchMode(true)
         show(maxLines = 3)
+        inputMode.useTouch()
         clear.performClick()
         compose.waitForIdle()
         assertEquals("", text)
@@ -135,12 +137,11 @@ class SearchBarEnterTest {
     /** Someone who used a keyboard and then taps: the ✕ may still have the focus. */
     @Test
     fun aTapOnTheFocusedClearButtonDoesNotFocusTheField() {
-        instrumentation.setInTouchMode(false)
         show(maxLines = 3)
+        inputMode.useKeyboard()
         clear.requestFocus()
         clear.assertIsFocused()
-        instrumentation.setInTouchMode(true)
-        compose.waitForIdle()
+        inputMode.useTouch()
         clear.performClick()
         compose.waitForIdle()
         assertEquals("", text)
