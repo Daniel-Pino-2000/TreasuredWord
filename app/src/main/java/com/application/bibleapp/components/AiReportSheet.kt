@@ -43,6 +43,7 @@ import com.application.bibleapp.data.remote.AiReportReason
 import com.application.bibleapp.data.remote.AiReportResult
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.utils.tabMovesFocus
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -130,7 +131,7 @@ fun AiReportSheet(
                     },
                     minLines = 2,
                     maxLines = 4,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().tabMovesFocus()
                 )
                 Text(
                     text = stringResource(R.string.ai_report_what_is_sent),

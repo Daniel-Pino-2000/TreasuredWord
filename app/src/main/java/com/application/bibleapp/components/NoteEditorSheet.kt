@@ -63,6 +63,7 @@ import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.ui.theme.isKeyboardOpenOrOpening
 import com.application.bibleapp.R
+import com.application.bibleapp.utils.tabMovesFocus
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -317,7 +318,7 @@ fun NoteEditorSheet(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NoteTextField(
+internal fun NoteTextField(
     text: String,
     onTextChange: (String) -> Unit,
     minLines: Int,
@@ -339,6 +340,7 @@ private fun NoteTextField(
             interactionSource = interactionSource,
             minLines = minLines,
             modifier = modifier
+                .tabMovesFocus()
                 .semantics(mergeDescendants = true) {}
                 // Room for the label where it sits on the border, as OutlinedTextField leaves.
                 .padding(top = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() / 2 })

@@ -35,19 +35,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -60,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.application.bibleapp.R
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
+import com.application.bibleapp.utils.tabMovesFocus
 
 /**
  * Outlined search field. Callers filter or search as [searchText] changes; the keyboard's Search
@@ -88,7 +86,6 @@ fun SearchBar(
     onSearch: () -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
     val fieldFocus = remember { FocusRequester() }
     val landscape = isCompactHeight()
@@ -141,19 +138,11 @@ fun SearchBar(
         onValueChange = { onTextChange(it.replace(LINE_BREAKS, " ")) },
         modifier = modifier
             .focusRequester(fieldFocus)
+            .tabMovesFocus()
             // A field that can wrap takes a physical Enter as a line break, and KeyboardActions only
             // hears the on-screen key (#651). Not while the ✕ inside the field has the focus: there
             // Enter presses the ✕.
             .onPreviewKeyEvent { event ->
-                // It also takes Tab as text, which left no way out of it without touching the screen
-                // (#664). From the ✕ too: a Tab the ✕ doesn't use goes up to the field around it. A
-                // one-line field already lets Tab move the focus.
-                if (maxLines > 1 && event.key == Key.Tab) {
-                    if (event.type == KeyEventType.KeyDown) {
-                        focusManager.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
-                    }
-                    return@onPreviewKeyEvent true
-                }
                 if (!fieldFocused || (event.key != Key.Enter && event.key != Key.NumPadEnter)) {
                     // Not Back or the volume keys.
                     if (fieldFocused && event.type == KeyEventType.KeyDown && !event.nativeKeyEvent.isSystem) touched = true
