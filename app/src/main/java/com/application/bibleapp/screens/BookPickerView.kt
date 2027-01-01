@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +73,7 @@ import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 import com.application.bibleapp.viewmodel.BibleViewModel
+import kotlinx.coroutines.flow.first
 
 /** One line of the book list: a testament's sticky header, a group heading, or a book. */
 private sealed interface BookListEntry {
@@ -284,7 +287,9 @@ internal fun BookList(
         val recentHeight = recentRow?.height ?: 0
         val listConstraints = constraints.copy(minHeight = 0, maxHeight = constraints.maxHeight - recentHeight)
         val list = subcompose("list") {
-            BookListContent(entries, headerHeight, nameOf, chaptersOf, currentBook, currentChapter, onChapterClick)
+            BookListContent(
+                entries, listConstraints.maxHeight, headerHeight, nameOf, chaptersOf, currentBook, currentChapter, onChapterClick
+            )
         }.map { it.measure(listConstraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             recentRow?.place(0, 0)
@@ -306,6 +311,7 @@ private fun List<BookListEntry>.indexOfBook(bookId: Int): Int =
 @Composable
 private fun BookListContent(
     entries: List<BookListEntry>,
+    height: Int,
     openingHeaderHeight: Int,
     nameOf: (BibleBook) -> String,
     chaptersOf: (BibleBook) -> Int,
@@ -314,6 +320,8 @@ private fun BookListContent(
     onChapterClick: (Int, Int) -> Unit
 ) {
     var expandedBookId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Saved: a rotation never takes the reader back from where they had scrolled.
+    var moved by rememberSaveable { mutableStateOf(false) }
     // Not saved: after a rotation the list stays where the reader had scrolled it.
     var justTapped by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -328,6 +336,19 @@ private fun BookListContent(
         initialFirstVisibleItemIndex = openingIndex.coerceAtLeast(0),
         initialFirstVisibleItemScrollOffset = if (openingIndex < 0) 0 else -openingHeaderHeight
     )
+
+    // The list's height changes after its first layout: in landscape the top bar and the side rail
+    // are still moving when the picker opens. Near the end of the list that left Revelation cut at
+    // the bottom, so the book is put in its place again, until the reader moves the list (#693).
+    // An effect of this composition runs before the list is measured, so it's never seen elsewhere.
+    DisposableEffect(height, openingHeaderHeight) {
+        if (!moved && openingIndex >= 0) listState.requestScrollToItem(openingIndex, -openingHeaderHeight)
+        onDispose { }
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.first { it }
+        moved = true
+    }
 
     // The last book (Revelation) has nothing below it to make room when its grid opens, so the grid
     // would land below the screen: scroll it into view. Any other book moves only if its name is
@@ -360,6 +381,7 @@ private fun BookListContent(
                     val toggle: () -> Unit = {
                         expandedBookId = if (expandedBookId == book.id) null else book.id
                         justTapped = true
+                        moved = true
                         // Picking a book (usually right after searching for it) is the end of
                         // typing — otherwise the keyboard stays up over the chapter grid.
                         focusManager.clearFocus()

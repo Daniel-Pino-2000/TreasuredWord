@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -30,6 +33,7 @@ import com.application.bibleapp.R
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.ui.theme.BibleAppTheme
 import java.util.Locale
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +49,10 @@ class BookListOpeningTest {
     private lateinit var oldTestament: String
     private lateinit var newTestament: String
 
+    private var listSize by mutableStateOf(PORTRAIT)
+
     private fun show(bookId: Int, fontScale: Float, size: DpSize = PORTRAIT, language: String = "en", recent: Boolean = false) {
+        listSize = size
         compose.setContent {
             val configuration = Configuration(LocalConfiguration.current).apply {
                 setLocales(LocaleList(Locale.forLanguageTag(language)))
@@ -61,7 +68,7 @@ class BookListOpeningTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale)
             ) {
                 BibleAppTheme {
-                    Box(Modifier.requiredSize(size).testTag(LIST)) {
+                    Box(Modifier.requiredSize(listSize).testTag(LIST)) {
                         BookList(
                             books = BibleBooks.allBooks,
                             nameOf = { it.name },
@@ -120,6 +127,27 @@ class BookListOpeningTest {
     @Test fun firstBookOfAGroupAt200() = show(ROMANS, 2f).also { assertInFullUnderHeader(ROMANS) }
 
     @Test fun revelationAt200() = show(REVELATION, 2f).also { assertInFullUnderHeader(REVELATION) }
+
+    /** In landscape the bars are still moving when the picker opens, so the list gets shorter. */
+    @Test fun revelationStaysInFullWhenTheListGetsShorter() {
+        show(REVELATION, 2f, DpSize(584.dp, 165.dp))
+        listSize = DpSize(584.dp, 130.dp)
+        compose.waitForIdle()
+        assertInFullUnderHeader(REVELATION)
+    }
+
+    @Test fun scrolledListIsLeftAloneWhenItGetsShorter() {
+        show(JOHN, 2f)
+        compose.onNode(hasScrollToNodeAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -600f) }
+        compose.waitForIdle()
+        val top = row(JOHN).getUnclippedBoundsInRoot().top
+        listSize = DpSize(360.dp, 540.dp)
+        compose.waitForIdle()
+        val listTop = compose.onNodeWithTag(LIST).getUnclippedBoundsInRoot().top
+        // The box is centered, so a shorter one starts lower; the book moves with it and no more.
+        assertEquals(top.value + 10f, row(JOHN).getUnclippedBoundsInRoot().top.value, 11f)
+        assertTrue("Back at the top", row(JOHN).getUnclippedBoundsInRoot().top > listTop + 150.dp)
+    }
 
     /** Its grid is taller than the screen, so the list scrolls as far as the name's place. */
     @Test fun revelationOpenedInLandscapeAt200() {
