@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,7 @@ import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.data.model.BibleBook
 import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookGroup
+import com.application.bibleapp.data.model.RecentPlace
 import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
@@ -146,35 +150,7 @@ fun BookPickerView(
         // landscape only ~110 dp is left above the keyboard, so the row steps aside while typing.
         val recent = recentPlaces.filter { it.bookId != currentBook }
         val typingInLandscape = isCompactHeight() && WindowInsets.isImeVisible
-        if (searchText.isBlank() && recent.isNotEmpty() && !typingInLandscape) {
-            Text(
-                text = stringResource(R.string.book_picker_recent),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = Spacing.lg, top = Spacing.xs)
-                    .semantics { heading() }
-            )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = Spacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                items(recent, key = { it.bookId }) { place ->
-                    val name = BibleBooks.getBookById(place.bookId)?.let(nameOf).orEmpty()
-                    AssistChip(
-                        onClick = { onRecentClick(place.bookId, place.chapter) },
-                        label = { Text("$name ${place.chapter}") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Outlined.History,
-                                contentDescription = null,
-                                modifier = Modifier.size(AssistChipDefaults.IconSize)
-                            )
-                        }
-                    )
-                }
-            }
-        }
+        val showRecent = searchText.isBlank() && recent.isNotEmpty() && !typingInLandscape
 
         val query = searchText.normalizeForSearch()
         val filteredBooks = BibleBooks.allBooks.filter { nameOf(it).normalizeForSearch().contains(query) }
@@ -185,16 +161,99 @@ fun BookPickerView(
             currentBook = currentBook,
             currentChapter = currentChapter,
             onChapterClick = onChapterClick,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            recent = if (showRecent) {
+                { RecentRow(recent, nameOf, onRecentClick) }
+            } else {
+                null
+            }
         )
     }
 }
+
+/** The books read lately, with their last chapter. In landscape the label shares the chips' line:
+ *  over them, it took the height the current book needs (#693). */
+@Composable
+private fun RecentRow(places: List<RecentPlace>, nameOf: (BibleBook) -> String, onClick: (Int, Int) -> Unit) {
+    val chips: @Composable () -> Unit = {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+        ) {
+            items(places, key = { it.bookId }) { place ->
+                val name = BibleBooks.getBookById(place.bookId)?.let(nameOf).orEmpty()
+                AssistChip(
+                    onClick = { onClick(place.bookId, place.chapter) },
+                    label = { Text("$name ${place.chapter}") },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(AssistChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
+        }
+    }
+    if (isCompactHeight()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RecentLabel()
+            chips()
+        }
+    } else {
+        Column {
+            RecentLabel(Modifier.padding(top = Spacing.xs))
+            chips()
+        }
+    }
+}
+
+@Composable
+private fun RecentLabel(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.book_picker_recent),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .padding(start = Spacing.lg)
+            .semantics { heading() }
+    )
+}
+
+/** As tall as [RecentRow], without its chips: if there's no room for them, they shouldn't exist, or a
+ *  keyboard could still move to them. */
+@Composable
+private fun RecentRowHeight() {
+    Column(Modifier.clearAndSetSemantics {}) {
+        if (!isCompactHeight()) RecentLabel(Modifier.padding(top = Spacing.xs))
+        Spacer(Modifier.height(48.dp)) // A chip's touch target.
+    }
+}
+
+/** As tall as one line of the list: [BookRow] without what can be tapped, only to be measured. */
+@Composable
+private fun BookRowHeight() {
+    Box(Modifier.heightIn(min = 48.dp).padding(vertical = Spacing.md)) {
+        Text("", style = bookNameStyle())
+    }
+}
+
+@Composable
+private fun bookNameStyle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(
+    fontFamily = FontFamily.Serif,
+    fontSize = 18.sp,
+    letterSpacing = 0.1.sp
+)
 
 /**
  * The testaments, kinds of book and [books], opened at [currentBook] just under its testament's
  * sticky header. That header's height depends on the font, the language and the width (its book
  * count drops to a second line, #593), so it's measured first (#693). It has to be known before the
  * list's first layout: scrolling afterwards would be a visible jump.
+ *
+ * [recent] goes above the list, but only while a whole book still fits under it and the header. In
+ * landscape at the largest font it would leave no book on the screen at all (#693).
  */
 @Composable
 internal fun BookList(
@@ -204,21 +263,33 @@ internal fun BookList(
     currentBook: Int,
     currentChapter: Int,
     onChapterClick: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    recent: (@Composable () -> Unit)? = null
 ) {
     val entries = bookListEntries(books)
     val openingHeader = entries.testamentOf(currentBook)
     SubcomposeLayout(modifier) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
         // Measured but never placed, so it isn't drawn; without semantics, so it isn't read either.
         val headerHeight = subcompose("header") {
             if (openingHeader != null) {
                 Box(Modifier.clearAndSetSemantics {}) { TestamentHeader(openingHeader) }
             }
-        }.maxOfOrNull { it.measure(constraints.copy(minHeight = 0)).height } ?: 0
+        }.maxOfOrNull { it.measure(loose).height } ?: 0
+        val rowHeight = subcompose("row") { BookRowHeight() }.first().measure(loose).height
+        val recentFits = recent != null &&
+            subcompose("recentHeight") { RecentRowHeight() }.first().measure(loose).height +
+            headerHeight + rowHeight <= constraints.maxHeight
+        val recentRow = if (recentFits) subcompose("recent", recent).first().measure(loose) else null
+        val recentHeight = recentRow?.height ?: 0
+        val listConstraints = constraints.copy(minHeight = 0, maxHeight = constraints.maxHeight - recentHeight)
         val list = subcompose("list") {
             BookListContent(entries, headerHeight, nameOf, chaptersOf, currentBook, currentChapter, onChapterClick)
-        }.map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) { list.forEach { it.place(0, 0) } }
+        }.map { it.measure(listConstraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            recentRow?.place(0, 0)
+            list.forEach { it.place(0, recentHeight) }
+        }
     }
 }
 
@@ -399,12 +470,8 @@ private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () 
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = FontFamily.Serif,
-                fontWeight = if (expanded) FontWeight.Bold else FontWeight.Normal,
-                fontSize = 18.sp,
-                letterSpacing = 0.1.sp
-            ),
+            style = bookNameStyle(),
+            fontWeight = if (expanded) FontWeight.Bold else FontWeight.Normal,
             color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )

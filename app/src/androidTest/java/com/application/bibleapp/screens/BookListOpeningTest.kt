@@ -3,7 +3,9 @@ package com.application.bibleapp.screens
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -42,7 +45,7 @@ class BookListOpeningTest {
     private lateinit var oldTestament: String
     private lateinit var newTestament: String
 
-    private fun show(bookId: Int, fontScale: Float, size: DpSize = PORTRAIT, language: String = "en") {
+    private fun show(bookId: Int, fontScale: Float, size: DpSize = PORTRAIT, language: String = "en", recent: Boolean = false) {
         compose.setContent {
             val configuration = Configuration(LocalConfiguration.current).apply {
                 setLocales(LocaleList(Locale.forLanguageTag(language)))
@@ -65,7 +68,12 @@ class BookListOpeningTest {
                             chaptersOf = { BibleBooks.getChapterCount(it.id) },
                             currentBook = bookId,
                             currentChapter = 1,
-                            onChapterClick = { _, _ -> }
+                            onChapterClick = { _, _ -> },
+                            recent = if (recent) {
+                                { Text(RECENT, Modifier.height(48.dp)) }
+                            } else {
+                                null
+                            }
                         )
                     }
                 }
@@ -133,7 +141,21 @@ class BookListOpeningTest {
         assertInFullUnderHeader(ACTS)
     }
 
+    @Test fun recentStaysAboveTheListWhenThereIsRoom() {
+        show(JOHN, 2f, recent = true)
+        compose.onNodeWithText(RECENT).assertExists()
+        assertInFullUnderHeader(JOHN)
+    }
+
+    /** What a small phone in landscape leaves for Recent and the list. */
+    @Test fun recentStepsAsideWhenTheBookWouldNotFit() {
+        show(JOHN, 2f, DpSize(584.dp, 130.dp), recent = true)
+        compose.onNodeWithText(RECENT).assertDoesNotExist()
+        assertInFullUnderHeader(JOHN)
+    }
+
     private companion object {
+        const val RECENT = "Recent places"
         const val LIST = "list"
         const val GENESIS = 1
         const val PSALMS = 19
