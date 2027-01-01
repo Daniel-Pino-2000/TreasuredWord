@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,8 +40,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
@@ -128,10 +131,7 @@ fun BookPickerView(
     val bookNames by bibleViewModel.bookNames.collectAsState()
     val chapterStructure by bibleViewModel.chapterStructure.collectAsState()
     val recentPlaces by bibleViewModel.recentPlaces.collectAsState()
-    var expandedBookId by rememberSaveable { mutableStateOf<Int?>(null) }
     var searchText by rememberSaveable { mutableStateOf("") }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val nameOf: (BibleBook) -> String = { bookNames[it.id] ?: it.name }
 
     // The window resizes for the keyboard (manifest): only the book list gets shorter (#228).
@@ -178,59 +178,139 @@ fun BookPickerView(
 
         val query = searchText.normalizeForSearch()
         val filteredBooks = BibleBooks.allBooks.filter { nameOf(it).normalizeForSearch().contains(query) }
-        val entries = bookListEntries(filteredBooks)
-
-        // Open already scrolled to the book being read, instead of animating to it after the
-        // first (top-of-list) frame — that animation was a visible jump. Read once, when the
-        // state is created, so it never fights the user's own scrolling. One line earlier,
-        // because the sticky testament header covers the first visible line.
-        val listState = rememberLazyListState(
-            initialFirstVisibleItemIndex = remember {
-                (entries.indexOfFirst { it is BookListEntry.Book && it.book.id == currentBook } - 1).coerceAtLeast(0)
-            }
+        BookList(
+            books = filteredBooks,
+            nameOf = nameOf,
+            chaptersOf = { chapterStructure.chapterCount(it.id) },
+            currentBook = currentBook,
+            currentChapter = currentChapter,
+            onChapterClick = onChapterClick,
+            modifier = Modifier.fillMaxSize()
         )
+    }
+}
 
-        // The last book (Revelation) has nothing below it to make room when its grid opens, so
-        // the grid would land below the screen: scroll it into view.
-        LaunchedEffect(expandedBookId) {
-            val expandedId = expandedBookId ?: return@LaunchedEffect
-            val index = entries.indexOfFirst { it is BookListEntry.Book && it.book.id == expandedId }
-            if (index == entries.lastIndex) listState.animateScrollToItem(index)
+/**
+ * The testaments, kinds of book and [books], opened at [currentBook] just under its testament's
+ * sticky header. That header's height depends on the font, the language and the width (its book
+ * count drops to a second line, #593), so it's measured first (#693). It has to be known before the
+ * list's first layout: scrolling afterwards would be a visible jump.
+ */
+@Composable
+internal fun BookList(
+    books: List<BibleBook>,
+    nameOf: (BibleBook) -> String,
+    chaptersOf: (BibleBook) -> Int,
+    currentBook: Int,
+    currentChapter: Int,
+    onChapterClick: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val entries = bookListEntries(books)
+    val openingHeader = entries.testamentOf(currentBook)
+    SubcomposeLayout(modifier) { constraints ->
+        // Measured but never placed, so it isn't drawn; without semantics, so it isn't read either.
+        val headerHeight = subcompose("header") {
+            if (openingHeader != null) {
+                Box(Modifier.clearAndSetSemantics {}) { TestamentHeader(openingHeader) }
+            }
+        }.maxOfOrNull { it.measure(constraints.copy(minHeight = 0)).height } ?: 0
+        val list = subcompose("list") {
+            BookListContent(entries, headerHeight, nameOf, chaptersOf, currentBook, currentChapter, onChapterClick)
+        }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) { list.forEach { it.place(0, 0) } }
+    }
+}
+
+/** The header that's pinned while [bookId] is at the top, or null if the search hides the book. */
+private fun List<BookListEntry>.testamentOf(bookId: Int): BookListEntry.Testament? {
+    val index = indexOfBook(bookId)
+    return if (index < 0) null else subList(0, index).last { it is BookListEntry.Testament } as BookListEntry.Testament
+}
+
+private fun List<BookListEntry>.indexOfBook(bookId: Int): Int =
+    indexOfFirst { it is BookListEntry.Book && it.book.id == bookId }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BookListContent(
+    entries: List<BookListEntry>,
+    openingHeaderHeight: Int,
+    nameOf: (BibleBook) -> String,
+    chaptersOf: (BibleBook) -> Int,
+    currentBook: Int,
+    currentChapter: Int,
+    onChapterClick: (Int, Int) -> Unit
+) {
+    var expandedBookId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Not saved: after a rotation the list stays where the reader had scrolled it.
+    var justTapped by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // Open already scrolled to the book being read, instead of animating to it after the
+    // first (top-of-list) frame — that animation was a visible jump. Read once, when the
+    // state is created, so it never fights the user's own scrolling. The negative offset leaves
+    // room above the book for the sticky testament header, which is drawn over the list (#693).
+    val openingIndex = entries.indexOfBook(currentBook)
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = openingIndex.coerceAtLeast(0),
+        initialFirstVisibleItemScrollOffset = if (openingIndex < 0) 0 else -openingHeaderHeight
+    )
+
+    // The last book (Revelation) has nothing below it to make room when its grid opens, so the grid
+    // would land below the screen: scroll it into view. Any other book moves only if its name is
+    // under the sticky header (#693): tapped while half covered, or pulled up there because the
+    // open grid above it closed.
+    LaunchedEffect(expandedBookId) {
+        val expandedId = expandedBookId ?: return@LaunchedEffect
+        val tapped = justTapped
+        justTapped = false
+        val index = entries.indexOfBook(expandedId)
+        val header = entries.testamentOf(expandedId) ?: return@LaunchedEffect
+        withFrameNanos { } // The list is laid out with the grid open only after this effect starts.
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val headerHeight = visible.find { it.key == header.key }?.size ?: 0
+        val top = visible.find { it.index == index }?.offset
+        val covered = top == null || top < headerHeight
+        if (index == entries.lastIndex || (tapped && covered)) {
+            listState.animateScrollToItem(index, -headerHeight)
         }
+    }
 
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            for (entry in entries) {
-                when (entry) {
-                    is BookListEntry.Testament -> stickyHeader(key = entry.key) { TestamentHeader(entry) }
-                    is BookListEntry.Group -> item(key = entry.key) { GroupHeading(entry.group, entry.first) }
-                    is BookListEntry.Book -> item(key = entry.key) {
-                        val book = entry.book
-                        val chapters = chapterStructure.chapterCount(book.id)
-                        val toggle: () -> Unit = {
-                            expandedBookId = if (expandedBookId == book.id) null else book.id
-                            // Picking a book (usually right after searching for it) is the end of
-                            // typing — otherwise the keyboard stays up over the chapter grid.
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }
-                        if (expandedBookId == book.id) {
-                            Surface(
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-                            ) {
-                                Column {
-                                    BookRow(nameOf(book), chapters, expanded = true, onClick = toggle)
-                                    ChapterGrid(
-                                        chapterCount = chapters,
-                                        selectedChapter = if (book.id == currentBook) currentChapter else null
-                                    ) { chapter -> onChapterClick(book.id, chapter) }
-                                }
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        for (entry in entries) {
+            when (entry) {
+                is BookListEntry.Testament -> stickyHeader(key = entry.key) { TestamentHeader(entry) }
+                is BookListEntry.Group -> item(key = entry.key) { GroupHeading(entry.group, entry.first) }
+                is BookListEntry.Book -> item(key = entry.key) {
+                    val book = entry.book
+                    val chapters = chaptersOf(book)
+                    val toggle: () -> Unit = {
+                        expandedBookId = if (expandedBookId == book.id) null else book.id
+                        justTapped = true
+                        // Picking a book (usually right after searching for it) is the end of
+                        // typing — otherwise the keyboard stays up over the chapter grid.
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                    if (expandedBookId == book.id) {
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+                        ) {
+                            Column {
+                                BookRow(nameOf(book), chapters, expanded = true, onClick = toggle)
+                                ChapterGrid(
+                                    chapterCount = chapters,
+                                    selectedChapter = if (book.id == currentBook) currentChapter else null
+                                ) { chapter -> onChapterClick(book.id, chapter) }
                             }
-                        } else {
-                            BookRow(nameOf(book), chapters, expanded = false, onClick = toggle)
                         }
+                    } else {
+                        BookRow(nameOf(book), chapters, expanded = false, onClick = toggle)
                     }
                 }
             }
