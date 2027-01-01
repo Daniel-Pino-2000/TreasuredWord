@@ -11,9 +11,9 @@ import com.application.bibleapp.data.model.BibleBooks
  * and not saved with a download anyway; YouVersion's book index isn't saved either. So the short
  * form comes from the version's own book name: a fixed table for the English names, and for
  * every other name its number ("1", "1.") and the first letters of its main word ("1 Corintios"
- * → "1 Cor", "Römer" → "Röm", "Mga Taga-Roma" → "Roma"). Names in scripts that aren't written
- * with letters that way (Chinese, Korean, ...) stay whole; the pill shrinks them to fit. The
- * Korean and Chinese names too long for that have their usual short forms in a table (#661).
+ * → "1 Cor", "Römer" → "Röm", "Mga Taga-Roma" → "Roma"). Korean and Chinese names are short
+ * already, except the ones in a table of their usual short forms (#661). Names in every other
+ * script are cut at a whole written character by [OtherScriptAbbreviations] (#691).
  */
 object BookAbbreviations {
 
@@ -24,7 +24,9 @@ object BookAbbreviations {
         if (BibleBooks.getBookById(bookId)?.name.equals(clean, ignoreCase = true)) {
             return ENGLISH[bookId - 1]
         }
-        if (!isAbbreviableScript(clean)) return KOREAN_AND_CHINESE[clean] ?: clean
+        if (!isAbbreviableScript(clean)) {
+            return KOREAN_AND_CHINESE[clean] ?: OtherScriptAbbreviations.abbreviate(bookId, clean)
+        }
 
         val number = ARABIC_NUMBER.find(clean) ?: ROMAN_NUMBER.find(clean)
         val prefix = number?.groupValues?.get(1)
