@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -222,8 +223,11 @@ private fun TwoLineStop(book: String, chapter: String, pillHeight: Dp) {
                 text = book,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = STOP_BOOK_SIZE.sp,
-                    lineHeight = STOP_BOOK_LINE.sp
-                )
+                    lineHeight = STOP_BOOK_LINE.sp,
+                    // "1 كورن": the number goes first from the right, as Arabic and Hebrew read.
+                    textDirection = TextDirection.Content
+                ),
+                ellipsizeTooLong = true
             )
             FitOnOneLineText(
                 text = chapter,

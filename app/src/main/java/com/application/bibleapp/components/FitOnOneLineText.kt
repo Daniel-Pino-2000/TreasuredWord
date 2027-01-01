@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +27,9 @@ import androidx.compose.ui.unit.sp
  * German word ("Einprägen") couldn't shrink far enough and was drawn cut. A label that still
  * doesn't fit at [minSize] isn't drawn at all, so it's never cut or ellipsized; it stays in the
  * semantics tree, so TalkBack still reads it, and its icon carries it on screen.
+ *
+ * [ellipsizeTooLong] cuts such a label with "…" instead: for one that says something nothing else
+ * on screen does, like the book in the reader's chapter pill (#691).
  */
 @Composable
 fun FitOnOneLineText(
@@ -33,11 +37,13 @@ fun FitOnOneLineText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     textAlign: TextAlign = TextAlign.Center,
-    minSize: Dp = 9.dp
+    minSize: Dp = 9.dp,
+    ellipsizeTooLong: Boolean = false
 ) {
     val density = LocalDensity.current
     var fitted by remember(text, style) { mutableStateOf(style) }
     var fits by remember(text, style) { mutableStateOf(false) }
+    var tooLong by remember(text, style) { mutableStateOf(false) }
     // The width the current size was fitted to: a change (rotation, a sibling's label hiding)
     // fits again from the full size, so a label shrunk or hidden in a narrow slot comes back.
     var fittedWidth by remember(text, style) { mutableIntStateOf(-1) }
@@ -46,17 +52,24 @@ fun FitOnOneLineText(
         style = fitted,
         maxLines = 1,
         softWrap = false,
+        overflow = if (tooLong && ellipsizeTooLong) TextOverflow.Ellipsis else TextOverflow.Clip,
         textAlign = textAlign,
         modifier = modifier.drawWithContent { if (fits) drawContent() },
         onTextLayout = { result ->
             val width = result.layoutInput.constraints.maxWidth
-            if (fittedWidth != -1 && width != fittedWidth && fitted != style) {
+            if (fittedWidth != -1 && width != fittedWidth && (fitted != style || tooLong)) {
                 fittedWidth = width
                 fits = false
+                tooLong = false
                 fitted = style
                 return@Text
             }
             fittedWidth = width
+            // Already at the smallest size and cut with "…": nothing more to try.
+            if (tooLong) {
+                fits = ellipsizeTooLong
+                return@Text
+            }
             if (!fitted.fontSize.isSp) {
                 fits = true
                 return@Text
@@ -68,7 +81,10 @@ fun FitOnOneLineText(
                     fitted = fitted.copy(fontSize = fitted.fontSize * FIT_SHRINK_FACTOR, letterSpacing = 0.sp)
                 }
                 FitStep.Fits -> fits = true
-                FitStep.TooLong -> fits = false
+                FitStep.TooLong -> {
+                    tooLong = true
+                    fits = false
+                }
             }
         }
     )
