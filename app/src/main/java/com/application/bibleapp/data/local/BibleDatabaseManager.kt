@@ -39,6 +39,7 @@ import com.application.bibleapp.data.remote.decodeVerseLocationsOrEmpty
 import com.application.bibleapp.data.repository.BibleRepository
 import com.application.bibleapp.data.remote.offlineOr
 import com.application.bibleapp.data.remote.encodeToJson as encodeVerseLocationsToJson
+import com.application.bibleapp.utils.Connection
 import com.application.bibleapp.utils.NetworkUtils
 import com.application.bibleapp.utils.SearchQuery
 import com.application.bibleapp.utils.SearchTerm
@@ -218,7 +219,7 @@ object BibleDatabaseManager {
      * Creates a separate table for downloaded (non-KJV) verses.
      * We never touch KJV_verses — it stays exactly as bundled.
      */
-    private fun ensureDownloadedVersionsTable(db: SQLiteDatabase) {
+    internal fun ensureDownloadedVersionsTable(db: SQLiteDatabase) {
         // Tracks which versions have been fully downloaded
         db.execSQL(
             """
@@ -455,7 +456,7 @@ object BibleDatabaseManager {
      * without it whenever the asset changes) and versions downloaded before it existed are
      * filled by [ensureSearchText] once, when they're first opened or searched.
      */
-    private fun ensureSearchTextColumns(db: SQLiteDatabase) {
+    internal fun ensureSearchTextColumns(db: SQLiteDatabase) {
         addColumnIfMissing(db, "KJV_verses", "search_text", "TEXT")
         addColumnIfMissing(db, "downloaded_verses", "search_text", "TEXT")
         db.execSQL(
@@ -646,7 +647,6 @@ object BibleDatabaseManager {
         null
     }
 
-    /** Wipes a downloaded translation so it can be cleanly re-fetched (e.g. to pick up a newer schema). */
     /** Forgets the text of every passage asked about in a licensed version taken off the app (#381,
      *  #383), [isWithdrawn]: the questions keep their reference, but its words leave the phone. */
     fun forgetWithdrawnPassageText(context: Context, isWithdrawn: (versionId: String) -> Boolean) {
@@ -661,39 +661,43 @@ object BibleDatabaseManager {
         }
     }
 
+    /** Removes a downloaded translation at the reader's request. Updating one never goes through
+     *  here: its old copy is only replaced once the new one is in hand ([downloadAndSaveVersion]). */
     fun deleteDownloadedVersion(context: Context, versionId: String) {
         if (versionId == "kjv") return // bundled, never deletable
         val db = getDatabase(context)
-        db.beginTransaction()
-        try {
-            db.execSQL("DELETE FROM downloaded_verses WHERE version = ?", arrayOf(versionId))
-            db.execSQL("DELETE FROM downloaded_footnotes WHERE version = ?", arrayOf(versionId))
-            db.execSQL("DELETE FROM downloaded_book_names WHERE version = ?", arrayOf(versionId))
-            db.execSQL("DELETE FROM downloaded_chapter_info WHERE version = ?", arrayOf(versionId))
-            db.execSQL("DELETE FROM downloaded_versions WHERE id = ?", arrayOf(versionId))
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
+        db.runInTransaction { deleteVersionRows(db, versionId) }
+    }
+
+    /** Everything a download wrote for [versionId], and nothing of the reader's own: highlights,
+     *  notes and memory verses stay. Call it inside a transaction. */
+    private fun deleteVersionRows(db: SQLiteDatabase, versionId: String) {
+        db.execSQL("DELETE FROM downloaded_verses WHERE version = ?", arrayOf(versionId))
+        db.execSQL("DELETE FROM downloaded_footnotes WHERE version = ?", arrayOf(versionId))
+        db.execSQL("DELETE FROM downloaded_book_names WHERE version = ?", arrayOf(versionId))
+        db.execSQL("DELETE FROM downloaded_chapter_info WHERE version = ?", arrayOf(versionId))
+        db.execSQL("DELETE FROM downloaded_versions WHERE id = ?", arrayOf(versionId))
     }
 
     /**
      * Adds a YouVersion version (#366) the way a download would, but without its text: chapters
      * are saved one by one by [saveChapter] as they're read. Book names and verse counts come
      * first, so navigation and verse pickers work before any chapter is opened. Stamped with the
-     * current schema, since nothing is ever re-downloaded in bulk for these.
+     * current schema, since nothing is ever re-downloaded in bulk for these. With [replaceSaved]
+     * (an update) the old copy's chapters go in the same transaction, so a failure keeps them (#697).
      */
     fun registerOnlineVersion(
-        context: Context,
+        db: SQLiteDatabase,
         versionId: String,
         name: String,
         fullName: String,
         license: TranslationLicense?,
         bookNames: List<MappedBookName>,
-        chapterInfo: List<MappedChapterInfo>
+        chapterInfo: List<MappedChapterInfo>,
+        replaceSaved: Boolean = false
     ) {
-        val db = getDatabase(context)
         db.runInTransaction {
+            if (replaceSaved) deleteVersionRows(db, versionId)
             bookNames.forEach {
                 db.execSQL(
                     "INSERT OR REPLACE INTO downloaded_book_names (version, book_id, name) VALUES (?, ?, ?)",
@@ -848,39 +852,51 @@ object BibleDatabaseManager {
      * main thread). The write loop below is purely synchronous `execSQL` calls with
      * no suspension points in between, so it can't hop threads mid-transaction.
      *
-     * If the download itself fails (network error, malformed JSON, translation not
-     * found), nothing is written and [translationId] is left un-downloaded for a
-     * clean retry.
+     * If the download or the write fails (network error, malformed JSON, translation not
+     * found, full disk), nothing changes: [translationId] is left un-downloaded for a clean
+     * retry or, when updating one ([replaceSaved]), with the copy it already had (#697).
      */
     suspend fun downloadAndSaveVersion(
         context: Context,
         translationId: String,
         remote: BibleRemoteDataSource,
+        replaceSaved: Boolean = false,
         onProgress: (Float) -> Unit = {}
     ): Result<VersionDownloadSummary> = withContext(Dispatchers.IO) {
         if (translationId.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Translation id must not be blank"))
         }
 
-        if (isVersionDownloaded(context, translationId)) {
+        // The bundled KJV has nothing to update.
+        if ((!replaceSaved || translationId == "kjv") && isVersionDownloaded(context, translationId)) {
             Log.d("BibleDB", "Version $translationId already downloaded, skipping")
             return@withContext Result.success(VersionDownloadSummary(0, 0, 0))
         }
 
-        if (!NetworkUtils.isOnline(context)) {
-            return@withContext Result.failure(NoInternetException())
-        }
+        fetchThenSave(getDatabase(context), translationId, remote, { NetworkUtils.connection(context) }, onProgress)
+    }
+
+    /** [downloadAndSaveVersion]'s work, on any database so tests can use their own. A copy of
+     *  [translationId] already in [db] is replaced, in the transaction that writes the new one. */
+    internal suspend fun fetchThenSave(
+        db: SQLiteDatabase,
+        translationId: String,
+        remote: BibleRemoteDataSource,
+        connection: () -> Connection,
+        onProgress: (Float) -> Unit = {}
+    ): Result<VersionDownloadSummary> {
+        if (connection() == Connection.NONE) return Result.failure(NoInternetException())
 
         val downloaded: DownloadedTranslation = try {
             remote.downloadTranslation(translationId, onProgress)
         } catch (e: Exception) {
             Log.e("BibleDB", "Failed to download $translationId: ${e.message}")
-            return@withContext Result.failure(offlineOr(e, NetworkUtils.connection(context)))
+            return Result.failure(offlineOr(e, connection()))
         }
 
         if (downloaded.verses.isEmpty()) {
             Log.e("BibleDB", "Translation $translationId has no usable content")
-            return@withContext Result.failure(NoContentException())
+            return Result.failure(NoContentException())
         }
 
         if (downloaded.skippedBookCount > 0) {
@@ -892,9 +908,9 @@ object BibleDatabaseManager {
         }
 
         // --- Write phase: synchronous DB calls only, no suspension points. ---
-        val db = getDatabase(context)
-        try {
+        return try {
             db.runInTransaction {
+                deleteVersionRows(db, translationId) // an older copy, when updating (#697)
                 downloaded.verses.forEach { verse ->
                     db.execSQL(
                         """

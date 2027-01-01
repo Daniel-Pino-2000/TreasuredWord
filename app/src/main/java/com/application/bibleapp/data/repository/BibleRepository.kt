@@ -771,16 +771,23 @@ class BibleRepository(
     suspend fun downloadVersion(
         translationId: String,
         onProgress: (Float) -> Unit = {}
+    ): Result<VersionDownloadSummary> = fetchVersion(translationId, replaceSaved = false, onProgress)
+
+    private suspend fun fetchVersion(
+        translationId: String,
+        replaceSaved: Boolean,
+        onProgress: (Float) -> Unit
     ): Result<VersionDownloadSummary> =
         if (YouVersionBibles.isYouVersion(translationId)) {
-            addYouVersion(translationId, onProgress)
+            addYouVersion(translationId, replaceSaved, onProgress)
         } else if (EsvBible.isEsv(translationId)) {
-            addEsv(onProgress)
+            addEsv(replaceSaved, onProgress)
         } else {
             BibleDatabaseManager.downloadAndSaveVersion(
                 context = context,
                 translationId = translationId,
                 remote = remote,
+                replaceSaved = replaceSaved,
                 onProgress = onProgress
             )
         }
@@ -789,7 +796,7 @@ class BibleRepository(
      * "Downloading" a YouVersion version (#366) only saves its book names, verse counts and credit:
      * its chapters are fetched as they're read (see [loadChapter]), never all at once.
      */
-    private suspend fun addYouVersion(versionId: String, onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
+    private suspend fun addYouVersion(versionId: String, replaceSaved: Boolean, onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
         withContext(Dispatchers.IO) {
             val bible = YouVersionBibles.find(versionId)
                 ?: return@withContext Result.failure(NoContentException())
@@ -802,13 +809,14 @@ class BibleRepository(
                 val translation = bible.toTranslation()
                 val notice = bible.notice ?: youVersion.fetchCopyright(bible.yvId)
                 BibleDatabaseManager.registerOnlineVersion(
-                    context = context,
+                    db = BibleDatabaseManager.getDatabase(context),
                     versionId = versionId,
                     name = bible.abbreviation,
                     fullName = bible.title,
                     license = translation.license?.copy(notice = notice),
                     bookNames = structure.bookNames,
-                    chapterInfo = structure.chapterInfo
+                    chapterInfo = structure.chapterInfo,
+                    replaceSaved = replaceSaved
                 )
                 onProgress(1f)
                 Result.success(VersionDownloadSummary(0, 0, 0))
@@ -825,18 +833,21 @@ class BibleRepository(
      * bundled KJV's structure (the API has no index); a chapter's verse count is corrected the first
      * time it's fetched. Its chapters come as they're read ([loadEsvChapter]).
      */
-    private suspend fun addEsv(onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
+    private suspend fun addEsv(replaceSaved: Boolean, onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
         withContext(Dispatchers.IO) {
             if (!esv.isAvailable) return@withContext Result.failure(NoContentException())
+            // Updating drops the saved chapters, which only the network can bring back (#697).
+            if (replaceSaved && !NetworkUtils.isOnline(context)) return@withContext Result.failure(NoInternetException())
             try {
                 BibleDatabaseManager.registerOnlineVersion(
-                    context = context,
+                    db = BibleDatabaseManager.getDatabase(context),
                     versionId = EsvBible.ID,
                     name = EsvBible.ABBREVIATION,
                     fullName = EsvBible.TITLE,
                     license = EsvBible.toTranslation().license,
                     bookNames = BibleBooks.allBooks.map { MappedBookName(it.id, it.name) },
-                    chapterInfo = BibleBooks.allBooks.flatMap { book -> book.chapters.map { MappedChapterInfo(book.id, it.number, it.verses) } }
+                    chapterInfo = BibleBooks.allBooks.flatMap { book -> book.chapters.map { MappedChapterInfo(book.id, it.number, it.verses) } },
+                    replaceSaved = replaceSaved
                 )
             } catch (e: SQLException) {
                 return@withContext Result.failure(e) // a full phone, for one (#695)
@@ -846,14 +857,14 @@ class BibleRepository(
             Result.success(VersionDownloadSummary(0, 0, 0))
         }
 
-    /** Deletes then re-downloads [translationId] — the only way to pick up a newer schema_version. */
+    /**
+     * Downloads [translationId] again, the only way to pick up a newer schema_version. The old copy
+     * is replaced once the new one has arrived; any failure leaves it as it was (#697).
+     */
     suspend fun redownloadVersion(
         translationId: String,
         onProgress: (Float) -> Unit = {}
-    ): Result<VersionDownloadSummary> {
-        withContext(Dispatchers.IO) { BibleDatabaseManager.deleteDownloadedVersion(context, translationId) }
-        return downloadVersion(translationId, onProgress)
-    }
+    ): Result<VersionDownloadSummary> = fetchVersion(translationId, replaceSaved = true, onProgress)
 
     /** Permanently removes [versionId]'s downloaded content. No-ops for the bundled "kjv". */
     suspend fun deleteVersion(versionId: String) = withContext(Dispatchers.IO) {
