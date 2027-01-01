@@ -430,6 +430,7 @@
     <string name="download_error_offline">Pas de connexion Internet. Connecte-toi et réessaie.</string>
     <string name="download_error_no_content">Aucun contenu n’est disponible pour cette version.</string>
     <string name="download_error_timeout">Cela prend trop de temps. Vérifiez votre connexion et réessayez.</string>
+    <string name="download_error_storage">Il n’y a pas assez d’espace sur votre téléphone. Libérez de l’espace et réessayez.</string>
     <string name="download_error_unknown">Une erreur s’est produite. Veuillez réessayer.</string>
     <string name="download_partial_summary">%1$s téléchargés dans %2$s. Certains livres ne sont pas disponibles dans cette version.</string>
     <plurals name="download_verse_count">

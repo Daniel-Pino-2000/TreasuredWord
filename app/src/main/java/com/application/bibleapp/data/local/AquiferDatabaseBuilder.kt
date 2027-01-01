@@ -33,89 +33,88 @@ class AquiferDatabaseBuilder(private val context: Context, private val edition: 
         var done = 0L
 
         SQLiteDatabase.openOrCreateDatabase(target, null).use { db ->
-            db.beginTransaction()
-            try {
-                TABLES.forEach(db::execSQL)
-                var note = edition.noteIdBase
-                val summaries = HashMap<Int, String>()
-                val byReference = places.associateBy { it.referenceId }
+            db.runInTransaction {
+                try {
+                    TABLES.forEach(db::execSQL)
+                    var note = edition.noteIdBase
+                    val summaries = HashMap<Int, String>()
+                    val byReference = places.associateBy { it.referenceId }
 
-                fun read(kind: StudyFile.Kind, use: (List<AquiferItem>) -> Unit) {
-                    val file = files[kind] ?: return
-                    ZipFile(file).use { zip ->
-                        zip.entries().asSequence().filter { it.name.endsWith(".content.json") }.sortedBy { it.name }.forEach { entry ->
-                            use(AquiferNotes.parse(zip.getInputStream(entry).use { it.reader().readText() }))
-                            onProgress((done + entry.compressedSize).toFloat().div(total).coerceIn(0f, 1f))
-                            done += entry.compressedSize
-                        }
-                    }
-                }
-
-                fun readNotes(kind: StudyFile.Kind, use: (AquiferItem, book: Int, StudyRange, markup: String) -> Unit) = read(kind) { items ->
-                    items.mapNotNull { item -> item.range()?.let { (book, range) -> book to (item to range) } }
-                        .groupBy({ it.first }, { it.second })
-                        .forEach { (book, notes) ->
-                            notes.sortedWith(AquiferNotes.studyOrder).forEach { (item, range) ->
-                                // A few of the French notes are empty.
-                                AquiferNotes.noteMarkup(item, book, range)?.let { use(item, book, range, it) }
+                    fun read(kind: StudyFile.Kind, use: (List<AquiferItem>) -> Unit) {
+                        val file = files[kind] ?: return
+                        ZipFile(file).use { zip ->
+                            zip.entries().asSequence().filter { it.name.endsWith(".content.json") }.sortedBy { it.name }.forEach { entry ->
+                                use(AquiferNotes.parse(zip.getInputStream(entry).use { it.reader().readText() }))
+                                onProgress((done + entry.compressedSize).toFloat().div(total).coerceIn(0f, 1f))
+                                done += entry.compressedSize
                             }
                         }
-                }
+                    }
 
-                val covered = HashSet<Pair<Int, Int>>()
-                readNotes(StudyFile.Kind.NOTES) { item, book, range, markup ->
-                    note++
-                    links[item.contentId] = "note:$note"
-                    db.insertRow("notes", note, book, *range.columns(), body(markup))
-                    range.chapters().forEach { covered += book to it }
-                }
-                // Biblica's (#614) only where they fill a gap. One can also run into a chapter that
-                // has Aquifer's: StudyNoteMatching.oneSource leaves it out there.
-                var biblica = edition.biblicaIdBase
-                readNotes(StudyFile.Kind.BIBLICA_NOTES) { _, book, range, markup ->
-                    if (range.chapters().any { (book to it) !in covered }) {
-                        db.insertRow("notes", ++biblica, book, *range.columns(), body(markup))
+                    fun readNotes(kind: StudyFile.Kind, use: (AquiferItem, book: Int, StudyRange, markup: String) -> Unit) = read(kind) { items ->
+                        items.mapNotNull { item -> item.range()?.let { (book, range) -> book to (item to range) } }
+                            .groupBy({ it.first }, { it.second })
+                            .forEach { (book, notes) ->
+                                notes.sortedWith(AquiferNotes.studyOrder).forEach { (item, range) ->
+                                    // A few of the French notes are empty.
+                                    AquiferNotes.noteMarkup(item, book, range)?.let { use(item, book, range, it) }
+                                }
+                            }
                     }
-                }
-                read(StudyFile.Kind.SUMMARIES) { items ->
-                    items.forEach { item -> item.range()?.let { (book, _) -> summaries[book] = body(AquiferNotes.markup(item.content)) } }
-                }
-                read(StudyFile.Kind.INTROS) { items ->
-                    items.forEach { item ->
-                        val book = item.range()?.first ?: return@forEach
-                        links[item.contentId] = "intro:$book"
-                        db.insertRow("intros", book, words(item.title), summaries[book].orEmpty(), body(AquiferNotes.markup(item.content)))
+
+                    val covered = HashSet<Pair<Int, Int>>()
+                    readNotes(StudyFile.Kind.NOTES) { item, book, range, markup ->
+                        note++
+                        links[item.contentId] = "note:$note"
+                        db.insertRow("notes", note, book, *range.columns(), body(markup))
+                        range.chapters().forEach { covered += book to it }
                     }
-                }
-                for (kind in listOf(StudyFile.Kind.PROFILES, StudyFile.Kind.THEMES)) read(kind) { items ->
-                    items.forEach { item ->
-                        val place = byReference[item.referenceId] ?: return@forEach
-                        links[item.contentId] = "article:${place.articleId}"
-                        db.insertRow(
-                            "articles", place.articleId, if (kind == StudyFile.Kind.PROFILES) "profile" else "theme",
-                            item.referenceId.toString(), words(item.title), place.bookId, *place.range.columns(),
-                            body(AquiferNotes.markup(item.content))
-                        )
-                        place.books.forEach { db.insertRow("article_books", place.articleId, it, if (it == place.bookId) 1 else 0) }
+                    // Biblica's (#614) only where they fill a gap. One can also run into a chapter that
+                    // has Aquifer's: StudyNoteMatching.oneSource leaves it out there.
+                    var biblica = edition.biblicaIdBase
+                    readNotes(StudyFile.Kind.BIBLICA_NOTES) { _, book, range, markup ->
+                        if (range.chapters().any { (book to it) !in covered }) {
+                            db.insertRow("notes", ++biblica, book, *range.columns(), body(markup))
+                        }
                     }
+                    read(StudyFile.Kind.SUMMARIES) { items ->
+                        items.forEach { item -> item.range()?.let { (book, _) -> summaries[book] = body(AquiferNotes.markup(item.content)) } }
+                    }
+                    read(StudyFile.Kind.INTROS) { items ->
+                        items.forEach { item ->
+                            val book = item.range()?.first ?: return@forEach
+                            links[item.contentId] = "intro:$book"
+                            db.insertRow("intros", book, words(item.title), summaries[book].orEmpty(), body(AquiferNotes.markup(item.content)))
+                        }
+                    }
+                    for (kind in listOf(StudyFile.Kind.PROFILES, StudyFile.Kind.THEMES)) read(kind) { items ->
+                        items.forEach { item ->
+                            val place = byReference[item.referenceId] ?: return@forEach
+                            links[item.contentId] = "article:${place.articleId}"
+                            db.insertRow(
+                                "articles", place.articleId, if (kind == StudyFile.Kind.PROFILES) "profile" else "theme",
+                                item.referenceId.toString(), words(item.title), place.bookId, *place.range.columns(),
+                                body(AquiferNotes.markup(item.content))
+                            )
+                            place.books.forEach { db.insertRow("article_books", place.articleId, it, if (it == place.bookId) 1 else 0) }
+                        }
+                    }
+                    followLinks(db)
+                    // A release that no longer looks like this one must not pass for an empty set of notes.
+                    if (note == edition.noteIdBase || edition.hasBiblica && biblica == edition.biblicaIdBase) {
+                        throw IOException("No study notes in the download")
+                    }
+                    db.insertRow("meta", "format", StudyNotesStore.FORMAT)
+                    db.insertRow("meta", "source", "Aquifer Open Study Notes")
+                    db.insertRow("meta", "copyright", "© 2026 Mission Mutual; adapted from Tyndale Open Study Notes © 2023 Tyndale House Publishers")
+                    db.insertRow("meta", "license", "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/")
+                    if (edition.hasBiblica) {
+                        db.insertRow("meta", "gaps", "Biblica Study Notes, © 2023 Biblica Inc., translated by Mission Mutual, CC BY-SA 4.0")
+                    }
+                } finally {
+                    inserts.values.forEach { it.close() }
+                    inserts.clear()
                 }
-                followLinks(db)
-                // A release that no longer looks like this one must not pass for an empty set of notes.
-                if (note == edition.noteIdBase || edition.hasBiblica && biblica == edition.biblicaIdBase) {
-                    throw IOException("No study notes in the download")
-                }
-                db.insertRow("meta", "format", StudyNotesStore.FORMAT)
-                db.insertRow("meta", "source", "Aquifer Open Study Notes")
-                db.insertRow("meta", "copyright", "© 2026 Mission Mutual; adapted from Tyndale Open Study Notes © 2023 Tyndale House Publishers")
-                db.insertRow("meta", "license", "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/")
-                if (edition.hasBiblica) {
-                    db.insertRow("meta", "gaps", "Biblica Study Notes, © 2023 Biblica Inc., translated by Mission Mutual, CC BY-SA 4.0")
-                }
-                db.setTransactionSuccessful()
-            } finally {
-                inserts.values.forEach { it.close() }
-                inserts.clear()
-                db.endTransaction()
             }
         }
     }
