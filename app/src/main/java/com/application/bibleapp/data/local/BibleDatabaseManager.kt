@@ -693,8 +693,7 @@ object BibleDatabaseManager {
         chapterInfo: List<MappedChapterInfo>
     ) {
         val db = getDatabase(context)
-        db.beginTransaction()
-        try {
+        db.runInTransaction {
             bookNames.forEach {
                 db.execSQL(
                     "INSERT OR REPLACE INTO downloaded_book_names (version, book_id, name) VALUES (?, ?, ?)",
@@ -718,9 +717,6 @@ object BibleDatabaseManager {
                     license?.let { licenseJson.encodeToString(TranslationLicense.serializer(), it) }
                 )
             )
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -898,8 +894,7 @@ object BibleDatabaseManager {
         // --- Write phase: synchronous DB calls only, no suspension points. ---
         val db = getDatabase(context)
         try {
-            db.beginTransaction()
-            try {
+            db.runInTransaction {
                 downloaded.verses.forEach { verse ->
                     db.execSQL(
                         """
@@ -961,23 +956,20 @@ object BibleDatabaseManager {
                         downloaded.license?.let { licenseJson.encodeToString(TranslationLicense.serializer(), it) }
                     )
                 )
-                db.setTransactionSuccessful()
-                Log.d(
-                    "BibleDB",
-                    "Version $translationId saved successfully (${downloaded.verses.size} verses, " +
-                        "${downloaded.footnotes.size} footnotes, ${downloaded.skippedBookCount} book(s) skipped)"
-                )
-                onProgress(1f)
-                Result.success(
-                    VersionDownloadSummary(
-                        downloadedVerseCount = downloaded.verses.size,
-                        downloadedChapterCount = downloaded.downloadedChapterCount,
-                        skippedBookCount = downloaded.skippedBookCount
-                    )
-                )
-            } finally {
-                db.endTransaction()
             }
+            Log.d(
+                "BibleDB",
+                "Version $translationId saved successfully (${downloaded.verses.size} verses, " +
+                    "${downloaded.footnotes.size} footnotes, ${downloaded.skippedBookCount} book(s) skipped)"
+            )
+            onProgress(1f)
+            Result.success(
+                VersionDownloadSummary(
+                    downloadedVerseCount = downloaded.verses.size,
+                    downloadedChapterCount = downloaded.downloadedChapterCount,
+                    skippedBookCount = downloaded.skippedBookCount
+                )
+            )
         } catch (e: Exception) {
             Log.e("BibleDB", "Failed to save version $translationId: ${e.message}")
             Result.failure(e)

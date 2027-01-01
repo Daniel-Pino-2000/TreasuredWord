@@ -5,6 +5,7 @@ import com.application.bibleapp.data.model.RecentPlaces
 import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.viewmodel.RecentSearches
 import android.content.Context
+import android.database.SQLException
 import android.util.Log
 import com.application.bibleapp.data.local.BibleDatabaseManager
 import com.application.bibleapp.data.local.VersionDownloadSummary
@@ -827,15 +828,19 @@ class BibleRepository(
     private suspend fun addEsv(onProgress: (Float) -> Unit): Result<VersionDownloadSummary> =
         withContext(Dispatchers.IO) {
             if (!esv.isAvailable) return@withContext Result.failure(NoContentException())
-            BibleDatabaseManager.registerOnlineVersion(
-                context = context,
-                versionId = EsvBible.ID,
-                name = EsvBible.ABBREVIATION,
-                fullName = EsvBible.TITLE,
-                license = EsvBible.toTranslation().license,
-                bookNames = BibleBooks.allBooks.map { MappedBookName(it.id, it.name) },
-                chapterInfo = BibleBooks.allBooks.flatMap { book -> book.chapters.map { MappedChapterInfo(book.id, it.number, it.verses) } }
-            )
+            try {
+                BibleDatabaseManager.registerOnlineVersion(
+                    context = context,
+                    versionId = EsvBible.ID,
+                    name = EsvBible.ABBREVIATION,
+                    fullName = EsvBible.TITLE,
+                    license = EsvBible.toTranslation().license,
+                    bookNames = BibleBooks.allBooks.map { MappedBookName(it.id, it.name) },
+                    chapterInfo = BibleBooks.allBooks.flatMap { book -> book.chapters.map { MappedChapterInfo(book.id, it.number, it.verses) } }
+                )
+            } catch (e: SQLException) {
+                return@withContext Result.failure(e) // a full phone, for one (#695)
+            }
             synchronized(unsavedEsvChapters) { unsavedEsvChapters.clear() }
             onProgress(1f)
             Result.success(VersionDownloadSummary(0, 0, 0))

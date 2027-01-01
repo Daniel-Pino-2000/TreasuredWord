@@ -10,6 +10,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.takeFrom
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 /** (#489) A failed download shows a translated message, never the exception's own text. */
 class DownloadErrorsTest {
@@ -31,6 +32,26 @@ class DownloadErrorsTest {
     @Test
     fun `a wrapped timeout is still recognised`() {
         assertEquals(R.string.download_error_timeout, idOf(RuntimeException("boom", java.net.SocketTimeoutException())))
+    }
+
+    /** What FileOutputStream throws on a full phone (#695). A full database needs the real SQLite: TransactionsTest. */
+    private fun fullDisk() =
+        IOException("write failed: ENOSPC (No space left on device)", Exception("write failed: ENOSPC (No space left on device)"))
+
+    @Test
+    fun `a full phone says there isn't enough storage`() {
+        assertEquals(R.string.download_error_storage, idOf(fullDisk()))
+        assertEquals(R.string.download_error_storage, idOf(RuntimeException("boom", fullDisk())))
+    }
+
+    @Test
+    fun `a full phone that also lost its connection still says storage`() {
+        assertEquals(R.string.download_error_storage, idOf(NoInternetException().apply { initCause(fullDisk()) }))
+    }
+
+    @Test
+    fun `any other write failure is not called a full phone`() {
+        assertEquals(R.string.download_error_unknown, idOf(IOException("write failed: EIO (I/O error)")))
     }
 
     @Test
