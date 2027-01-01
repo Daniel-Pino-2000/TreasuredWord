@@ -118,9 +118,15 @@ class ThemePaletteContrastTest {
         pairs += Pair("Search book count and bar names", c.onSurfaceVariant, c.background, TEXT)
         pairs += Pair("Search Key passages title", c.onPrimaryContainer, c.primaryContainer, TEXT)
         pairs += Pair("Search Key passages chip", c.onSurface, c.background, TEXT)
-        // Book picker (#593): group headings in the second accent, or primary where that can't be
-        // read. Testament headers (primary) and book names are covered as page text above.
-        pairs += Pair("book picker group heading", bookGroupHeadingColor(c), c.background, TEXT)
+        // Book picker (#662): testament headers and book names in onSurface, kinds of book and
+        // chapter counts in onSurfaceVariant, on the page; the open book's name in primary on its
+        // surfaceContainerLow card, with the current chapter's cell filled in primary.
+        pairs += Pair("book picker testament and book", c.onSurface, c.background, TEXT)
+        pairs += Pair("book picker group label and count", c.onSurfaceVariant, c.background, TEXT)
+        pairs += Pair("book picker open book", c.primary, c.surfaceContainerLow, TEXT)
+        pairs += Pair("book picker open book's count and arrow", c.onSurfaceVariant, c.surfaceContainerLow, TEXT)
+        pairs += Pair("book picker current chapter", c.onPrimary, c.primary, TEXT)
+        pairs += Pair("book picker current chapter on its card", c.primary, c.surfaceContainerLow, NON_TEXT)
         // Settings (#598): the cards' headings on the page, the account card's initial and the rows'
         // icons in their tinted circles, red ones for warnings and Delete account. Titles,
         // summaries, the red "Sync failed" and "No settings match" are card and page text, above.

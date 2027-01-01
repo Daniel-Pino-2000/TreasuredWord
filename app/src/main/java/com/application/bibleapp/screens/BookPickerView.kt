@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,7 +61,6 @@ import com.application.bibleapp.data.model.BibleBooks
 import com.application.bibleapp.data.model.BookGroup
 import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.ui.theme.Spacing
-import com.application.bibleapp.ui.theme.bookGroupHeadingColor
 import com.application.bibleapp.ui.theme.isCompactHeight
 import com.application.bibleapp.utils.TextUtils.normalizeForSearch
 import com.application.bibleapp.viewmodel.BibleViewModel
@@ -73,7 +73,8 @@ private sealed interface BookListEntry {
         override val key = if (old) "testament_old" else "testament_new"
     }
 
-    data class Group(val group: BookGroup) : BookListEntry {
+    /** [first] in its testament: the testament header's own line is already above it. */
+    data class Group(val group: BookGroup, val first: Boolean) : BookListEntry {
         override val key = "group_${group.name}"
     }
 
@@ -92,7 +93,7 @@ private fun bookListEntries(books: List<BibleBook>): List<BookListEntry> = build
         var group: BookGroup? = null
         for (book in inTestament) {
             val bookGroup = BookGroup.of(book.id)
-            if (bookGroup != null && bookGroup != group) add(BookListEntry.Group(bookGroup))
+            if (bookGroup != null && bookGroup != group) add(BookListEntry.Group(bookGroup, first = group == null))
             group = bookGroup
             add(BookListEntry.Book(book))
         }
@@ -105,10 +106,10 @@ private fun bookListEntries(books: List<BibleBook>): List<BookListEntry> = build
  * a sticky header; small headings mark the kind of book; each row ends with its chapter count;
  * and the open book's chapters sit in a card under its name.
  *
- * The three levels of text differ in more than size (#593), so they stay apart at the largest font
- * and in scripts without capitals: testaments in the bold serif and the accent color, kinds of
- * book in the bold sans and the second accent with room above, and books in the regular serif,
- * indented.
+ * The three levels of text differ in more than size (#593, #662), so they stay apart at the largest
+ * font and in scripts without capitals: testaments in the large bold serif, kinds of book as small
+ * quiet labels under a line, and books in the regular serif. All start at the same margin, and the
+ * accent color is left to the open book and the current chapter.
  *
  * Search ignores accents and case in every language ("exodo" finds "Éxodo"), with the same
  * folding as verse search ([normalizeForSearch]).
@@ -201,7 +202,7 @@ fun BookPickerView(
             for (entry in entries) {
                 when (entry) {
                     is BookListEntry.Testament -> stickyHeader(key = entry.key) { TestamentHeader(entry) }
-                    is BookListEntry.Group -> item(key = entry.key) { GroupHeading(entry.group) }
+                    is BookListEntry.Group -> item(key = entry.key) { GroupHeading(entry.group, entry.first) }
                     is BookListEntry.Book -> item(key = entry.key) {
                         val book = entry.book
                         val chapters = chapterStructure.chapterCount(book.id)
@@ -259,9 +260,11 @@ private fun TestamentHeader(entry: BookListEntry.Testament) {
                     ),
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp
                     ),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = pluralStringResource(R.plurals.book_count, entry.bookCount, entry.bookCount),
@@ -275,37 +278,50 @@ private fun TestamentHeader(entry: BookListEntry.Testament) {
     }
 }
 
-/** "History", over its books. Not in capitals: Korean and Chinese have none, so its weight, color
- *  and the room above it set it apart instead (#593). */
+/** "History", over its books: a small quiet label, with a line above it to end the group before
+ *  (#662). Not in capitals: Korean and Chinese have none (#593). */
 @Composable
-private fun GroupHeading(group: BookGroup) {
-    Text(
-        text = stringResource(group.labelRes),
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp),
-        color = bookGroupHeadingColor(MaterialTheme.colorScheme),
-        modifier = Modifier
-            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xl, bottom = Spacing.xs)
-            .semantics { heading() }
-    )
+private fun GroupHeading(group: BookGroup, first: Boolean) {
+    Column {
+        if (!first) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(top = Spacing.sm)
+            )
+        }
+        Text(
+            text = stringResource(group.labelRes),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.xs)
+                .semantics { heading() }
+        )
+    }
 }
 
-/** A book's name, indented under its group's heading, with its chapter count at the end; the open
- *  one is in the accent color, with an arrow to close it. TalkBack reads "John, 21 chapters". */
+/** A book's name, with its chapter count at the end; the open one is bold and in the accent color
+ *  (Ink's is black, so color alone can't mark it, #662), with an arrow to close it. TalkBack
+ *  reads "John, 21 chapters". */
 @Composable
 private fun BookRow(name: String, chapters: Int, expanded: Boolean, onClick: () -> Unit) {
     val countDescription = pluralStringResource(R.plurals.book_chapter_count, chapters, chapters)
+    // In its card the name lines up with the chapter cells under it (ItemGrid's sm + xs).
+    val margin = if (expanded) Spacing.md else Spacing.lg
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = Spacing.xxl, end = Spacing.lg, top = Spacing.md, bottom = Spacing.md)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = margin, vertical = Spacing.md)
     ) {
         Text(
             text = name,
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontFamily = FontFamily.Serif,
+                fontWeight = if (expanded) FontWeight.Bold else FontWeight.Normal,
                 fontSize = 18.sp,
                 letterSpacing = 0.1.sp
             ),
