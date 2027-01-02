@@ -117,7 +117,7 @@ fun AiVerseCardContent(
                 )
                 if (text is AiVerseCardText.Loaded) {
                     val linkColor = versionTagLinkColor
-                    Text(
+                    LinkText(
                         text = buildAnnotatedString { appendVersionTag(text.versionLabel, text.publisherUrl, linkColor, onOpenLink) },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

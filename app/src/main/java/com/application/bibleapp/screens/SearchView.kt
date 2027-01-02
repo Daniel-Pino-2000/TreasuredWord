@@ -117,6 +117,7 @@ import com.application.bibleapp.components.AskHelperCard
 import com.application.bibleapp.components.SEARCH_PLACEHOLDER_LINES
 import com.application.bibleapp.components.RecentSearchChip
 import com.application.bibleapp.components.SearchAnnouncer
+import com.application.bibleapp.components.LinkText
 import com.application.bibleapp.components.PairLayout
 import com.application.bibleapp.components.SearchBar
 import com.application.bibleapp.components.SearchReportSheet
@@ -1545,7 +1546,7 @@ private fun LazyListScope.wordsCredit(words: WordsStatus) {
     val url = words.publisherUrl ?: return
     item(key = "words_credit") {
         val linkColor = versionTagLinkColor
-        Text(
+        LinkText(
             text = buildAnnotatedString {
                 appendVersionTag(words.versionName, url, linkColor, words.onOpenLink)
                 words.notice?.let {
@@ -1797,7 +1798,7 @@ private fun MeaningResultRow(reference: AnnotatedString, text: String, onClick: 
                 .clickable(onClick = onClick)
                 .padding(horizontal = Spacing.xs, vertical = Spacing.md)
         ) {
-            Text(text = reference, style = referenceStyle(), color = MaterialTheme.colorScheme.primary)
+            LinkText(text = reference, style = referenceStyle(), color = MaterialTheme.colorScheme.primary)
             Text(
                 text = text,
                 style = ResultVerseStyle,

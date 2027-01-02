@@ -94,6 +94,7 @@ import com.application.bibleapp.components.AiVerseCard
 import com.application.bibleapp.components.AiVerseCardList
 import com.application.bibleapp.components.AiAnswerPlaceholder
 import com.application.bibleapp.components.AiTypingDots
+import com.application.bibleapp.components.LinkText
 import com.application.bibleapp.components.appendVersionTag
 import com.application.bibleapp.components.rememberWaitingLong
 import com.application.bibleapp.data.model.AiMessage
@@ -581,7 +582,7 @@ private fun PassageQuote(passage: AiQuestionPassage, onOpenLink: (String) -> Uni
         Column(modifier = Modifier.padding(start = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(text = passageLabel(passage, onOpenLink), style = MaterialTheme.typography.labelLarge)
+                LinkText(text = passageLabel(passage, onOpenLink), style = MaterialTheme.typography.labelLarge)
             }
             // Empty once a licensed version is taken off the app (#383): only the reference stays.
             if (passage.text.isNotEmpty()) Text(
@@ -648,7 +649,7 @@ private fun AiAnswer(
         // wrote only the crisis marker (docs/api_contract.md).
         if (message.content.isNotBlank()) {
             AiAnswerLabel()
-            Text(
+            LinkText(
                 text = answerText(parts, bookName, MaterialTheme.colorScheme.primary, onReference),
                 style = MaterialTheme.typography.bodyLarge
             )

@@ -338,7 +338,7 @@ internal fun CommentaryCredit(commentary: Commentary, links: ExternalLinks, divi
     val via = stringResource(R.string.commentary_via, SOURCE_SITE_NAME)
     Column(modifier = if (divider) Modifier.padding(top = Spacing.sm) else Modifier) {
         if (divider) CreditDivider()
-        Text(
+        LinkText(
             text = buildAnnotatedString {
                 append("${commentary.fullName} · ")
                 withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(commentary.licenseUrl) }) {

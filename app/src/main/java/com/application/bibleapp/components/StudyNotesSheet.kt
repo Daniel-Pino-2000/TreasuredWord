@@ -438,7 +438,7 @@ internal fun StudyBody(
         blocks.forEach { block ->
             val text = block.annotated(linkStyles, onLink)
             when (block.kind) {
-                StudyBlockKind.HEADING -> Text(
+                StudyBlockKind.HEADING -> LinkText(
                     text = text,
                     style = headingStyle,
                     color = headingColor,
@@ -448,14 +448,14 @@ internal fun StudyBody(
                 )
                 StudyBlockKind.LIST_ITEM -> Row(modifier = Modifier.padding(start = Spacing.md)) {
                     Text("•", style = ReadingStyle.StudyBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
+                    LinkText(
                         text = text,
                         style = ReadingStyle.StudyBody,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = Spacing.sm)
                     )
                 }
-                StudyBlockKind.PARAGRAPH -> Text(
+                StudyBlockKind.PARAGRAPH -> LinkText(
                     text = text,
                     style = ReadingStyle.StudyBody,
                     color = MaterialTheme.colorScheme.onSurface
@@ -606,7 +606,7 @@ private fun StudyCreditLine(credit: String, url: String, siteName: String, adapt
     val linkStyles = TextLinkStyles(
         style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     )
-    Text(
+    LinkText(
         text = buildAnnotatedString {
             append("$credit · ")
             withLink(LinkAnnotation.Clickable("license", linkStyles) { links.openPage(LICENSE_URL) }) {

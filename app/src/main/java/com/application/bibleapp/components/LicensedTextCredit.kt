@@ -65,7 +65,7 @@ fun LicensedTextCredit(
             )
         }
         if (whole) {
-            Text(
+            LinkText(
                 text = text,
                 style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -76,7 +76,7 @@ fun LicensedTextCredit(
                     .padding(horizontal = horizontalPadding)
             )
         } else {
-            Text(
+            LinkText(
                 text = text,
                 style = style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
