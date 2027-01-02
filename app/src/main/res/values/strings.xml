@@ -306,12 +306,17 @@
         <item quantity="one">%1$,d verse in the %2$s</item>
         <item quantity="other">%1$,d verses in the %2$s</item>
     </plurals>
-    <!-- The same while there are more to load. %1$d = how many so far, %2$s = the version's short name. -->
-    <string name="search_count_so_far">%1$,d+ verses in the %2$s</string>
+    <!-- The same as a minimum (#703): the list stopped before its end, or a licensed version may have a few more. It can also be exactly this many, so "at least", never "more than". %1$d = how many were found, %2$s = the version's short name. -->
+    <plurals name="search_count_at_least">
+        <item quantity="one">%1$,d+ verse in the %2$s</item>
+        <item quantity="other">%1$,d+ verses in the %2$s</item>
+    </plurals>
+    <!-- The same minimum where there's only room for the number: on the chips, under the bar and over the verses. %1$s = the number, such as "134". -->
+    <string name="search_number_at_least">%1$s+</string>
     <!-- The same while a licensed version is still being searched in the background (#636): the number goes up as more are found. %1$d = how many so far. -->
     <string name="search_count_finding_more">%1$,d+ verses, finding more…</string>
-    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
-    <string name="search_count_of_total">%1$,d verses in the %2$s, showing the first %3$,d</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has at least, as its search misses some (#703), %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%1$,d+ verses in the %2$s, showing the first %3$,d</string>
     <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
     <string name="search_truncated_up_to">Showing the first %1$,d verses, up to %2$s. Add another word to narrow it down.</string>
     <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->

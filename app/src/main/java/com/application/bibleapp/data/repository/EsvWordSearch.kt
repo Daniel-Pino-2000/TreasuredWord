@@ -21,6 +21,9 @@ import kotlinx.coroutines.CancellationException
  * Crossway keeps a phrase together itself when asked its way ([crosswayQuery], #644, #648); what it
  * sends is still held to the phone's own rule, so every version finds the same kind of verse.
  *
+ * Crossway finds whole words only ("wicked" but not "wickedness"), and the ESV is never all saved on
+ * the phone, so a count of what it lists, its own total too, is always a minimum (#703).
+ *
  * Offline, or when Crossway can't answer (throttled and the rest), it searches the saved chapters
  * instead and says so, as a YouVersion version's search does (#378).
  */
@@ -80,6 +83,7 @@ class EsvWordSearch(
             loadMore = if (more) ::next else null,
             moreFailed = failed,
             truncated = truncated,
+            mayMissSome = true,
             inBibleOrder = upTo?.let { upTo ->
                 BibleOrder(
                     upTo = upTo,

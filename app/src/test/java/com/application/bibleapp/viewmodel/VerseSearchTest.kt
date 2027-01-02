@@ -404,6 +404,19 @@ class VerseSearchTest {
     }
 
     @Test
+    fun `a licensed version's count stays a minimum on the screen (#703)`() = runTest {
+        val found = listOf(VerseUI(id = null, text = "made up", bookId = 1, chapter = 1, verse = 1))
+        val search = VerseSearch(this, { query, _ -> WordSearchPage(found, mayMissSome = query == "amor") }, { "yv-89" })
+        search.onQueryChange("amor")
+        advanceUntilIdle()
+        assertFalse(search.state.value.isComplete)
+
+        search.onQueryChange("gracia")
+        advanceUntilIdle()
+        assertTrue(search.state.value.isComplete)
+    }
+
+    @Test
     fun `a failed load stops until Retry, which then finds the rest (#636)`() = runTest {
         val fake = FakePagedSearch(total = 5).apply { failAt = 3 }
         val search = VerseSearch(this, { query, _ -> fake.search(query) }, { "yv-89" })

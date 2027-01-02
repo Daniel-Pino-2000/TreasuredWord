@@ -282,10 +282,17 @@
         <item quantity="many">%1$,d versets dans %2$s</item>
         <item quantity="other">%1$,d versets dans %2$s</item>
     </plurals>
-    <string name="search_count_so_far">Plus de %1$,d versets dans %2$s</string>
+    <!-- The same as a minimum (#703): the list stopped before its end, or a licensed version may have a few more. It can also be exactly this many, so "at least", never "more than". %1$d = how many were found, %2$s = the version's short name. -->
+    <plurals name="search_count_at_least">
+        <item quantity="one">Au moins %1$,d verset dans %2$s</item>
+        <item quantity="many">Au moins %1$,d versets dans %2$s</item>
+        <item quantity="other">Au moins %1$,d versets dans %2$s</item>
+    </plurals>
+    <!-- The same minimum where there's only room for the number: on the chips, under the bar and over the verses. %1$s = the number, such as "134". -->
+    <string name="search_number_at_least">%1$s+</string>
     <string name="search_count_finding_more">Plus de %1$,d versets, recherche en cours…</string>
-    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
-    <string name="search_count_of_total">%1$,d versets dans %2$s, les %3$,d premiers sont affichés</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has at least, as its search misses some (#703), %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">Au moins %1$,d versets dans %2$s, les %3$,d premiers sont affichés</string>
     <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
     <string name="search_truncated_up_to">Les %1$,d premiers versets sont affichés, jusqu\'à %2$s. Ajoutez un mot pour préciser la recherche.</string>
     <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->

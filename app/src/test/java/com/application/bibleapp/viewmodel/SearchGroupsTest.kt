@@ -84,6 +84,18 @@ class SearchGroupsTest {
     }
 
     @Test
+    fun `a search that may have missed some keeps its counts and bar, as a minimum (#703)`() {
+        val licensed = SearchUiState(mayMissSome = true)
+        assertFalse(licensed.isComplete)
+        assertTrue(licensed.isFinished)
+        assertFalse(licensed.isFindingMore)
+        assertTrue(licensed.canShowSpread(TestamentFilter.WHOLE_BIBLE))
+        assertTrue(licensed.isCompleteFor(TestamentFilter.NEW_TESTAMENT)) // so an empty testament isn't a blank list
+        assertTrue(SearchUiState().isComplete) // fully saved, or a free Bible
+        assertFalse(SearchUiState(truncated = true).isFinished)
+    }
+
+    @Test
     fun `the count says more are being found until all are, or one try fails (#636)`() {
         assertTrue(SearchUiState(canLoadMore = true).isFindingMore)
         assertTrue(SearchUiState(canLoadMore = true, isLoadingMore = true, loadsDone = 3).isFindingMore)

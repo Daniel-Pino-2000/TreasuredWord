@@ -272,10 +272,15 @@
     <plurals name="search_count">
         <item quantity="other">%2$s에서 %1$,d개 절</item>
     </plurals>
-    <string name="search_count_so_far">%2$s에서 %1$,d개 이상의 절</string>
+    <!-- The same as a minimum (#703): the list stopped before its end, or a licensed version may have a few more. It can also be exactly this many, so "at least", never "more than". %1$d = how many were found, %2$s = the version's short name. -->
+    <plurals name="search_count_at_least">
+        <item quantity="other">%2$s에서 %1$,d개 이상의 절</item>
+    </plurals>
+    <!-- The same minimum where there's only room for the number: on the chips, under the bar and over the verses. %1$s = the number, such as "134". -->
+    <string name="search_number_at_least">%1$s+</string>
     <string name="search_count_finding_more">%1$,d개 이상의 절, 더 찾는 중…</string>
-    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has, %2$s = its short name, %3$d = how many are listed so far. -->
-    <string name="search_count_of_total">%2$s에서 %1$,d개 절, 처음 %3$,d개 표시</string>
+    <!-- The same in the ESV, whose total is known before (or without) all of them being listed (#645). %1$d = how many the version has at least, as its search misses some (#703), %2$s = its short name, %3$d = how many are listed so far. -->
+    <string name="search_count_of_total">%2$s에서 %1$,d개 이상의 절, 처음 %3$,d개 표시</string>
     <!-- At the end of a list of verses that stopped at its limit (#645). %1$d = how many are listed, %2$s = the book it got to, such as "Psalms". -->
     <string name="search_truncated_up_to">처음 %1$,d개 절을 표시합니다(%2$s까지). 단어를 더 입력해 범위를 좁혀 보세요.</string>
     <!-- The same when the list isn't in Bible order. %1$d = how many are listed. -->

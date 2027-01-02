@@ -32,6 +32,7 @@ class LicensedWordSearchTest {
     private var matching: Set<VerseRef>? = null
     /** What the phone's own search of the saved chapters finds. */
     private var savedSearch = emptyList<VerseUI>()
+    private var fullySaved = false
 
     private fun verse(ref: VerseRef, text: String) =
         VerseUI(id = null, text = text, bookId = ref.bookId, chapter = ref.chapter, verse = ref.verse)
@@ -63,6 +64,7 @@ class LicensedWordSearchTest {
             }
         },
         searchSaved = { savedSearch },
+        isFullySaved = { fullySaved },
         isOnline = { online }
     )
 
@@ -262,6 +264,7 @@ class LicensedWordSearchTest {
             searchPage = { _, _ -> pages.removeAt(0) },
             loadChapter = { book, number -> ChapterLoad(if (book == 20) chapter else listOf(verse(VerseRef(book, number, 1), "a quiet field"))) },
             searchSaved = { savedMatches(it, chapter) },
+            isFullySaved = { false },
             isOnline = { online }
         )
 
@@ -301,6 +304,45 @@ class LicensedWordSearchTest {
 
         online = false
         assertTrue(search.search("amor").truncated) // offline too
+    }
+
+    @Test
+    fun `the count is a minimum until every chapter is saved (#703)`() = runTest {
+        pages += page(*refs(12))
+        val first = search.search("amor")
+        assertFalse(first.mayMissSome) // still loading: that's what loadMore says
+        val all = first.loadMore!!()
+        assertEquals(null, all.loadMore)
+        assertTrue(all.mayMissSome)
+        assertFalse(all.truncated) // it didn't stop at the limit, so nothing says so
+
+        fullySaved = true
+        pages += page(*refs(12))
+        assertFalse(search.search("amor").loadMore!!().mayMissSome)
+    }
+
+    @Test
+    fun `close matches and the saved chapters alone aren't a minimum (#703)`() = runTest {
+        pages += page(VerseRef(43, 3, 16), insteadFor = "amro")
+        assertFalse(search.search("amro").mayMissSome)
+
+        online = false
+        assertFalse(search.search("amor").mayMissSome)
+    }
+
+    @Test
+    fun `the minimum is kept when the phrases are marked (#703)`() = runTest {
+        pages += page(VerseRef(43, 3, 16))
+        assertTrue(search.search("el amor").markPhrases("el amor").mayMissSome)
+    }
+
+    @Test
+    fun `a version is fully saved only with every chapter it has (#703)`() {
+        val structure = mapOf(1 to mapOf(1 to 31, 2 to 25), 65 to mapOf(1 to 25))
+        assertTrue(LicensedWordSearch.isFullySaved(structure, setOf(1 to 1, 1 to 2, 65 to 1)))
+        assertFalse(LicensedWordSearch.isFullySaved(structure, setOf(1 to 1, 1 to 2)))
+        assertFalse(LicensedWordSearch.isFullySaved(structure, setOf(1 to 1, 1 to 3, 65 to 1)))
+        assertFalse(LicensedWordSearch.isFullySaved(emptyMap(), setOf(1 to 1)))
     }
 
     @Test
