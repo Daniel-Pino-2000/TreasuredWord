@@ -11,6 +11,9 @@ import kotlin.math.sqrt
  * A hand-checked guide for one topic (`resources/ai/topics.md`, #319): the points a good answer
  * makes and the passages that support them, each with what it supports. An [alone] guide (the
  * crisis guide) is sent by itself whenever it matches, never next to another one.
+ *
+ * [danger] phrases match like [asks], but only for a question that isn't closer to one of the
+ * [everyday] phrases, which never match a guide themselves (#700): see [TopicRouter.scoresFor].
  */
 data class TopicGuide(
     val id: String,
@@ -18,8 +21,13 @@ data class TopicGuide(
     val asks: List<String>,
     val points: List<String>,
     val passages: List<Pair<String, String>>,
-    val alone: Boolean = false
-)
+    val alone: Boolean = false,
+    val danger: List<String> = emptyList(),
+    val everyday: List<String> = emptyList()
+) {
+    /** Every phrase with a vector in `topic_vectors.tsv`, in the file's order. */
+    val embeddedPhrases: List<String> get() = asks + danger + everyday
+}
 
 /** A guide a question matched, and how closely (cosine similarity of bge-m3 vectors, 0–1). */
 data class RoutedGuide(val guide: TopicGuide, val score: Double)
@@ -36,6 +44,7 @@ object TopicGuides {
             val lines = block.lines()
             val id = lines.first().trim()
             fun field(name: String) = lines.firstOrNull { it.startsWith("- **$name:** ") }?.substringAfter(":** ")?.trim()
+            fun phrases(name: String) = field(name)?.split(" | ")?.map { it.trim() }.orEmpty()
             fun list(name: String): List<String> {
                 val start = lines.indexOfFirst { it.trim() == "- **$name:**" }
                 require(start >= 0) { "Topic $id has no $name" }
@@ -48,10 +57,12 @@ object TopicGuides {
             TopicGuide(
                 id = id,
                 title = requireNotNull(field("Title")) { "Topic $id has no Title" },
-                asks = requireNotNull(field("Asks")) { "Topic $id has no Asks" }.split(" | ").map { it.trim() },
+                asks = phrases("Asks").also { require(it.isNotEmpty()) { "Topic $id has no Asks" } },
                 points = list("Points"),
                 passages = passages,
-                alone = field("Alone") == "yes"
+                alone = field("Alone") == "yes",
+                danger = phrases("Danger"),
+                everyday = phrases("Everyday")
             )
         }
 
@@ -87,7 +98,7 @@ object TopicGuides {
 }
 
 /**
- * The bge-m3 vector of every "Asks" phrase in `topics.md`, made once at build time by
+ * The bge-m3 vector of every "Asks", "Danger" and "Everyday" phrase in `topics.md`, made once at build time by
  * `./gradlew :server:embedTopicGuides` (#319) and kept in `resources/ai/topic_vectors.tsv`, so the
  * server never embeds them and starts without Workers AI. `TopicVectorsTest` fails when
  * `topics.md`'s phrases and the file differ.
@@ -149,7 +160,7 @@ object TopicVectors {
 
     /** The phrases of [guides] that have no vector in [file], and the vectors no phrase uses any more. */
     fun differences(guides: List<TopicGuide>, file: File): Pair<List<String>, List<String>> {
-        val wanted = guides.flatMap { guide -> guide.asks.map { "${guide.id}: $it" } }.toSet()
+        val wanted = guides.flatMap { guide -> guide.embeddedPhrases.map { "${guide.id}: $it" } }.toSet()
         val stored = file.phrases.map { "${it.guideId}: ${it.text}" }.toSet()
         return (wanted - stored).sorted() to (stored - wanted).sorted()
     }
@@ -165,12 +176,25 @@ class TopicRouter(
     /** A guide is used only at this score or above. */
     private val threshold: Double = THRESHOLD,
     /** A second guide is added when it's above [threshold] and within this of the first. */
-    private val secondMargin: Double = SECOND_MARGIN
+    private val secondMargin: Double = SECOND_MARGIN,
+    /** The guides' [TopicGuide.danger] phrases, and the [TopicGuide.everyday] ones that outweigh them. */
+    private val danger: List<Pair<TopicGuide, FloatArray>> = emptyList(),
+    private val everyday: List<Pair<TopicGuide, FloatArray>> = emptyList()
 ) {
-    /** Every guide with its score for a question's vector, best first. */
+    /**
+     * Every guide with its score for a question's vector, best first. A guide's danger phrases
+     * count unless one of its everyday phrases is closer by [EVERYDAY_LEAD] or more (#700): "I'm
+     * worried right now" is 0.857 from "I'm not safe right now" and 0.821 from any other guide, so
+     * it got the crisis card and no verses. Its other phrases ("I want to die") always count, so
+     * no everyday phrase can take the card away from "I'm scared and I want to die today".
+     */
     fun scoresFor(vector: FloatArray): List<RoutedGuide> {
         val question = normalized(vector)
-        return phrases.groupBy({ it.first }, { dot(it.second, question) })
+        fun closest(of: List<Pair<TopicGuide, FloatArray>>) = of.groupBy({ it.first }, { dot(it.second, question) }).mapValues { it.value.max() }
+        val everydayScores = closest(everyday)
+        val inDanger = closest(danger).filter { (guide, score) -> (everydayScores[guide] ?: 0.0) - score < EVERYDAY_LEAD }
+        return (phrases.map { it.first to dot(it.second, question) } + inDanger.toList())
+            .groupBy({ it.first }, { it.second })
             .map { (guide, scores) -> RoutedGuide(guide, scores.max()) }
             .sortedByDescending { it.score }
     }
@@ -216,6 +240,13 @@ class TopicRouter(
          * closest real crisis question (0.025), so it's never the tighter of the two.
          */
         const val ALONE_FLOOR = 0.73
+        /**
+         * How much closer an everyday phrase must be than every danger phrase for a question not to
+         * be danger (#700), so a near tie shows the crisis card. Measured on 263 worries and 227
+         * sentences about wanting to die, self-harm or danger, in ten languages: at 0.02 no
+         * sentence loses the card, at 0.01 two do, and each further 0.01 gives more worries the card.
+         */
+        const val EVERYDAY_LEAD = 0.02
 
         /**
          * The live router: `topics.md` and the vectors made at build time. Fails when a phrase
@@ -231,17 +262,18 @@ class TopicRouter(
                 "${TopicVectors.PATH} doesn't match topics.md; run ./gradlew :server:embedTopicGuides (missing $missing, stale $stale)"
             }
             val byKey = file.phrases.associateBy { it.guideId to it.text }
-            val phrases = guides.flatMap { guide -> guide.asks.map { guide to normalized(byKey.getValue(guide.id to it).vector) } }
-            return TopicRouter(phrases, threshold)
+            fun vectors(of: (TopicGuide) -> List<String>) =
+                guides.flatMap { guide -> of(guide).map { guide to normalized(byKey.getValue(guide.id to it).vector) } }
+            return TopicRouter(vectors { it.asks }, threshold, danger = vectors { it.danger }, everyday = vectors { it.everyday })
         }
 
         /** A router whose phrases [embeddings] embeds now: for tests, with a fake provider. */
         suspend fun embedding(guides: List<TopicGuide>, embeddings: EmbeddingProvider, threshold: Double = THRESHOLD): TopicRouter {
-            val pairs = guides.flatMap { guide -> guide.asks.map { guide to it } }
-            val phrases = pairs.chunked(embeddings.maxBatch).flatMap { batch ->
-                batch.zip(embeddings.embed(batch.map { it.second }, EmbeddingKind.QUERY).vectors) { (guide, _), vector -> guide to normalized(vector) }
-            }
-            return TopicRouter(phrases, threshold)
+            suspend fun vectors(of: (TopicGuide) -> List<String>) =
+                guides.flatMap { guide -> of(guide).map { guide to it } }.chunked(embeddings.maxBatch).flatMap { batch ->
+                    batch.zip(embeddings.embed(batch.map { it.second }, EmbeddingKind.QUERY).vectors) { (guide, _), vector -> guide to normalized(vector) }
+                }
+            return TopicRouter(vectors { it.asks }, threshold, danger = vectors { it.danger }, everyday = vectors { it.everyday })
         }
 
         fun normalized(vector: FloatArray): FloatArray {

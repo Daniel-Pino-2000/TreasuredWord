@@ -23,6 +23,9 @@ class TopicGuidesTest {
             }
         }
         assertEquals(listOf("crisis"), guides.filter { it.alone }.map { it.id })
+        // Danger phrases and the everyday ones that outweigh them (#700) are only the crisis guide's.
+        assertEquals(listOf("crisis"), guides.filter { it.danger.isNotEmpty() && it.everyday.isNotEmpty() }.map { it.id })
+        assertEquals(listOf("crisis"), guides.filter { it.danger.isNotEmpty() || it.everyday.isNotEmpty() }.map { it.id })
     }
 
     @Test
@@ -116,6 +119,11 @@ class TopicGuidesTest {
         for (phrase in file.phrases) {
             val picked = router.route(phrase.vector)
             val expected = guides.getValue(phrase.guideId)
+            if (phrase.text in expected.everyday) {
+                // The opposite (#700): an everyday phrase is there to keep its guide away.
+                assertTrue(picked.none { it.guide == expected }, "\"${phrase.text}\" picked ${expected.id}")
+                continue
+            }
             assertTrue(
                 picked.first().guide == expected || picked.single().guide.alone,
                 "${phrase.guideId}: \"${phrase.text}\" picked ${picked.map { it.guide.id }}"

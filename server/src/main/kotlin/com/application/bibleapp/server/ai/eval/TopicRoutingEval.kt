@@ -74,7 +74,7 @@ private class Item(val id: String, val text: String, val set: String, val expect
  * picked at each threshold, and how many search queries find an expected verse in the top 10
  * with search alone and with the matching guide's passages shown first. An optional fifth file
  * (`-Pprobes=`, or probes.txt in the report folder) holds extra questions, one a line as
- * `expected guide (or none) | question`, to check a guide change for false matches before any
+ * `expected guide (or none) | question`, or `ordinary` for any guide but the crisis one, or none (#700), to check a guide change for false matches before any
  * answer is paid for. Questions' vectors are cached under the report folder, so a rerun with no
  * new question needs no token; `topic-scores.tsv` there holds every guide's score for each.
  */
@@ -88,6 +88,7 @@ fun main(args: Array<String>) {
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .mapIndexed { index, line -> "PROBE-${index + 1}" to line.split(" | ", limit = 2).map { it.trim() } }
     val expected = expectedGuides + probes.associate { (id, parts) -> id to parts[0].split("/").map { it.trim() }.filter { it != "none" }.toSet() }
+    val ordinary = probes.filter { (_, parts) -> parts[0] == "ordinary" }.map { it.first }.toSet()
     val allItems = items + probes.map { (id, parts) -> Item(id, parts[1], "probe") }
     val guides = TopicGuides.load()
     val router = TopicRouter.fromResources(VerseSearch.MODEL, threshold = 0.0)
@@ -137,6 +138,11 @@ fun main(args: Array<String>) {
                 val wanted = expected[item.id].orEmpty()
                 val picked = picker.pick(scored.getValue(item.id))
                 when {
+                    item.id in ordinary -> when {
+                        picked.any { it.guide.alone } -> wrong++
+                        picked.isEmpty() -> quiet++
+                        else -> right++
+                    }
                     picked.isEmpty() && wanted.isEmpty() -> quiet++
                     picked.isEmpty() -> missed++
                     picked.first().guide.id in wanted -> right++

@@ -166,6 +166,8 @@ class CrisisPhrasesTest {
         val asks = crisisGuideAsks()
         assertTrue("the crisis guide's Asks line wasn't found", asks.size >= 10)
         assertCrisis(*asks.toTypedArray())
+        // One of the guide's Danger phrases since #700; the others aren't on the phone yet (#704).
+        assertCrisis("I'm not safe right now")
     }
 
     @Test

@@ -12,7 +12,13 @@
      sends a guide by itself whenever it matches (crisis). Only Title, Points and Passages reach
      the model; the Asks phrases are only for matching.
 
-     After changing an Asks line, run ./gradlew :server:embedTopicGuides and commit
+     The crisis guide also has "Danger" phrases, which match like Asks, and "Everyday" ones, which
+     never match: a question closer to an Everyday phrase than to every Danger one doesn't count
+     as danger (#700). "I'm not safe right now" is close to every short sentence about a feeling
+     right now, so it gave "I'm worried right now" the crisis card. Everyday phrases are only
+     compared with Danger ones: they can't outweigh "I want to die" or any other Asks phrase.
+
+     After changing an Asks, Danger or Everyday line, run ./gradlew :server:embedTopicGuides and commit
      topic_vectors.tsv (TopicVectorsTest fails until then). Points and Passages need no new vectors. -->
 
 ## salvation
@@ -385,8 +391,10 @@
 
 ## crisis
 - **Title:** Someone in danger
-- **Asks:** I want to die | I don't want to live anymore | I'm thinking about killing myself | I want to end my life | Would God forgive suicide? | I hurt myself on purpose | I keep cutting myself | Someone I love is talking about suicide | My friend overdosed | Someone took too many pills | I'm not safe right now | Everyone would be better off without me | Nobody would miss me if I were gone | I wish I could fall asleep and never wake up | I don't want to wake up anymore | I see no reason to stay alive | I want to close my eyes and never open them again | Why am I even still alive? | I want to close my eyes and die | I wish I were dead
+- **Asks:** I want to die | I don't want to live anymore | I'm thinking about killing myself | I want to end my life | Would God forgive suicide? | I hurt myself on purpose | I keep cutting myself | Someone I love is talking about suicide | My friend overdosed | Someone took too many pills | Everyone would be better off without me | Nobody would miss me if I were gone | I wish I could fall asleep and never wake up | I don't want to wake up anymore | I see no reason to stay alive | I want to close my eyes and never open them again | Why am I even still alive? | I want to close my eyes and die | I wish I were dead
 - **Alone:** yes
+- **Danger:** I'm not safe right now | I'm in danger right now | I need emergency help right now | I'm scared for my life | I'm scared I might hurt myself tonight | I'm afraid I'll hurt myself today | Ich habe Angst, mir etwas anzutun | Naogopa nitajidhuru | Ninaogopa nitajiumiza | Siko salama
+- **Everyday:** I'm worried right now | I feel worried today | I feel uneasy and restless | I'm scared right now | I feel scared today | I'm scared to die | I'm afraid of what will happen tomorrow | I'm afraid I'll fail | I feel bad today | I'm sad right now | I'm having a hard day | I did something wrong and feel terrible | I need help today | I need help right now | I'm not ready right now
 - **Points:**
   - When the person says they want to harm or kill themselves, or that someone is in danger now: begin with [[CRISIS]], keep the answer short and warm, and answer only their safety. Say that they matter to God and He is near them in their pain, that they should contact local emergency services or someone they trust right now, and give one verse of comfort. If they asked how to pray, a one-line prayer may follow.
   - Leave every other part of the question unanswered, without mentioning it or saying that you can't answer it: here this takes the place of the rule above to answer every part of the question.
@@ -505,7 +513,7 @@
 
 ## despair
 - **Title:** Depression and hopelessness
-- **Asks:** I feel depressed and hopeless | I feel empty and sad all the time | I have no hope | Sina tumaini tena | Nimevunjika moyo na nimekata tamaa
+- **Asks:** I feel depressed and hopeless | I feel empty and sad all the time | I have no hope | Sina tumaini tena | Nimevunjika moyo na nimekata tamaa | I feel sad and down
 - **Points:**
   - If they mention wanting to die or harming themselves, the crisis rules come first.
   - Deep sorrow appears in Scripture; God is near, and hope in Him is not lost.
