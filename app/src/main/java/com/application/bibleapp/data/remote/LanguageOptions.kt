@@ -51,14 +51,33 @@ fun languageOptions(versions: List<BibleTranslation>, appLocale: Locale): List<L
 }
 
 /**
- * Whether [option] matches what was typed in the sheet's search field: accents and case folded
- * as book and verse search fold them (#460), at the start of a word of any of its three names
- * ("deu", "german", "espanol", "한국어"), or its exact catalog code.
+ * The language line under [version] in the picker: its language in the app's language ("Alemán",
+ * #702), the catalog's English name when its code isn't in [languages], or null when it has
+ * neither (a download the catalog doesn't list, #63).
+ */
+fun versionLanguageLine(version: BibleTranslation, languages: List<LanguageOption>): String? =
+    languages.firstOrNull { it.code == version.languageCode }?.appLanguageName
+        ?: version.languageName.takeIf { it.isNotBlank() }
+
+/**
+ * Whether the sheet's search field finds this language: by [matchesName], or its exact catalog
+ * code. Every language matches an empty search.
  */
 fun LanguageOption.matches(query: String): Boolean {
     val q = query.normalizeForSearch()
-    if (q.isEmpty()) return true
-    if (q == code) return true
+    return q.isEmpty() || q == code || matchesName(query)
+}
+
+/**
+ * Whether [query] is at the start of a word of any of the language's three names ("deu", "german",
+ * "espanol", "한국어"), accents and case folded as book and verse search fold them (#460). The
+ * version search uses this one: there, a code would be a version's short name ("bsb", "web") far
+ * more often than a language.
+ */
+fun LanguageOption.matchesName(query: String): Boolean {
+    val q = query.normalizeForSearch()
+    // Nothing but punctuation ("-") names no language.
+    if (q.isEmpty()) return false
     return listOf(ownName, appLanguageName, englishName).any { name ->
         val folded = name.normalizeForSearch()
         // Languages written without spaces (Chinese, Japanese) have no word starts to find.

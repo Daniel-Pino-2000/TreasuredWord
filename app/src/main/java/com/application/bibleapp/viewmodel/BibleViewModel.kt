@@ -49,13 +49,10 @@ import com.application.bibleapp.data.model.chapterCount
 import com.application.bibleapp.components.nextStop
 import com.application.bibleapp.components.previousStop
 import com.application.bibleapp.data.model.resolveDailyVerseUI
-import com.application.bibleapp.data.remote.LanguageGroup
 import com.application.bibleapp.data.remote.SearchReportResult
 import com.application.bibleapp.data.remote.SemanticSearchApi
 import com.application.bibleapp.data.remote.ServerWake
 import com.application.bibleapp.data.remote.VerseLocationDto
-import com.application.bibleapp.data.remote.groupVersionsByLanguage
-import com.application.bibleapp.data.remote.withBundledTranslation
 import com.application.bibleapp.data.repository.AuthRepository
 import com.application.bibleapp.data.repository.BibleRepository
 import com.application.bibleapp.data.repository.ChapterLoad
@@ -498,13 +495,6 @@ class BibleViewModel(
     // By meaning is shown because typing moved the switch there, until a search or a tap on it (#668).
     private val _movedToMeaning = MutableStateFlow(false)
     val movedToMeaning: StateFlow<Boolean> = _movedToMeaning.asStateFlow()
-
-    // Derived from availableVersions + the search query — recomputed locally, no re-fetch.
-    // Includes the bundled KJV, which the catalog doesn't list (#56).
-    val groupedVersions: StateFlow<List<LanguageGroup>> =
-        combine(_availableVersions, _versionSearchQuery) { versions, query ->
-            groupVersionsByLanguage(withBundledTranslation(versions), query)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _selectedVersion = MutableStateFlow(DEFAULT_VERSION)
     val selectedVersion: StateFlow<SelectedBibleVersion> = _selectedVersion.asStateFlow()
