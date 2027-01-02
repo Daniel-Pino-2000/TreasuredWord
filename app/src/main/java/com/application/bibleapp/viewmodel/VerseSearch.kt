@@ -52,10 +52,15 @@ data class SearchUiState(
     /** How far results that come in Bible order (the ESV's) have got (#645); null for all others. */
     val inBibleOrder: BibleOrder? = null,
     /** Why the reference searched for isn't in the version (#649); null for anything else. */
-    val missingPassage: MissingPassage? = null
+    val missingPassage: MissingPassage? = null,
+    /** A licensed version's finished search may have missed a few (#703); see [WordSearchPage]. */
+    val mayMissSome: Boolean = false
 ) {
-    /** [results] are every verse there is, so they can be counted, per book too (#596). */
-    val isComplete: Boolean get() = !canLoadMore && !truncated
+    /** The search ended by itself: [results] are all it can find, so they can be counted, per book too (#596). */
+    val isFinished: Boolean get() = !canLoadMore && !truncated
+
+    /** [results] are every verse there is, so their number is the version's. Otherwise it's a minimum: "134+" (#703). */
+    val isComplete: Boolean get() = isFinished && !mayMissSome
 
     /** More results are on their way without anyone asking (#636): not after a failure, which waits for Retry. */
     val isFindingMore: Boolean get() = canLoadMore && !moreFailed
@@ -63,10 +68,10 @@ data class SearchUiState(
     /**
      * [results] has every verse there is in [testament], though maybe not in the rest of the Bible: a
      * search in Bible order that's past Malachi has the whole Old Testament. Only then can the screen
-     * say the testament has none (#645).
+     * say the testament has none (#645). One that [mayMissSome] counts too, as it does for "No results".
      */
     fun isCompleteFor(testament: TestamentFilter): Boolean =
-        isComplete || (testament == TestamentFilter.OLD_TESTAMENT && inBibleOrder != null && !testament.includes(inBibleOrder.upTo.bookId))
+        isFinished || (testament == TestamentFilter.OLD_TESTAMENT && inBibleOrder != null && !testament.includes(inBibleOrder.upTo.bookId))
 
     /**
      * Whether the bar of where [testament]'s results fall tells the truth (#596, #645). Best-first
@@ -333,7 +338,8 @@ class VerseSearch(
             truncated = page.truncated,
             phraseVerses = page.phraseVerses,
             inBibleOrder = page.inBibleOrder,
-            missingPassage = page.missingPassage
+            missingPassage = page.missingPassage,
+            mayMissSome = page.mayMissSome
         )
     }
 

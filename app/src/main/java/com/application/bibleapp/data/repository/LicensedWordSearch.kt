@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
  * search's words together, when several were typed without quotation marks (#648), see [markPhrases].
  * [inBibleOrder] is there when more results come in Bible order (the ESV's), not best first.
  * [missingPassage] is why a reference found nothing, when the version doesn't have it (#649).
+ * [mayMissSome] is a finished search that can still have missed a few, so its count is a minimum (#703).
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
@@ -35,7 +36,8 @@ data class WordSearchPage(
     val truncated: Boolean = false,
     val phraseVerses: Set<VerseRef> = emptySet(),
     val inBibleOrder: BibleOrder? = null,
-    val missingPassage: MissingPassage? = null
+    val missingPassage: MissingPassage? = null,
+    val mayMissSome: Boolean = false
 )
 
 /**
@@ -93,7 +95,9 @@ val VerseUI.ref: VerseRef?
  * YouVersion puts verses with a longer word ("wickedness" for "wicked") among the related ones, so
  * most come after its list has ended, though the phone's rule counts them in every version (#95).
  * The saved chapters are searched for them once it ends ([addSavedMatches], #659): it costs no
- * request, and a search never finds fewer verses online than the same one offline.
+ * request, and a search never finds fewer verses online than the same one offline. Those in chapters
+ * never saved stay missing, so unless every chapter is saved ([isFullySaved]) the count is only a
+ * minimum (#703). The rest isn't fetched for an exact one: that's up to 1,189 requests.
  *
  * Offline, or when YouVersion can't answer (HTTP 429 and the rest), it searches the saved
  * chapters instead ([searchSaved]) and says so (#378).
@@ -102,6 +106,7 @@ class LicensedWordSearch(
     private val searchPage: suspend (query: String, pageToken: String?) -> YouVersionSearchPage,
     private val loadChapter: suspend (bookId: Int, chapter: Int) -> ChapterLoad,
     private val searchSaved: suspend (query: String) -> List<VerseUI>,
+    private val isFullySaved: suspend () -> Boolean,
     private val isOnline: () -> Boolean
 ) {
     suspend fun search(query: String): WordSearchPage {
@@ -137,6 +142,7 @@ class LicensedWordSearch(
         private var ended = false
         private var full = false
         private var savedLeft = false // more saved matches than the list has room for
+        private var mayMissSome = false // longer words in chapters that aren't saved (#703)
 
         init {
             enqueue(first.refs)
@@ -186,6 +192,7 @@ class LicensedWordSearch(
         /** Lists the saved chapters' matches YouVersion's list didn't have, below it (#659). */
         private suspend fun addSavedMatches() {
             if (closeMatchesFor != null) return // its verses are for another spelling
+            mayMissSome = !isFullySaved()
             val listed = shown.mapNotNullTo(mutableSetOf()) { it.ref }
             val matches = searchSaved(query)
             val missing = matches.filter { it.ref !in listed }
@@ -235,7 +242,8 @@ class LicensedWordSearch(
                 loadMore = if (more) ::next else null,
                 moreFailed = failed && more,
                 closeMatchesFor = closeMatchesFor,
-                truncated = (full && left) || savedLeft
+                truncated = (full && left) || savedLeft,
+                mayMissSome = mayMissSome
             )
         }
     }
@@ -246,5 +254,12 @@ class LicensedWordSearch(
         const val PARALLEL_CHAPTERS = 3
         /** The most references a licensed version's search looks at, and the most its saved chapters' lists. */
         const val MAX_RESULTS = 500
+
+        /**
+         * Whether every chapter of a version ([structure]: book to its chapters) is among the [saved]
+         * ones (book, chapter). A version whose structure isn't known never counts as fully saved.
+         */
+        fun isFullySaved(structure: Map<Int, Map<Int, Int>>, saved: Set<Pair<Int, Int>>): Boolean =
+            structure.isNotEmpty() && structure.all { (book, chapters) -> chapters.keys.all { (book to it) in saved } }
     }
 }

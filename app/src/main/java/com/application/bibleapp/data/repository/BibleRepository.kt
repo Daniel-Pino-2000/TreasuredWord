@@ -367,6 +367,13 @@ class BibleRepository(
             searchPage = { query, pageToken -> youVersion.searchVerses(bible.yvId, query, pageToken) },
             loadChapter = { bookId, chapter -> loadChapter(bookId, chapter, versionId) },
             searchSaved = { query -> BibleDatabaseManager.searchVerses(query, versionId, limit = LicensedWordSearch.MAX_RESULTS) },
+            isFullySaved = {
+                LicensedWordSearch.isFullySaved(
+                    getChapterStructure(versionId),
+                    withContext(Dispatchers.IO) { BibleDatabaseManager.savedChapters(context, versionId) }
+                        .mapTo(mutableSetOf()) { it.bookId to it.chapter }
+                )
+            },
             isOnline = { NetworkUtils.isOnline(context) }
         )
     }

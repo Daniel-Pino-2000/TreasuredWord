@@ -562,7 +562,7 @@ internal fun SearchModeSwitch(
  * Over Exact words' results (#596): how many verses there are, and the testament chips. Side by
  * side in landscape, which has no room for two lines. Until a licensed version has listed all it
  * has, the count is "20+", "finding more" while it does (#636), or the ESV's own total (#645), and the
- * chips have none.
+ * chips have none. One that isn't all saved on the phone keeps the "+", on the chips too (#703).
  */
 @Composable
 private fun WordsSummary(
@@ -619,7 +619,7 @@ private fun wordsCount(state: SearchUiState, versionName: String): String {
         // Crossway says how many there are before they're all listed (#645).
         total != null -> stringResource(R.string.search_count_of_total, total, versionName, found)
         state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
-        else -> stringResource(R.string.search_count_so_far, found, versionName)
+        else -> pluralStringResource(R.plurals.search_count_at_least, found, found, versionName)
     }
 }
 
@@ -692,14 +692,14 @@ private fun TestamentChips(state: SearchUiState, selected: TestamentFilter, onSe
     val counts = remember(state.results) { options.map { (option) -> option.apply(state.results).size } }
     options.forEachIndexed { i, (option, label, fullName) ->
         val isSelected = option == selected
-        val number = localNumber(counts[i])
-        val spoken = stringResource(fullName) + if (state.isComplete) ", $number" else ""
+        val number = countText(counts[i], atLeast = state.mayMissSome)
+        val spoken = stringResource(fullName) + if (state.isFinished) ", $number" else ""
         FilterChip(
             selected = isSelected,
             onClick = { onSelect(option) },
             label = {
                 Text(
-                    text = stringResource(label) + if (state.isComplete) " · $number" else "",
+                    text = stringResource(label) + if (state.isFinished) " · $number" else "",
                     modifier = Modifier.clearAndSetSemantics { contentDescription = spoken }
                 )
             },
@@ -727,6 +727,11 @@ private fun localNumber(number: Int): String {
     val locale = LocalConfiguration.current.locales[0]
     return remember(number, locale) { NumberFormat.getIntegerInstance(locale).format(number) }
 }
+
+/** [localNumber], as "134+" when there may be more than those found ([atLeast], #703). None found is just "0". */
+@Composable
+private fun countText(number: Int, atLeast: Boolean): String =
+    if (atLeast && number > 0) stringResource(R.string.search_number_at_least, localNumber(number)) else localNumber(number)
 
 /** Search's "Recent" (#440): [onRun] searches one again, [onRemove] forgets just that one (#652). */
 private class RecentList(
@@ -1186,7 +1191,7 @@ private fun WordResultsList(
     // (#636), so it never pushes the list down later.
     val spreadShown = showSpread && words.state.canShowSpread(testament) && if (paged) shown.isNotEmpty() else shown.size > 1
     // Paged results repeat a book's header, unless they come in Bible order.
-    val countBooks = words.state.isComplete && (!paged || words.state.inBibleOrder != null)
+    val countBooks = words.state.isFinished && (!paged || words.state.inBibleOrder != null)
     val nameOf: (Int) -> String = { bookNames[it] ?: BibleBooks.getBookById(it)?.name ?: "Unknown" }
     // A fresh scroll position per query, version (#646) and testament: new results start at the top, while Back
     // from a verse still restores where the user was in these results.
@@ -1224,19 +1229,23 @@ private fun WordResultsList(
                     action = R.string.search_show_all_results
                 )
             }
-            if (spreadShown) item(key = "words_spread") { BibleSpread(shown) }
+            if (spreadShown) item(key = "words_spread") {
+                // The same "+" as the count over it, whatever the reason (#703).
+                BibleSpread(shown, atLeast = words.state.mayMissSome || !words.state.isCompleteFor(testament))
+            }
             for (group in groups) {
                 if (group.withPhrase != null) item(key = "words_group_${group.withPhrase}") {
                     WordsGroupHeader(
                         stringResource(if (group.withPhrase) R.string.search_group_phrase else R.string.search_group_words),
-                        count = group.verses.size.takeIf { words.state.isComplete }
+                        count = group.verses.size.takeIf { words.state.isFinished },
+                        atLeast = words.state.mayMissSome
                     )
                 }
                 // The phrase is marked as one piece; elsewhere each word on its own.
                 val marked = if (group.marksPhrase) searched.asPhrase ?: searched else searched
                 for (book in group.books) {
                     if (!isReference) stickyHeader(key = book.key) {
-                        BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { countBooks })
+                        BookHeader(nameOf(book.bookId), count = book.verses.size.takeIf { countBooks }, atLeast = words.state.mayMissSome)
                     }
                     // One row per verse makes this unique, unlike VerseUI.id's string hash.
                     items(book.verses, key = { "${it.bookId}_${it.chapter}_${it.verse}" }) { verse ->
@@ -1273,7 +1282,7 @@ private fun WordResultsList(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BibleSpread(verses: List<VerseUI>) {
+private fun BibleSpread(verses: List<VerseUI>, atLeast: Boolean) {
     val counts = remember(verses) { BiblePart.counts(verses) }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
         Row(
@@ -1298,7 +1307,7 @@ private fun BibleSpread(verses: List<VerseUI>) {
                 ) {
                     Box(Modifier.size(SPREAD_DOT_SIZE).background(biblePartColor(part), CircleShape))
                     Text(
-                        text = "${stringResource(part.label)} ${localNumber(count)}",
+                        text = "${stringResource(part.label)} ${countText(count, atLeast)}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1324,7 +1333,7 @@ private const val MIN_SPREAD_SHARE = 0.015f
 
 /** "Verses with this phrase  17" over its books (#648), in the accent like the screen's other section titles. */
 @Composable
-private fun WordsGroupHeader(title: String, count: Int?) {
+private fun WordsGroupHeader(title: String, count: Int?, atLeast: Boolean) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -1339,7 +1348,7 @@ private fun WordsGroupHeader(title: String, count: Int?) {
             modifier = Modifier.weight(1f)
         )
         if (count != null) Text(
-            text = localNumber(count),
+            text = countText(count, atLeast),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = Spacing.sm)
@@ -1350,7 +1359,7 @@ private fun WordsGroupHeader(title: String, count: Int?) {
 /** "Psalms  23", pinned while its verses scroll under it, in the bold serif the book picker and
  *  About this book use for their first level (#593, #594). [count] is null while more may come. */
 @Composable
-private fun BookHeader(name: String, count: Int?) {
+private fun BookHeader(name: String, count: Int?, atLeast: Boolean) {
     // Painted in the page color, so the cards scrolling under it don't show through.
     Surface(color = MaterialTheme.colorScheme.background) {
         Row(
@@ -1367,7 +1376,7 @@ private fun BookHeader(name: String, count: Int?) {
                 modifier = Modifier.weight(1f)
             )
             if (count != null) Text(
-                text = localNumber(count),
+                text = countText(count, atLeast),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = Spacing.sm)

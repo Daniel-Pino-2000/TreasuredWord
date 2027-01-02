@@ -73,6 +73,12 @@ class EsvWordSearchTest {
     }
 
     /** A hundred made-up verses a page, as the server sends them: a chapter of [book] each. */
+    @Test
+    fun `the count is a minimum online, as Crossway leaves out longer words (#703)`() = runTest {
+        val (search, _) = search { EsvSearchPage(listOf(result(1)), hasMore = false, total = 1) }
+        assertTrue(search.search("made").mayMissSome)
+    }
+
     private fun fullPage(page: Int, book: Int = page, total: Int? = null, hasMore: Boolean = true) =
         EsvSearchPage((1..100).map { EsvSearchResult(VerseRef(book, page, it), "Made-up verse") }, hasMore, total)
 
