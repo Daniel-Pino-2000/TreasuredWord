@@ -74,6 +74,16 @@ class SearchEvalQueriesTest {
         assertEquals(emptyList(), queries.filter { it.language == "en" }.map { it.id })
     }
 
+    @Test
+    fun theOrdinaryWorriesAreReadWholeInEveryLanguage() {
+        // #700: fear, worry and sadness with "today" or "right now".
+        val markdown = File("../docs/semantic_search_eval_worries.md").readText()
+        val queries = SearchEvalQueries.parse(markdown)
+        val lines = markdown.lines().map { it.trimEnd() }
+        assertEquals(lines.drop(lines.indexOf("## Queries")).count { it.startsWith("### ") }, queries.size)
+        assertEquals(setOf("en", "de", "es", "fr", "pt-BR", "id", "fil", "sw", "ko", "zh-Hans"), queries.map { it.language }.toSet())
+    }
+
     /** By meaning's topic tiles (#647): the app's own strings, so rewording a tile without scoring it fails here. */
     @Test
     fun theTileSetIsTheAppsTileSearches() {

@@ -19,7 +19,7 @@ class TopicVectorsTest {
     @Test
     fun everyPhraseInTopicsMdHasAVectorAndNoVectorIsLeftOver() {
         val (missing, stale) = TopicVectors.differences(TopicGuides.load(), TopicVectors.load())
-        val fix = "topics.md's Asks lines changed: run ./gradlew :server:embedTopicGuides and commit ${TopicVectors.PATH}"
+        val fix = "topics.md's Asks, Danger or Everyday lines changed: run ./gradlew :server:embedTopicGuides and commit ${TopicVectors.PATH}"
         assertEquals(emptyList(), missing, "$fix (phrases without a vector)")
         assertEquals(emptyList(), stale, "$fix (vectors of phrases no longer there)")
     }

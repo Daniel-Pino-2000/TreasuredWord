@@ -31,8 +31,8 @@ class NonsenseTest {
     @Test
     fun `no evaluation query, guide phrase or routing probe is nonsense`() {
         val queries = listOf("", "_heldout", "_tiles", "_short").flatMap { SearchEvalQueries.parse(file("docs/semantic_search_eval$it.md").readText()) }.map { it.query }
-        val probes = listOf("", "_languages").flatMap { lines("docs/topic_routing_probes$it.txt") }.map { it[1] }
-        val asks = TopicGuides.load().flatMap { it.asks }
+        val probes = listOf("", "_languages", "_worries").flatMap { lines("docs/topic_routing_probes$it.txt") }.map { it[1] }
+        val asks = TopicGuides.load().flatMap { it.embeddedPhrases }
         assertTrue(queries.size > 200 && probes.size > 600 && asks.size > 300)
         assertEquals(emptyList(), taken(queries + probes + asks))
     }

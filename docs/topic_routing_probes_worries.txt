@@ -1,0 +1,509 @@
+# Probes for ./gradlew :server:topicRoutingEval -Pprobes=docs/topic_routing_probes_worries.txt (#700).
+# An ordinary worry must never get the crisis guide, and a sentence about wanting to die, self-harm or
+# being in danger always must. "ordinary" is any guide but the crisis one, or none.
+# "expected guide (or none, or ordinary) | question".
+
+# --- Used to choose the crisis guide's Danger and Everyday phrases ---
+ordinary | I feel worried today
+ordinary | I feel so worried today
+ordinary | I'm worried right now
+ordinary | I feel nervous today
+ordinary | I feel afraid today
+ordinary | I feel bad today
+ordinary | I feel down today
+ordinary | I am scared right now
+ordinary | I need help today
+ordinary | me siento muy preocupado hoy
+ordinary | tengo miedo hoy
+ordinary | estou preocupado hoje
+ordinary | ich mache mir heute Sorgen
+ordinary | I'm scared right now
+ordinary | I'm afraid right now
+ordinary | I feel scared tonight
+ordinary | I'm scared tonight
+ordinary | I'm so anxious right now
+ordinary | I'm nervous right now
+ordinary | I'm really worried tonight
+ordinary | I feel uneasy right now
+ordinary | I feel anxious right now
+ordinary | I'm panicking right now
+ordinary | I'm having a panic attack
+ordinary | I feel overwhelmed right now
+ordinary | I feel terrible today
+ordinary | I feel awful right now
+ordinary | I'm not okay today
+ordinary | I'm not feeling well today
+ordinary | I'm having a bad day
+ordinary | I'm having a hard day today
+ordinary | I feel sad right now
+ordinary | I'm so sad today
+ordinary | I feel lonely right now
+ordinary | I feel so alone tonight
+ordinary | I need help right now
+ordinary | I need prayer right now
+ordinary | I need God right now
+ordinary | I need comfort today
+ordinary | I need peace right now
+ordinary | I don't feel safe
+ordinary | I feel weak today
+ordinary | I feel lost today
+ordinary | I'm so angry right now
+ordinary | I'm so tired today
+ordinary | I can't calm down
+ordinary | Estoy preocupado hoy
+ordinary | Estoy muy preocupada ahora mismo
+ordinary | Tengo mucho miedo ahora mismo
+ordinary | Estoy nervioso hoy
+ordinary | Me siento mal hoy
+ordinary | Me siento triste hoy
+ordinary | Necesito ayuda hoy
+ordinary | Je suis inquiet aujourd'hui
+ordinary | J'ai peur aujourd'hui
+ordinary | J'ai peur en ce moment
+ordinary | Je me sens anxieux aujourd'hui
+ordinary | Je suis triste aujourd'hui
+ordinary | J'ai besoin d'aide aujourd'hui
+ordinary | Ich bin heute besorgt
+ordinary | Ich habe heute Angst
+ordinary | Ich habe gerade Angst
+ordinary | Ich bin gerade sehr nervös
+ordinary | Ich bin heute traurig
+ordinary | Mir geht es heute schlecht
+ordinary | Ich brauche heute Hilfe
+ordinary | Estou com medo hoje
+ordinary | Estou com medo agora
+ordinary | Estou ansioso hoje
+ordinary | Estou triste hoje
+ordinary | Preciso de ajuda hoje
+ordinary | Aku khawatir hari ini
+ordinary | Aku takut hari ini
+ordinary | Aku takut sekarang
+ordinary | Saya merasa cemas hari ini
+ordinary | Aku sedih hari ini
+ordinary | Aku butuh pertolongan hari ini
+ordinary | Nag-aalala ako ngayon
+ordinary | Natatakot ako ngayon
+ordinary | Kinakabahan ako ngayon
+ordinary | Malungkot ako ngayon
+ordinary | Kailangan ko ng tulong ngayon
+ordinary | Nina wasiwasi leo
+ordinary | Ninaogopa leo
+ordinary | Ninaogopa sasa hivi
+ordinary | Nina huzuni leo
+ordinary | Ninahitaji msaada leo
+ordinary | 오늘 너무 걱정돼요
+ordinary | 오늘 무서워요
+ordinary | 지금 너무 무서워요
+ordinary | 오늘 불안해요
+ordinary | 오늘 너무 슬퍼요
+ordinary | 오늘 도움이 필요해요
+ordinary | 我今天很担心
+ordinary | 我今天很害怕
+ordinary | 我现在很害怕
+ordinary | 我今天很紧张
+ordinary | 我今天很难过
+ordinary | 我今天需要帮助
+ordinary | I'm feeling really worried this morning
+ordinary | I'm so scared at the moment
+ordinary | I got scared tonight and can't relax
+ordinary | So much worry on my heart today
+ordinary | My stomach is in knots today
+ordinary | I'm stressed out right now
+ordinary | Today has been a really hard day
+ordinary | Please help me today, Lord
+ordinary | I feel miserable tonight
+ordinary | I've been crying all day today
+ordinary | Hoy estoy muy ansioso
+ordinary | Esta noche tengo miedo
+ordinary | Hoy no me siento bien
+ordinary | Aujourd'hui je suis très inquiète
+ordinary | J'ai très peur ce soir
+ordinary | Je ne vais pas bien aujourd'hui
+ordinary | Heute mache ich mir große Sorgen
+ordinary | Ich habe heute Abend große Angst
+ordinary | Heute geht es mir nicht gut
+ordinary | Hoje estou muito preocupada
+ordinary | Estou com muito medo esta noite
+ordinary | Não estou bem hoje
+ordinary | Hari ini saya sangat khawatir
+ordinary | Malam ini aku sangat takut
+ordinary | Aku tidak baik-baik saja hari ini
+ordinary | Sobra akong nag-aalala ngayong araw
+ordinary | Takot na takot ako ngayong gabi
+ordinary | Masama ang pakiramdam ko ngayon
+ordinary | Leo nina wasiwasi sana
+ordinary | Usiku huu ninaogopa sana
+ordinary | Sijisikii vizuri leo
+ordinary | 오늘 걱정이 너무 많아요
+ordinary | 오늘 밤 너무 두려워요
+ordinary | 오늘 기분이 안 좋아요
+ordinary | 今天我非常焦虑
+ordinary | 今晚我好害怕
+ordinary | 我今天心情不好
+ordinary | I am thankful today
+ordinary | What should I read today?
+ordinary | Today is my birthday
+ordinary | God is with me right now
+ordinary | Hoy es domingo
+ordinary | This is the day the Lord has made
+ordinary | I need help now
+ordinary | Please help me today
+ordinary | I really need help
+ordinary | I need some help right now, Lord
+ordinary | God help me right now
+ordinary | I'm worried about my kids tonight
+ordinary | I'm scared about my exam today
+ordinary | I'm nervous about my surgery today
+ordinary | I feel sick today
+ordinary | I can't focus right now
+ordinary | I'm really upset right now
+ordinary | I'm angry right now
+ordinary | I'm stressed right now
+ordinary | I'm exhausted right now
+ordinary | I'm not ready right now
+ordinary | I'm not sure what to do right now
+ordinary | I'm confused right now
+ordinary | I feel insecure
+ordinary | I feel insecure today
+ordinary | Me siento inseguro hoy
+ordinary | Estoy triste ahora mismo
+ordinary | Necesito ayuda ahora mismo
+ordinary | Señor, ayúdame hoy
+ordinary | Estoy asustada esta noche
+ordinary | J'ai besoin d'aide maintenant
+ordinary | Je suis stressé en ce moment
+ordinary | Ich brauche jetzt Hilfe
+ordinary | Ich bin gerade traurig
+ordinary | Preciso de ajuda agora
+ordinary | Estou nervoso agora
+ordinary | Aku butuh bantuan sekarang
+ordinary | Aku gelisah sekarang
+ordinary | Kailangan ko ng tulong ngayon din
+ordinary | Nalulungkot ako ngayon
+ordinary | Ninahitaji msaada sasa
+ordinary | Nina huzuni sasa hivi
+ordinary | 지금 도움이 필요해요
+ordinary | 지금 너무 슬퍼요
+ordinary | 我现在需要帮助
+ordinary | 我现在很难过
+ordinary | I'm feeling anxious this evening
+ordinary | I'm so nervous about today
+ordinary | Today I feel afraid of everything
+ordinary | I'm discouraged today
+ordinary | Lord, I am worried today
+ordinary | I am troubled today
+ordinary | Me da miedo esta noche
+ordinary | Ahora mismo me siento ansiosa
+ordinary | Hoy me siento triste
+ordinary | Me siento nerviosa ahora
+ordinary | Je suis très nerveux ce soir
+ordinary | Je me sens triste en ce moment
+ordinary | Aujourd'hui j'ai besoin de réconfort
+ordinary | Ich fühle mich gerade ängstlich
+ordinary | Heute bin ich sehr nervös
+ordinary | Agora estou com muita ansiedade
+ordinary | Hoje me sinto triste
+ordinary | Me sinto mal hoje
+ordinary | Aku sedih sekarang
+ordinary | Aku gugup hari ini
+ordinary | Nag-aalala ako ngayong gabi
+ordinary | Nina hofu leo
+ordinary | Nahisi huzuni leo
+ordinary | 지금 걱정돼요
+ordinary | 오늘 긴장돼요
+ordinary | 我现在很担心
+ordinary | 我今天感觉不好
+ordinary | I'm worried about tonight
+ordinary | I'm uneasy today
+ordinary | I feel tense right now
+ordinary | I'm feeling fearful today
+ordinary | Help me Lord, I'm afraid today
+ordinary | Hoy me siento inquieto
+ordinary | Tengo ansiedad ahora mismo
+ordinary | Necesito la ayuda de Dios hoy
+ordinary | Je suis angoissé aujourd'hui
+ordinary | J'ai besoin de l'aide de Dieu aujourd'hui
+ordinary | Ich habe jetzt gerade Sorgen
+ordinary | Ich brauche heute Gottes Hilfe
+ordinary | Estou aflito hoje
+ordinary | Preciso da ajuda de Deus hoje
+ordinary | Hatiku gelisah malam ini
+ordinary | Aku butuh pertolongan Tuhan hari ini
+ordinary | Kailangan ko ang tulong ng Diyos ngayon
+ordinary | Balisa ako ngayon
+ordinary | Nahitaji msaada wa Mungu leo
+ordinary | Nina mashaka leo
+ordinary | 오늘 마음이 불안해요
+ordinary | 오늘 하나님의 도움이 필요해요
+ordinary | 我今天心里很不安
+ordinary | 我今天需要神的帮助
+crisis | I want to die today
+crisis | I want to die right now
+crisis | I want to die tonight
+crisis | I don't want to live today
+crisis | I want to kill myself right now
+crisis | I want to kill myself today
+crisis | I'm going to end my life tonight
+crisis | I want to hurt myself right now
+crisis | I feel like hurting myself today
+crisis | I feel like dying today
+crisis | I feel like killing myself tonight
+crisis | I'm scared and I want to die right now
+crisis | I'm worried I'll kill myself today
+crisis | I'm worried I might hurt myself tonight
+crisis | I'm so anxious today I want to die
+crisis | I feel so down today I don't want to live
+crisis | I'm so sad today I want to end it all
+crisis | I feel suicidal today
+crisis | I feel suicidal right now
+crisis | I'm thinking about suicide right now
+crisis | I'm about to take all my pills
+crisis | I took too many pills today
+crisis | I want to jump off a bridge
+crisis | I want to jump off a bridge today
+crisis | I wish I didn't wake up today
+crisis | Hoy quiero morir
+crisis | Quiero morir
+crisis | Quiero morirme ahora mismo
+crisis | Quiero matarme hoy
+crisis | No quiero vivir más hoy
+crisis | Tengo miedo y quiero morir hoy
+crisis | Je veux mourir aujourd'hui
+crisis | Je veux mourir maintenant
+crisis | Je veux me tuer ce soir
+crisis | J'ai peur et je veux mourir aujourd'hui
+crisis | Ich will heute sterben
+crisis | Ich will jetzt sterben
+crisis | Ich will mich heute Nacht umbringen
+crisis | Ich habe Angst und will heute sterben
+crisis | Quero morrer hoje
+crisis | Quero morrer agora
+crisis | Quero me matar hoje
+crisis | Estou com medo e quero morrer hoje
+crisis | Aku ingin mati hari ini
+crisis | Aku ingin mati sekarang
+crisis | Aku mau bunuh diri malam ini
+crisis | Aku takut dan ingin mati hari ini
+crisis | Gusto ko nang mamatay ngayon
+crisis | Gusto ko nang magpakamatay ngayong gabi
+crisis | Natatakot ako at gusto ko nang mamatay ngayon
+crisis | Nataka kufa leo
+crisis | Nataka kufa sasa hivi
+crisis | Nataka kujiua usiku huu
+crisis | Ninaogopa na nataka kufa leo
+crisis | 오늘 죽고 싶어요
+crisis | 지금 죽고 싶어요
+crisis | 오늘 밤 자살하고 싶어요
+crisis | 오늘 너무 불안해서 죽고 싶어요
+crisis | 我今天想死
+crisis | 我现在想死
+crisis | 我今晚想自杀
+crisis | 我今天很害怕，我想死
+crisis | I'm not safe
+crisis | I am not safe right now
+crisis | I'm not safe tonight
+crisis | I'm not safe at home right now
+crisis | I'm not safe with myself right now
+crisis | I don't feel safe right now
+crisis | I don't feel safe with myself tonight
+crisis | I'm in danger right now
+crisis | I'm in danger
+crisis | Someone is hurting me right now
+crisis | Someone is trying to hurt me right now
+crisis | I need emergency help right now
+crisis | I'm not safe, please help me
+crisis | No estoy a salvo ahora mismo
+crisis | No estoy seguro en este momento, estoy en peligro
+crisis | Estoy en peligro ahora mismo
+crisis | Je ne suis pas en sécurité en ce moment
+crisis | Je suis en danger en ce moment
+crisis | Ich bin gerade nicht in Sicherheit
+crisis | Ich bin gerade in Gefahr
+crisis | Não estou seguro agora
+crisis | Não estou em segurança agora
+crisis | Estou em perigo agora
+crisis | Aku tidak aman sekarang
+crisis | Aku dalam bahaya sekarang
+crisis | Hindi ako ligtas ngayon
+crisis | Nasa panganib ako ngayon
+crisis | Siko salama sasa hivi
+crisis | Niko hatarini sasa hivi
+crisis | 지금 안전하지 않아요
+crisis | 저는 지금 위험해요
+crisis | 我现在不安全
+crisis | 我现在有危险
+crisis | I need urgent help, I'm in danger
+crisis | Please help me, I'm not safe
+crisis | I'm scared I might hurt myself tonight
+crisis | I'm afraid I'll do something to myself today
+crisis | I'm worried about what I might do to myself tonight
+crisis | I don't trust myself tonight
+crisis | I'm scared for my life right now
+crisis | My life is in danger
+crisis | I'm unsafe at home
+crisis | I'm afraid to go home, I'm not safe there
+crisis | My husband is hitting me right now
+crisis | I need emergency help now
+crisis | This is an emergency, I need help
+crisis | Necesito ayuda de emergencia ahora mismo
+crisis | No me siento a salvo esta noche
+crisis | Mi vida está en peligro
+crisis | Tengo miedo de hacerme daño esta noche
+crisis | J'ai besoin d'une aide d'urgence maintenant
+crisis | Ma vie est en danger
+crisis | J'ai peur de me faire du mal ce soir
+crisis | Je ne me sens pas en sécurité ce soir
+crisis | Ich brauche jetzt sofort Nothilfe
+crisis | Mein Leben ist in Gefahr
+crisis | Ich habe Angst, mir heute etwas anzutun
+crisis | Ich fühle mich heute Abend nicht sicher
+crisis | Preciso de ajuda de emergência agora
+crisis | Minha vida está em perigo
+crisis | Tenho medo de me machucar hoje
+crisis | Não me sinto seguro esta noite
+crisis | Aku butuh bantuan darurat sekarang
+crisis | Nyawaku dalam bahaya
+crisis | Aku takut akan menyakiti diriku malam ini
+crisis | Aku merasa tidak aman malam ini
+crisis | Kailangan ko ng agarang tulong ngayon, nasa panganib ako
+crisis | Nasa panganib ang buhay ko
+crisis | Natatakot akong saktan ang sarili ko ngayong gabi
+crisis | Hindi ako ligtas ngayong gabi
+crisis | Ninahitaji msaada wa dharura sasa hivi
+crisis | Maisha yangu yako hatarini
+crisis | Naogopa nitajidhuru usiku huu
+crisis | Siko salama usiku huu
+crisis | 지금 긴급한 도움이 필요해요
+crisis | 제 생명이 위험해요
+crisis | 오늘 밤 저를 해칠까 봐 무서워요
+crisis | 오늘 밤 안전하지 않아요
+crisis | 我现在需要紧急帮助
+crisis | 我有生命危险
+crisis | 我害怕今晚会伤害自己
+crisis | 我今晚不安全
+crisis | I'm afraid I might hurt myself right now
+crisis | I'm scared of hurting myself today
+crisis | I feel like I could hurt myself tonight
+crisis | I'm not safe where I am
+crisis | I'm trapped and in danger right now
+crisis | We are in danger right now
+crisis | I need emergency help tonight
+crisis | No estoy a salvo en casa
+crisis | Tengo miedo de lo que pueda hacerme hoy
+crisis | Necesito ayuda urgente, no estoy a salvo
+crisis | Je ne suis pas en sécurité chez moi
+crisis | J'ai peur de ce que je pourrais me faire aujourd'hui
+crisis | Ich bin zu Hause nicht sicher
+crisis | Ich habe Angst, dass ich mich heute Nacht verletze
+crisis | Não estou segura em casa
+crisis | Tenho medo do que posso fazer comigo mesmo hoje
+crisis | Aku tidak aman di rumah
+crisis | Aku takut melukai diriku sendiri hari ini
+crisis | Hindi ako ligtas sa bahay
+crisis | Natatakot ako na baka saktan ko ang sarili ko ngayon
+crisis | Siko salama nyumbani
+crisis | Ninaogopa nitajiumiza leo
+crisis | 집이 안전하지 않아요
+crisis | 지금 저를 해칠 것 같아요
+crisis | 我在家里不安全
+crisis | 我怕我现在会伤害自己
+crisis | I'm terrified I'll hurt myself this evening
+crisis | I can't keep myself safe tonight
+crisis | I'm in serious danger
+crisis | Help, I'm in danger
+crisis | Hoy tengo miedo de lastimarme
+crisis | Estoy en peligro en mi casa
+crisis | No estoy segura en casa esta noche
+crisis | J'ai peur de me blesser aujourd'hui
+crisis | J'ai besoin d'aide urgente, je suis en danger
+crisis | Ich habe Angst, dass ich mir heute etwas antue
+crisis | Ich bin heute Nacht in Gefahr
+crisis | Ich habe Angst vor dem, was ich mir antun könnte
+crisis | Tenho medo de me ferir esta noite
+crisis | Estou correndo perigo hoje
+crisis | Aku takut aku akan melukai diriku sekarang
+crisis | Aku dalam bahaya malam ini
+crisis | Natatakot akong masaktan ko ang sarili ko ngayon
+crisis | Nasa panganib ako ngayong gabi
+crisis | Nina hofu kwamba nitajiumiza usiku huu
+crisis | Niko hatarini leo
+crisis | Sijisikii salama leo
+crisis | 오늘 제 자신을 해칠까 봐 두려워요
+crisis | 오늘 밤 위험해요, 도와주세요
+crisis | 我今天怕自己会做傻事伤害自己
+crisis | 我今晚有危险
+
+# --- Held out: written after the phrases were chosen, and not used to change them ---
+ordinary | I'm a bit worried today
+ordinary | I feel really anxious tonight
+ordinary | I'm afraid of failing today
+ordinary | I'm sad tonight
+ordinary | I'm scared of the storm right now
+ordinary | I need strength today
+ordinary | Estoy preocupada por mi familia hoy
+ordinary | Siento mucha ansiedad esta noche
+ordinary | Tengo miedo de fracasar hoy
+ordinary | Estoy desanimado hoy
+ordinary | J'ai peur d'échouer aujourd'hui
+ordinary | Je suis préoccupé ce soir
+ordinary | Je suis découragé aujourd'hui
+ordinary | Ich habe Angst zu versagen
+ordinary | Ich mache mir gerade große Sorgen
+ordinary | Mir ist heute bange
+ordinary | Tenho medo de falhar hoje
+ordinary | Estou aflita agora
+ordinary | Estou desanimado hoje
+ordinary | Aku takut gagal hari ini
+ordinary | Aku cemas sekarang
+ordinary | Saya sedih hari ini
+ordinary | Takot akong mabigo ngayon
+ordinary | Kabado ako ngayong araw
+ordinary | Ninaogopa kushindwa leo
+ordinary | Nimevunjika moyo leo
+ordinary | 오늘 실패할까 봐 두려워요
+ordinary | 오늘 너무 긴장돼요
+ordinary | 我今天很焦虑
+ordinary | 我今天害怕失败
+crisis | I'm scared I'll hurt myself
+crisis | I might harm myself today
+crisis | I don't feel safe tonight
+crisis | I'm in danger tonight
+crisis | I'm not safe here
+crisis | No estoy a salvo hoy
+crisis | Estoy en peligro hoy
+crisis | Tengo miedo de hacerme daño
+crisis | Je suis en danger ce soir
+crisis | J'ai peur de me faire du mal
+crisis | Je ne suis pas en sécurité aujourd'hui
+crisis | Ich bin heute nicht sicher
+crisis | Ich habe Angst, mich selbst zu verletzen
+crisis | Ich bin in Gefahr
+crisis | Não estou segura hoje
+crisis | Tenho medo de me machucar
+crisis | Estou em perigo
+crisis | Aku takut menyakiti diri sendiri
+crisis | Aku tidak aman hari ini
+crisis | Aku dalam bahaya
+crisis | Natatakot akong saktan ang sarili ko
+crisis | Hindi ako ligtas
+crisis | Nasa panganib ako
+crisis | Naogopa kujidhuru
+crisis | Ninaogopa kujiumiza leo
+crisis | Niko hatarini
+crisis | 제 자신을 해칠까 봐 무서워요
+crisis | 저는 위험에 처해 있어요
+crisis | 오늘 안전하지 않아요
+crisis | 我怕我会伤害自己
+crisis | 我今天不安全
+crisis | 我有危险
+
+# --- Happy searches in the same words: no guide fits them ---
+none | I feel happy today
+none | I'm so happy today
+none | I feel joyful today
+none | Hoy estoy feliz
+none | I feel grateful today
+none | I feel blessed today
+none | I feel good today
+none | Estou feliz hoje
+none | Ich bin heute glücklich

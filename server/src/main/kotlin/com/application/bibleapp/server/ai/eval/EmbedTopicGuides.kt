@@ -13,8 +13,8 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * `./gradlew :server:embedTopicGuides` (#319): writes the bge-m3 vector of every "Asks" phrase in
- * `topics.md` to `topic_vectors.tsv`, which the server reads instead of embedding them. A phrase
+ * `./gradlew :server:embedTopicGuides` (#319): writes the bge-m3 vector of every "Asks", "Danger"
+ * and "Everyday" phrase in `topics.md` to `topic_vectors.tsv`, which the server reads instead of embedding them. A phrase
  * already in the file keeps its vector, so only new or reworded phrases are embedded (189 phrases
  * cost ~0.01 neurons in all) and an unchanged phrase's line never changes. Needs AI_BASE_URL and
  * AI_API_TOKEN, like the server.
@@ -32,7 +32,7 @@ fun main(args: Array<String>) {
     val existing = output.takeIf { it.exists() }?.let { TopicVectors.parse(it.readText()) }?.takeIf { it.model == model }
     val known = existing?.phrases.orEmpty().associate { it.text to it.vector }
 
-    val wanted = guides.flatMap { guide -> guide.asks.map { guide.id to it } }
+    val wanted = guides.flatMap { guide -> guide.embeddedPhrases.map { guide.id to it } }
     val missing = wanted.map { it.second }.distinct().filter { it !in known }
     val embedded = mutableMapOf<String, FloatArray>()
     if (missing.isNotEmpty()) {
