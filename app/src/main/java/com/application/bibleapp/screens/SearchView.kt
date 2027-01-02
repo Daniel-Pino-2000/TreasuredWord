@@ -617,7 +617,7 @@ private fun wordsCount(state: SearchUiState, versionName: String): String {
     return when {
         state.isComplete -> pluralStringResource(R.plurals.search_count, found, found, versionName)
         // Crossway says how many there are before they're all listed (#645).
-        total != null -> stringResource(R.string.search_count_of_total, total, versionName, found)
+        total != null && !state.isFinished -> stringResource(R.string.search_count_of_total, total, versionName, found)
         state.isFindingMore -> stringResource(R.string.search_count_finding_more, found)
         else -> pluralStringResource(R.plurals.search_count_at_least, found, found, versionName)
     }
