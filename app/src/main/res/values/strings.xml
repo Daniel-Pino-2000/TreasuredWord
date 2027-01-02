@@ -371,6 +371,8 @@
     <string name="search_saved_chapters_only">Searched only the chapters of %1$s you\'ve opened: the full search isn\'t available right now.</string>
     <!-- Search (#382): YouVersion searched a corrected spelling. %1$s: the words as the user typed them. -->
     <string name="search_close_matches">No verses with \"%1$s\". Showing close matches.</string>
+    <!-- Over (or in place of) Exact words results (#707): "wicked" finds "wickedness" in this version only in chapters already opened. %1$s: the version's short name ("ESV"). -->
+    <string name="search_whole_words_only">The %1$s search finds whole words only, so longer ones may be missing.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">Loading more results…</string>
     <!-- TalkBack reads this when a search takes a moment (#438). -->

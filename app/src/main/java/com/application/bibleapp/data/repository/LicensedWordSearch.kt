@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
  * [inBibleOrder] is there when more results come in Bible order (the ESV's), not best first.
  * [missingPassage] is why a reference found nothing, when the version doesn't have it (#649).
  * [mayMissSome] is a finished search that can still have missed a few, so its count is a minimum (#703).
+ * [wholeWordsOnly] is a search that finds longer words only in the saved chapters, which the screen says (#707).
  */
 data class WordSearchPage(
     val verses: List<VerseUI>,
@@ -37,7 +38,8 @@ data class WordSearchPage(
     val phraseVerses: Set<VerseRef> = emptySet(),
     val inBibleOrder: BibleOrder? = null,
     val missingPassage: MissingPassage? = null,
-    val mayMissSome: Boolean = false
+    val mayMissSome: Boolean = false,
+    val wholeWordsOnly: Boolean = false
 )
 
 /**

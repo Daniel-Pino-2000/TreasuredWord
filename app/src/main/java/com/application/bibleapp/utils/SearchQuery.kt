@@ -33,7 +33,7 @@ fun withoutQuotes(query: String): String =
  * part may be the start of a longer word, and not even that one if it [endsWhole]. Scripts written without spaces match
  * anywhere, as there's no word start to find.
  */
-class SearchTerm(val parts: List<String>, private val endsWhole: Boolean = false) {
+class SearchTerm(val parts: List<String>, val endsWhole: Boolean = false) {
     private val unspacedStart = parts.first().isWrittenWithoutSpaces()
     private val unspacedEnd = parts.last().isWrittenWithoutSpaces()
 
@@ -86,6 +86,9 @@ class SearchQuery private constructor(val terms: List<SearchTerm>, private val u
     val asPhrase: SearchQuery? by lazy {
         if (hasQuotes || terms.size < 2) null else SearchQuery(listOf(phrase(units, finished = true)), units, hasQuotes = true)
     }
+
+    /** Whether any word typed can also be the start of a longer one (#95): not in a finished phrase, nor "God's". */
+    val findsLongerWords: Boolean get() = terms.any { !it.endsWhole }
 
     fun matches(text: String): Boolean {
         if (terms.isEmpty()) return false

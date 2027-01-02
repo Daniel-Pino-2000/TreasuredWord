@@ -54,7 +54,9 @@ data class SearchUiState(
     /** Why the reference searched for isn't in the version (#649); null for anything else. */
     val missingPassage: MissingPassage? = null,
     /** A licensed version's finished search may have missed a few (#703); see [WordSearchPage]. */
-    val mayMissSome: Boolean = false
+    val mayMissSome: Boolean = false,
+    /** Longer words ("wickedness" for "wicked") were only looked for in the saved chapters (#707). */
+    val wholeWordsOnly: Boolean = false
 ) {
     /** The search ended by itself: [results] are all it can find, so they can be counted, per book too (#596). */
     val isFinished: Boolean get() = !canLoadMore && !truncated
@@ -339,7 +341,8 @@ class VerseSearch(
             phraseVerses = page.phraseVerses,
             inBibleOrder = page.inBibleOrder,
             missingPassage = page.missingPassage,
-            mayMissSome = page.mayMissSome
+            mayMissSome = page.mayMissSome,
+            wholeWordsOnly = page.wholeWordsOnly
         )
     }
 
