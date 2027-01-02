@@ -67,6 +67,17 @@ class ThemePaletteContrastTest {
             "verse of the day reference",
             c.onPrimaryContainer.copy(alpha = 0.75f).compositeOver(c.primaryContainer), c.primaryContainer, TEXT
         )
+        // A link inside a text with a keyboard's focus (#701, LinkText): a primaryContainer fill
+        // under it and a primary ring around it, which must stand out from every ground that has
+        // links: the page, cards, sheets, the audio player and a Bible Helper question's bubble.
+        pairs += Pair("focused link", c.primary, c.primaryContainer, TEXT)
+        pairs += Pair("focused link in a question's bubble", c.onPrimaryContainer, c.primaryContainer, TEXT)
+        for ((name, ground) in listOf(
+            "page" to c.background, "card" to c.surface, "sheet" to c.surfaceContainerLow,
+            "audio player" to tabBar, "question's bubble" to c.primaryContainer
+        )) {
+            pairs += Pair("focused link's ring on $name", c.primary, ground, NON_TEXT)
+        }
         pairs += Pair("button label", c.onPrimary, c.primary, TEXT)
         pairs += Pair("text on accent tint (banners)", c.onPrimaryContainer, c.primaryContainer, TEXT)
         pairs += Pair("accent button on accent tint (banners)", c.primary, c.primaryContainer, TEXT)

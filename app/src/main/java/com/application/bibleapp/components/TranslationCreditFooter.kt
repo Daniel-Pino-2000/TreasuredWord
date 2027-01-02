@@ -52,7 +52,7 @@ fun TranslationCreditFooter(
             modifier = Modifier.padding(bottom = Spacing.sm)
         )
         val labelUrl = credit.labelUrl
-        Text(
+        LinkText(
             text = if (credit.linkedLabel != null && labelUrl != null) {
                 linkedName(credit.title, credit.linkedLabel, linkStyles) { onOpenLink(labelUrl) }
             } else {
@@ -65,7 +65,7 @@ fun TranslationCreditFooter(
         val license = credit.license
         when {
             credit.isBundled -> Text(text = publicDomain, style = MaterialTheme.typography.bodySmall, color = textColor)
-            license != null -> Text(
+            license != null -> LinkText(
                 text = buildAnnotatedString {
                     if (license.publicDomain) append("$publicDomain · ")
                     withLink(LinkAnnotation.Clickable("license", linkStyles) { onOpenLink(license.url) }) {
@@ -84,7 +84,7 @@ fun TranslationCreditFooter(
         // A licensed Bible's text comes through the YouVersion Platform, whose terms don't allow
         // using its name in the app (docs/bible-licensing.md); its publisher is credited above.
         if (!credit.isBundled && !credit.isLicensed) {
-            Text(
+            LinkText(
                 text = linkedName(source, BIBLE_TEXT_SOURCE_NAME, linkStyles) { onOpenLink(BIBLE_TEXT_SOURCE_URL) },
                 style = MaterialTheme.typography.bodySmall,
                 color = textColor
