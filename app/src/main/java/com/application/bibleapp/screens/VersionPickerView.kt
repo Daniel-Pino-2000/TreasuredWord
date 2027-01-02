@@ -83,6 +83,7 @@ import com.application.bibleapp.data.remote.defaultVersionLanguage
 import com.application.bibleapp.data.remote.downloadedSection
 import com.application.bibleapp.data.remote.filterVersions
 import com.application.bibleapp.data.remote.versionBadge
+import com.application.bibleapp.data.remote.versionLanguageLine
 import com.application.bibleapp.data.remote.versionTitle
 import com.application.bibleapp.ui.theme.Spacing
 import com.application.bibleapp.ui.theme.isCompactHeight
@@ -122,7 +123,6 @@ fun VersionPickerView(
     onVersionClicked: () -> Unit
 ) {
     val versions by bibleViewModel.availableVersions.collectAsState()
-    val groupedVersions by bibleViewModel.groupedVersions.collectAsState()
     val searchQuery by bibleViewModel.versionSearchQuery.collectAsState()
     val isLoading by bibleViewModel.isLoadingVersions.collectAsState()
     val error by bibleViewModel.versionsError.collectAsState()
@@ -170,8 +170,19 @@ fun VersionPickerView(
     var audioOnly by rememberSaveable { mutableStateOf(false) }
     var offlineOnly by rememberSaveable { mutableStateOf(false) }
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
-    // The whole catalog's languages, not only those the version search leaves (groupedVersions).
-    val allGroups = remember(versions) { groupVersionsByLanguage(withBundledTranslation(versions)) }
+    val languages = remember(versions, locale) {
+        languageOptions(withBundledTranslation(versions), locale ?: java.util.Locale.ENGLISH)
+    }
+    // Includes the bundled KJV, which the catalog doesn't list (#56). Grouped here and not in the
+    // view model: the languages' names, also searched, follow the app's language (#702).
+    val allGroups = remember(versions, languages) {
+        groupVersionsByLanguage(withBundledTranslation(versions), languages = languages)
+    }
+    // Only what the version search leaves, where allGroups is the whole catalog.
+    val groupedVersions = remember(versions, languages, searchQuery) {
+        if (searchQuery.isBlank()) allGroups
+        else groupVersionsByLanguage(withBundledTranslation(versions), searchQuery, languages)
+    }
     val appLanguage = locale?.let { defaultVersionLanguage(allGroups, it) }
     val languageCode = when (chosenLanguage) {
         null -> appLanguage
@@ -179,9 +190,6 @@ fun VersionPickerView(
         else -> chosenLanguage
     }
     val filters = VersionFilters(languageCode, audioOnly, offlineOnly)
-    val languages = remember(versions, locale) {
-        languageOptions(withBundledTranslation(versions), locale ?: java.util.Locale.ENGLISH)
-    }
     // Suggested (#485): the app's language, the phone's languages (the system's list,
     // not the app's own language setting), then those of "My versions".
     val suggested = remember(languages, appLanguage, downloadedVersions, selectedVersion.id) {
@@ -321,6 +329,7 @@ fun VersionPickerView(
             VersionRow(
                 version = version,
                 showLanguage = showLanguage,
+                languageLine = if (showLanguage) versionLanguageLine(version, languages) else null,
                 selectedVersion = selectedVersion,
                 downloadingVersionId = downloadingVersionId,
                 downloadProgress = downloadProgress,
@@ -341,7 +350,7 @@ fun VersionPickerView(
             }
             shownGroups.forEach { group ->
                 stickyHeader(key = "header-${group.languageCode}-${group.languageName}") { SectionHeader(group.languageName) }
-                items(group.translations, key = { "lang-${group.languageName}-${it.id}" }) { row(it, false) }
+                items(group.translations, key = { "lang-${group.languageCode}-${it.id}" }) { row(it, false) }
             }
         }
     }
@@ -409,6 +418,7 @@ private fun SectionHeader(text: String) {
 private fun VersionRow(
     version: BibleTranslation,
     showLanguage: Boolean,
+    languageLine: String?,
     selectedVersion: SelectedBibleVersion,
     downloadingVersionId: String?,
     downloadProgress: Float,
@@ -435,7 +445,7 @@ private fun VersionRow(
         needsUpdate -> stringResource(R.string.version_update_available)
         // The ESV keeps only 500 verses on the phone (#377), unlike the others.
         isOnline && !isSelected -> stringResource(if (EsvBible.isEsv(version.id)) R.string.version_status_esv else R.string.version_status_online)
-        showLanguage && version.languageName.isNotBlank() -> version.languageName
+        languageLine != null -> languageLine
         isSelected -> stringResource(R.string.version_status_active)
         isBundled -> stringResource(R.string.version_status_built_in)
         isDownloaded -> stringResource(R.string.version_status_downloaded)

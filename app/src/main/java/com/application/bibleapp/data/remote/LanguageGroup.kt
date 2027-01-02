@@ -7,7 +7,8 @@ import com.application.bibleapp.data.model.NetBible
 import com.application.bibleapp.data.model.TextDirection
 
 /**
- * Translations available in one language, ready for display under a section header.
+ * Translations available in one language, ready for display under a section header that says
+ * [languageName].
  */
 data class LanguageGroup(
     val languageName: String,
@@ -16,34 +17,44 @@ data class LanguageGroup(
 )
 
 /**
- * Groups [translations] by language (sorted alphabetically by language name),
- * optionally filtered first by [query] against language name, display name, and
- * native name. Pure function — no Android/network dependency — so it's plain-JVM
- * testable.
+ * Groups [translations] by language, each group named and ordered as in [languages] (the language
+ * sheet's list: own names, A–Z), so a header says the same as the language chip (#702). One that
+ * isn't there keeps the catalog's English name and comes after, by that name.
+ *
+ * Optionally filtered first by [query] against display name, native name, and any of the
+ * language's names: the catalog's English one, its own and the app language's. Pure function —
+ * no Android/network dependency — so it's plain-JVM testable.
  */
-fun groupVersionsByLanguage(translations: List<BibleTranslation>, query: String = ""): List<LanguageGroup> {
+fun groupVersionsByLanguage(
+    translations: List<BibleTranslation>,
+    query: String = "",
+    languages: List<LanguageOption> = emptyList()
+): List<LanguageGroup> {
     val trimmedQuery = query.trim()
     val filtered = if (trimmedQuery.isEmpty()) {
         translations
     } else {
+        val matchingLanguages = languages.filter { it.matchesName(trimmedQuery) }.mapTo(HashSet()) { it.code }
         translations.filter { translation ->
-            translation.languageName.contains(trimmedQuery, ignoreCase = true) ||
+            translation.languageCode in matchingLanguages ||
+                translation.languageName.contains(trimmedQuery, ignoreCase = true) ||
                 translation.displayName.contains(trimmedQuery, ignoreCase = true) ||
                 translation.nativeName.contains(trimmedQuery, ignoreCase = true)
         }
     }
 
+    val positions = languages.withIndex().associate { (index, language) -> language.code to index }
     return filtered
         .groupBy { it.languageName }
-        .entries
-        .sortedBy { it.key.lowercase() }
-        .map { (languageName, translationsInLanguage) ->
+        .map { (catalogName, translationsInLanguage) ->
+            val code = translationsInLanguage.first().languageCode
             LanguageGroup(
-                languageName = languageName,
-                languageCode = translationsInLanguage.first().languageCode,
+                languageName = positions[code]?.let { languages[it].ownName } ?: catalogName,
+                languageCode = code,
                 translations = translationsInLanguage.sortedBy { it.displayName.lowercase() }
             )
         }
+        .sortedWith(compareBy({ positions[it.languageCode] ?: Int.MAX_VALUE }, { it.languageName.lowercase() }))
 }
 
 /** [catalog] plus the bundled KJV, which the catalog never lists (#56) — so it shows under

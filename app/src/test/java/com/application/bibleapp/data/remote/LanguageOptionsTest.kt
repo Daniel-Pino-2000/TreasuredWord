@@ -61,6 +61,20 @@ class LanguageOptionsTest {
     }
 
     @Test
+    fun `a version's language line is in the app's language, or the catalog's name`() {
+        val spanish = languageOptions(catalog, Locale("es"))
+        fun line(id: String) = versionLanguageLine(catalog.single { it.id == id }, spanish)
+        assertEquals("Inglés", line("BSB"))
+        assertEquals("Alemán", line("deu_l12"))
+        // The system doesn't know this code, so the catalog's name stands in.
+        assertEquals("Xyzish", line("xyz_bible"))
+        // Not a language of the list at all.
+        assertEquals("Klingon", versionLanguageLine(version("t", "Klingon", "tlh"), spanish))
+        // A download the catalog doesn't list has no language to name.
+        assertEquals(null, versionLanguageLine(version("old", "", ""), spanish))
+    }
+
+    @Test
     fun `search folds accents and case and matches any of the names`() {
         assertEquals(listOf("deu"), find("deu"))
         assertEquals(listOf("deu"), find("German"))

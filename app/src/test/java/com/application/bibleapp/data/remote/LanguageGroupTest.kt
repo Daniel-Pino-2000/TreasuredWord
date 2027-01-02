@@ -7,6 +7,7 @@ import com.application.bibleapp.data.model.TextDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class LanguageGroupTest {
 
@@ -82,6 +83,55 @@ class LanguageGroupTest {
         val groups = groupVersionsByLanguage(sample, query = "   ")
 
         assertEquals(sample.size, groups.sumOf { it.translations.size })
+    }
+
+    // ---- Headers and search in the languages' own names (#702) ----
+
+    private val languageSample = listOf(
+        translation("BSB", "BSB", "English", "eng"),
+        translation("deu_l12", "L1912", "German", "deu"),
+        translation("spa_rv1909", "RV1909", "Spanish", "spa"),
+        translation("xyz_bible", "XYZ", "Xyzish", "xyz")
+    )
+    private val inSpanish = languageOptions(languageSample, Locale("es"))
+
+    private fun idsFound(query: String) =
+        groupVersionsByLanguage(languageSample, query, inSpanish).flatMap { it.translations }.map { it.id }
+
+    @Test
+    fun `headers say the same as the language chip, in the sheet's order`() {
+        val groups = groupVersionsByLanguage(languageSample, languages = inSpanish)
+
+        assertEquals(listOf("Deutsch", "English", "Español", "Xyzish"), groups.map { it.languageName })
+        assertEquals(inSpanish.map { it.code to it.ownName }, groups.map { it.languageCode to it.languageName })
+    }
+
+    @Test
+    fun `a language missing from the list keeps its catalog name, last`() {
+        val groups = groupVersionsByLanguage(
+            languageSample + translation("tlh", "TLH", "Ancient Klingon", "tlh"), languages = inSpanish
+        )
+
+        assertEquals("Ancient Klingon", groups.last().languageName)
+    }
+
+    @Test
+    fun `a language is found by its English name, its own and the app language's`() {
+        listOf("german", "deutsch", "alemán", "ALEMAN").forEach { assertEquals(it, listOf("deu_l12"), idsFound(it)) }
+    }
+
+    @Test
+    fun `punctuation alone doesn't match every language`() {
+        assertEquals(emptyList<String>(), idsFound("-"))
+    }
+
+    @Test
+    fun `a language code alone doesn't bring in its versions`() {
+        // Somebody typing "bsb" wants the Berean Standard Bible, not Brunei Bisaya (also "bsb").
+        val sample = languageSample + translation("bsb_new", "NT", "Brunei Bisaya", "bsb")
+        val found = groupVersionsByLanguage(sample, "bsb", languageOptions(sample, Locale("es")))
+
+        assertEquals(listOf("BSB"), found.flatMap { it.translations }.map { it.id })
     }
 
     // ---- The bundled KJV and the "Downloaded" section (#56, #63) ----
