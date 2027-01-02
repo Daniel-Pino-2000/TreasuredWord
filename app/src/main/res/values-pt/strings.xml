@@ -337,6 +337,8 @@
     <string name="search_saved_chapters_only">Pesquisado só nos capítulos da %1$s que você já abriu: a pesquisa completa não está disponível agora.</string>
     <!-- Search (#382): YouVersion searched a corrected spelling. %1$s: the words as the user typed them. -->
     <string name="search_close_matches">Nenhum versículo com “%1$s”. Mostrando resultados parecidos.</string>
+    <!-- Over (or in place of) Exact words results (#707): "wicked" finds "wickedness" in this version only in chapters already opened. %1$s: the version's short name ("ESV"). -->
+    <string name="search_whole_words_only">A pesquisa na %1$s só encontra palavras inteiras; podem faltar outras mais longas.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">Carregando mais resultados…</string>
     <string name="search_searching">Pesquisando…</string>

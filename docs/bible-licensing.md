@@ -145,7 +145,9 @@ both read on 2026-11-27 and again on 2026-12-22 and 2026-12-23. The esv.org [Ter
   Search is on screen, up to the 500 verses one page may show (#645): one query for a word in up to
   100 verses, three for "wicked", five at most (words in over 400 verses, like "love"). So a minute
   has room for 12 searches of the commonest words by everyone together (4 from one IP), an hour for
-  200 and a day for 1,000; past a limit the list keeps what it has and offers Retry. Render's free
+  200 and a day for 1,000; past a limit the list keeps what it has and offers Retry. Crossway finds whole words
+  only, so longer ones ("wickedness" for "wicked") come from the saved chapters, with no query and
+  within the same 500, and the screen says some may be missing (#707). Render's free
   plan handles this: a chapter is one small request, and nothing is charged at any limit.
 - **Audio (#422):** the API's `GET /v3/passage/audio/?q=…` answers with a redirect to an MP3 of
   Crossway's own recording, read by a person. The server reads that redirect without following

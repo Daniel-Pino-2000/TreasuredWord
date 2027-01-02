@@ -648,6 +648,7 @@ private fun wordsAnnouncement(
             state.closeMatchesFor?.let { stringResource(R.string.search_close_matches, it) },
             if (state.countsWholeVersion) wordsCount(state, versionName)
             else pluralStringResource(R.plurals.search_spoken_found, state.results.size, state.results.size),
+            if (state.wholeWordsOnly) stringResource(R.string.search_whole_words_only, versionName) else null,
             if (state.moreFailed) stringResource(R.string.search_more_failed) else null
         )
     }
@@ -1025,6 +1026,9 @@ private fun noResultsNote(
             pluralStringResource(R.plurals.search_missing_verse, missing.lastVerse, "${nameOf(missing.bookId)} ${missing.chapter}", missing.lastVerse)
         missing is MissingPassage.LeftOut -> stringResource(R.string.search_verse_left_out, versionName)
         unsupportedReference -> stringResource(R.string.search_reference_hint, "${nameOf(JOHN_BOOK_ID)} 3:16-18")
+        // The word may only be there in a longer form, or not be typed to its end yet (#707). In the hint's
+        // place, not with it: both would push the button that searches by meaning behind the keyboard.
+        state.wholeWordsOnly -> stringResource(R.string.search_whole_words_only, versionName)
         step == NoResultsStep.MEANING -> stringResource(R.string.search_no_results_hint)
         else -> null
     }
@@ -1526,7 +1530,7 @@ private fun HideKeyboardOnScroll(listState: ScrollableState) {
     }
 }
 
-/** Above the word results: only saved chapters were searched (#378), or a corrected spelling was (#382). */
+/** Above the word results: only saved chapters were searched (#378), a corrected spelling was (#382), or only whole words (#707). */
 private fun LazyListScope.wordsNotes(words: WordsStatus) {
     if (words.state.savedChaptersOnly) item(key = "words_saved_only") {
         // The connection may be back: this list never becomes the whole search by itself (#649).
@@ -1534,6 +1538,10 @@ private fun LazyListScope.wordsNotes(words: WordsStatus) {
     }
     words.state.closeMatchesFor?.let { typed ->
         item(key = "words_close_matches") { SectionNote(stringResource(R.string.search_close_matches, typed)) }
+    }
+    // In the list, not under the count, so it scrolls away: landscape has no room to keep it.
+    if (words.state.wholeWordsOnly && words.state.results.isNotEmpty()) item(key = "words_whole_only") {
+        SectionNote(stringResource(R.string.search_whole_words_only, words.versionName))
     }
 }
 

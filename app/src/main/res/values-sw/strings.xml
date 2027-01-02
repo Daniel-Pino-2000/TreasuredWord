@@ -330,6 +330,8 @@
     <string name="search_saved_chapters_only">Imetafuta tu katika sura za %1$s ulizokwisha kufungua: utafutaji kamili haupatikani sasa hivi.</string>
     <!-- Search (#382): YouVersion searched a corrected spelling. %1$s: the words as the user typed them. -->
     <string name="search_close_matches">Hakuna mistari yenye \"%1$s\". Inaonyesha matokeo yanayofanana.</string>
+    <!-- Over (or in place of) Exact words results (#707): "wicked" finds "wickedness" in this version only in chapters already opened. %1$s: the version's short name ("ESV"). -->
+    <string name="search_whole_words_only">Utafutaji katika %1$s hupata maneno kamili tu, kwa hiyo maneno marefu zaidi yanaweza kukosekana.</string>
     <!-- Search (#382): the row at the end of the word results while more are found. -->
     <string name="search_loading_more">Inapakia matokeo zaidi…</string>
     <string name="search_searching">Inatafuta…</string>
